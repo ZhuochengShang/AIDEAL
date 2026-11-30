@@ -295,6 +295,21 @@ def _validate_receipt(receipt: Mapping[str, Any]) -> None:
 QUALIFIED_POLICY_VERSION = "owner_qualified_max_arity_v2"
 QUALIFIED_IDENTITY_VERSION = "language_qualified_api_v1"
 SELECTION_EXCLUSIONS_SCHEMA = "source_bound_selection_exclusions/v1"
+SELECTION_EXCLUSION_REASONS = frozenset({
+    "wrapper",
+    "unimplemented",
+    "duplicate",
+    "abstract_type",
+    # A public declaration can still be explicitly outside the supported
+    # consumer surface.  This reason requires source-bound review evidence;
+    # the selector never infers it from a package name or the word "internal".
+    "documented_internal",
+    # A public instance entry is not a runnable consumer target when no legal
+    # receiver can be constructed or obtained.  Review must consider public
+    # constructors, factories, enum constants, concrete subtypes and fixtures
+    # before using this reason.  A private constructor alone is insufficient.
+    "unreachable_owner",
+})
 _SELECTION_FIELDS = ("status", "reason", "relationship", "canonical_site_id",
                      "selection_note", "review_notes")
 
@@ -332,7 +347,7 @@ def reviewed_selection_exclusion_ids(review, records, source_inventory_sha256):
         row = by_site[site_id]
         if row.get("inventory_status") != "candidate":
             raise ValueError("Selection exclusion must name a candidate definition")
-        if (entry.get("reason") not in ("wrapper", "unimplemented", "duplicate", "abstract_type")
+        if (entry.get("reason") not in SELECTION_EXCLUSION_REASONS
                 or not isinstance(entry.get("evidence"), str) or not entry["evidence"].strip()):
             raise ValueError("Selection exclusion requires a supported reason and source evidence")
         for field in ("source_sha256", "source_span_sha256"):
@@ -342,6 +357,53 @@ def reviewed_selection_exclusion_ids(review, records, source_inventory_sha256):
                 raise ValueError("Selection exclusion source hash differs: " + field)
         excluded.add(site_id)
     return excluded
+
+
+def reviewed_selection_receiver_routes(review, records, source_inventory_sha256):
+    """Return source-bound concrete receiver routes for retained instance APIs.
+
+    Visibility and ownership do not prove that an audience can obtain a legal
+    receiver. These optional records freeze an explicit route for selected
+    inherited APIs without changing their defining owner or API identity.
+    """
+    excluded = reviewed_selection_exclusion_ids(
+        review, records, source_inventory_sha256)
+    entries = review.get("retained_receiver_routes", [])
+    if not isinstance(entries, list):
+        raise ValueError("Retained receiver routes must be a list")
+    by_site = {row["site_id"]: row for row in records}
+    result = {}
+    supported_kinds = {
+        "public_constructor", "public_factory", "enum_constant",
+        "concrete_subclass_constructor", "configured_fixture",
+    }
+    for entry in entries:
+        if not isinstance(entry, Mapping):
+            raise ValueError("Retained receiver route must be a record")
+        site_id = entry.get("site_id")
+        if (not isinstance(site_id, str) or site_id not in by_site
+                or site_id in result or site_id in excluded):
+            raise ValueError("Retained receiver route names an invalid source site")
+        row = by_site[site_id]
+        if row.get("inventory_status") != "candidate":
+            raise ValueError("Retained receiver route must name a candidate definition")
+        for field in ("source_sha256", "source_span_sha256"):
+            value = entry.get(field)
+            if (not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value)
+                    or value != row.get(field)):
+                raise ValueError("Retained receiver route source hash differs: " + field)
+        route = entry.get("receiver_route")
+        if not isinstance(route, Mapping) or route.get("kind") not in supported_kinds:
+            raise ValueError("Retained receiver route requires a supported route kind")
+        for field in ("receiver_type", "expression", "invocation", "evidence"):
+            if not isinstance(route.get(field), str) or not route[field].strip():
+                raise ValueError("Retained receiver route requires " + field)
+        receipt = route.get("compile_receipt_sha256")
+        if (route.get("compile_verified") is not True or not isinstance(receipt, str)
+                or not re.fullmatch(r"[0-9a-f]{64}", receipt)):
+            raise ValueError("Retained receiver route requires a bound successful compile receipt")
+        result[site_id] = _json_copy(dict(route), site_id, "receiver_route")
+    return result
 
 
 def qualified_api_id(row, language=None):

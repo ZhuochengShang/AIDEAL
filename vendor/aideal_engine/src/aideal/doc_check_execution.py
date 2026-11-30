@@ -81,6 +81,10 @@ def _canonical_prompt_targets(cfg) -> dict[str, dict] | None:
             for field in ("exposure_ids", "preferred_public_path", "public_access_paths"):
                 if row.get(field):
                     target[field] = row[field]
+            if row.get("consumer_receiver_route"):
+                # Preserve the reviewed concrete receiver in the frozen task
+                # instead of asking the audience to construct an abstract owner.
+                target["consumer_receiver_route"] = row["consumer_receiver_route"]
         if qualified_inventory:
             if not row.get("api_id"):
                 raise ValueError("Qualified inventory returned a target without api_id")
@@ -122,6 +126,13 @@ def _requested_target_context(execution_context: str, target: dict | None) -> st
         block += ("\nVerified public access paths for the same defining API: " +
                   ", ".join(public_paths) +
                   ". Use a public access path when the defining namespace is internal.")
+    route = target.get("consumer_receiver_route")
+    if route:
+        block += (
+            "\nVerified concrete receiver route: " + route["invocation"] +
+            ". The operation is defined by the owner above but is callable "
+            "through receiver type " + route["receiver_type"] + "."
+        )
     return execution_context + ("\n\n" if execution_context else "") + block
 
 

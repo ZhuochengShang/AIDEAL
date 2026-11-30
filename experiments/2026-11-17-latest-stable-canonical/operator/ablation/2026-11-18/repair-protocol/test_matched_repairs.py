@@ -25,6 +25,23 @@ class Engine:
 
 
 class ProtocolTests(unittest.TestCase):
+    @staticmethod
+    def predecessor_round(predecessor, api, number, context_text, outcome):
+        root = (Path(predecessor) / 'apis' / context.digest(api.encode())[:20]
+                / f'round_{number:02d}')
+        root.mkdir(parents=True)
+        result = {'metrics': {api: {
+            'status': 'pass' if outcome == 'pass' else 'fail',
+            'error_category': None if outcome == 'pass' else 'runtime'}}}
+        round_record = {'api': api, 'logical_round': number, 'native_round': 0,
+                        'context': context_text, 'context_receipt': {}}
+        (root / 'result.json').write_text(json.dumps(result))
+        (root / 'ROUND.json').write_text(json.dumps(round_record))
+        stable = {'outcome': outcome, 'bindings': [
+            context.bind(root / 'result.json'), context.bind(root / 'ROUND.json')]}
+        (root / 'STABLE.json').write_text(json.dumps(stable))
+        return root
+
     def test_long_stdout_keeps_exact_native_hint(self):
         hint = 'ValueError: lengths differ. [AIDEAL fix:length] Match lengths.'
         selected, receipt = context.bounded_diagnostics('noise\n' * 20000,
@@ -34,9 +51,47 @@ class ProtocolTests(unittest.TestCase):
         self.assertTrue(receipt['truncated'])
         self.assertTrue(receipt['exact_error_preserved'])
 
-    def test_oversize_hint_fails_closed(self):
-        with self.assertRaises(ValueError):
-            context.bounded_diagnostics('', '[AIDEAL fix:x]' + 'x' * 10000, '', 8000)
+    def test_non_overflow_context_remains_byte_compatible(self):
+        stdout = 'normal output\n'
+        stderr = 'ValueError: bad input\ntrace detail\n'
+        expected, _ = context._legacy_diagnostics(stdout, stderr, 'bad input', 8000)
+        selected, receipt = context.bounded_diagnostics(stdout, stderr, 'bad input', 8000)
+        self.assertEqual(expected, selected)
+        self.assertTrue(receipt['legacy_compatible'])
+
+    def test_oversize_hint_is_distilled_without_losing_fix_identifier(self):
+        hint = ('ValueError: invalid input ' + 'x' * 12000
+                + ' [AIDEAL fix:numeric_pixel_type] Use Array[Double] and call toArray.')
+        selected, receipt = context.bounded_diagnostics('', hint, '', 8000)
+        self.assertLessEqual(len(selected), 8000)
+        self.assertIn('[AIDEAL fix:numeric_pixel_type]', selected)
+        self.assertIn('Use Array[Double] and call toArray.', selected)
+        self.assertTrue(receipt['legacy_overflow_fallback'])
+        self.assertEqual('matched-native-repair-3', receipt['policy_version'])
+        self.assertEqual('unchanged configured model cap',
+                         receipt['repair_output_allowance'])
+
+    def test_mdanalysis_style_atom_list_is_bounded_and_auditable(self):
+        atoms = ', '.join(
+            f'<Atom {number}: CA of type 22 of resname ALA, resid {number} and segid P>'
+            for number in range(1, 2200))
+        error = ('ValueError: Backbone contains atoms with connectivity degree not equal '
+                 'to 1 or 2. This suggests branches or isolated atoms. Problematic atoms: '
+                 + atoms + '.')
+        selected, receipt = context.bounded_diagnostics('', error + '\n', error, 8000)
+        self.assertLessEqual(len(selected), 8000)
+        self.assertIn('connectivity degree not equal to 1 or 2', selected)
+        self.assertIn('repeated items omitted', selected)
+        self.assertIn('<Atom 1:', selected)
+        self.assertIn('<Atom 2199:', selected)
+        self.assertFalse(receipt['exact_error_preserved'])
+        self.assertEqual('repeated_item_distillation', receipt['classified_error_mode'])
+        self.assertEqual(context.digest(error.encode()),
+                         receipt['classified_error_sha256'])
+        self.assertEqual(context.digest(selected.encode()),
+                         receipt['delivered_sha256'])
+        self.assertGreater(
+            receipt['mandatory_compaction']['classified_error']['collapsed_items'], 2000)
 
     def test_resume_provider_failure_at_r1_does_not_repeat_r0(self):
         with TemporaryDirectory() as tmp:
@@ -78,6 +133,45 @@ class ProtocolTests(unittest.TestCase):
             (Path(tmp) / 'round_00/result.json').write_text('{}')
             with self.assertRaises(ValueError):
                 runner.run_chain('A', Path(tmp), Engine, execute, None)
+
+    def test_byte_equivalent_v2_predecessor_round_is_imported(self):
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            predecessor = base / 'v2'
+            self.predecessor_round(predecessor, 'A', 0, '', 'pass')
+            def should_not_execute(*args):
+                self.fail('byte-equivalent predecessor must be reused')
+            rows = runner.run_chain('A', base / 'v3' / 'apis' / 'A', Engine,
+                                    should_not_execute, None, predecessor)
+            self.assertEqual('pass', rows[-1]['outcome'])
+            stable = json.loads((base / 'v3/apis/A/round_00/STABLE.json').read_text())
+            self.assertTrue(stable['imported'])
+
+    def test_v2_r0_imports_and_new_overflow_r1_runs_fresh(self):
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            predecessor = base / 'v2'
+            self.predecessor_round(predecessor, 'A', 0, '', 'fail')
+            atoms = ', '.join(f'<Atom {number}: CA>' for number in range(3000))
+            error = 'ValueError: Problematic atoms: ' + atoms
+            compact, _ = context.bounded_diagnostics('', error, error, 8000)
+            new_context = json.dumps({'ordinary_execution_feedback': compact})
+            calls = []
+            def execute(api, number, root, feedback_text):
+                calls.append((number, feedback_text))
+                return {'metrics': {api: {'status': 'pass', 'error_category': None}}}
+            rows = runner.run_chain(
+                'A', base / 'v3' / 'apis' / 'A', Engine, execute,
+                lambda previous, api, number: (new_context, {}), predecessor)
+            self.assertEqual([(1, new_context)], calls)
+            self.assertEqual(['fail', 'pass'], [row['outcome'] for row in rows])
+            imported = json.loads((base / 'v3/apis/A/round_00/STABLE.json').read_text())
+            self.assertTrue(imported['imported'])
+
+    def test_v3_accepts_v1_and_v2_predecessor_policies_only(self):
+        self.assertEqual(
+            {'matched-native-repair-1', 'matched-native-repair-2'},
+            runner.PREDECESSOR_POLICY_VERSIONS)
 
     def test_infra_and_incomplete_generation_do_not_enter_repair(self):
         self.assertEqual(context.terminal({'error_category': 'provider-incomplete'}), 'generation_invalid')

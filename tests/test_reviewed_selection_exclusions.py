@@ -12,7 +12,9 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'vendor/aideal_engine/src'))
 from aideal.api_canonical_selection import (
-    QUALIFIED_POLICY_VERSION, reviewed_selection_exclusion_ids, select_canonical_implementations)
+    QUALIFIED_POLICY_VERSION, SELECTION_EXCLUSION_REASONS,
+    reviewed_selection_exclusion_ids, reviewed_selection_receiver_routes,
+    select_canonical_implementations)
 from aideal.api_origin import audit_api_origins
 from aideal.api_public_inventory import digest, qualified_inventory_details
 from aideal.api_registry import relocated_inventory_binding
@@ -88,6 +90,19 @@ class ReviewedSelectionExclusionsTests(unittest.TestCase):
         row = next(r for r in self.rows if r['site_id'] == site)
         return {key: row[key] for key in ('site_id', 'source_sha256', 'source_span_sha256')} | {
             'reason': reason, 'evidence': 'Reviewed complete declaration; this is an explicit study-scope exclusion.'}
+
+    def receiver_route(self, site):
+        row = next(r for r in self.rows if r['site_id'] == site)
+        return {key: row[key] for key in ('site_id', 'source_sha256', 'source_span_sha256')} | {
+            'receiver_route': {
+                'kind': 'concrete_subclass_constructor',
+                'receiver_type': 'pkg.ConcreteA',
+                'expression': 'new pkg.ConcreteA()',
+                'invocation': 'new pkg.ConcreteA().run(1)',
+                'evidence': 'ConcreteA is public and its public constructor route compiled.',
+                'compile_verified': True,
+                'compile_receipt_sha256': 'a' * 64,
+            }}
 
     def freeze(self, exclusions=None):
         if exclusions is not None:
@@ -173,10 +188,50 @@ class ReviewedSelectionExclusionsTests(unittest.TestCase):
                 reviewed_selection_exclusion_ids(review, self.rows, self.data['source_inventory_sha256'])
 
     def test_all_explicit_reasons_are_source_bound(self):
-        for reason in ('wrapper', 'unimplemented', 'duplicate', 'abstract_type'):
+        for reason in SELECTION_EXCLUSION_REASONS:
             self.freeze([self.exclusion('wrapper', reason)])
             with self.subTest(reason=reason):
                 self.assertEqual({'core', 'other-owner'}, {r['site_id'] for r in self.read()})
+
+    def test_documented_internal_public_declaration_is_excluded(self):
+        self.freeze([self.exclusion('wrapper', 'documented_internal')])
+        self.assertEqual({'core', 'other-owner'}, {r['site_id'] for r in self.read()})
+        self.assertEqual(['core', 'wrapper', 'other-owner'], self.data['declaration_ids'])
+
+    def test_unreachable_owner_is_excluded_without_hiding_reachable_sibling(self):
+        self.freeze([self.exclusion('wrapper', 'unreachable_owner')])
+        rows = self.read()
+        self.assertEqual({'core', 'other-owner'}, {r['site_id'] for r in rows})
+        self.assertIn('core', {r['site_id'] for r in rows})
+
+    def test_retained_inherited_api_exposes_frozen_concrete_receiver_route(self):
+        self.review['retained_receiver_routes'] = [self.receiver_route('core')]
+        self.freeze([self.exclusion('wrapper')])
+        route = next(r for r in self.read() if r['site_id'] == 'core')['consumer_receiver_route']
+        self.assertEqual('new pkg.ConcreteA()', route['expression'])
+        self.assertEqual('new pkg.ConcreteA().run(1)', route['invocation'])
+
+    def test_receiver_route_must_be_source_bound_compiled_and_not_excluded(self):
+        valid = self.receiver_route('core')
+        mutations = [
+            lambda r: r['receiver_route'].update(kind='guessed_subclass'),
+            lambda r: r['receiver_route'].update(invocation=''),
+            lambda r: r['receiver_route'].update(compile_verified=False),
+            lambda r: r['receiver_route'].update(compile_receipt_sha256='0'),
+            lambda r: r.update(source_span_sha256='0' * 64),
+        ]
+        for i, mutate in enumerate(mutations):
+            route = deepcopy(valid); mutate(route)
+            review = deepcopy(self.review); review['retained_receiver_routes'] = [route]
+            with self.subTest(case=i), self.assertRaises(ValueError):
+                reviewed_selection_receiver_routes(
+                    review, self.rows, self.data['source_inventory_sha256'])
+        review = deepcopy(self.review)
+        review['records'] = [self.exclusion('core', 'unreachable_owner')]
+        review['retained_receiver_routes'] = [valid]
+        with self.assertRaises(ValueError):
+            reviewed_selection_receiver_routes(
+                review, self.rows, self.data['source_inventory_sha256'])
 
     def test_review_bytes_and_selection_receipt_binding_cannot_drift(self):
         self.freeze([self.exclusion('wrapper')])

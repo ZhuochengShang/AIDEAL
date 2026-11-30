@@ -92,6 +92,25 @@ class CanonicalPromptTargetTests(unittest.TestCase):
         self.assertEqual(digest_native({'f': selected}), components['targets_sha256'])
         self.assertNotIn('call_verified', request)
 
+    def test_reviewed_concrete_receiver_route_reaches_saved_request_and_prompt(self):
+        selected = target()
+        selected['consumer_receiver_route'] = {
+            'kind': 'concrete_subclass_constructor',
+            'receiver_type': 'selected.ConcreteOwner',
+            'expression': 'new selected.ConcreteOwner()',
+            'invocation': 'new selected.ConcreteOwner().f(1, 2)',
+            'evidence': 'Reviewed public subclass route.',
+            'compile_verified': True,
+            'compile_receipt_sha256': 'b' * 64,
+        }
+        selected['target_fingerprint'] = digest_native(
+            {key: value for key, value in selected.items() if key != 'target_fingerprint'})
+        _, request = self.run_request({'f': selected})
+        self.assertEqual(selected, request['requested_target_declaration'])
+        text = request['system'] + request['user']
+        self.assertIn('Verified concrete receiver route', text)
+        self.assertIn('new selected.ConcreteOwner().f(1, 2)', text)
+
     def test_same_target_context_is_used_for_every_document_treatment(self):
         selected = target()
         block = doc_check_execution._requested_target_context('', selected)

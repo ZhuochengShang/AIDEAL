@@ -43,11 +43,16 @@ and self-check artifacts. `ROUND.json` records the outer round explicitly;
 `request.json` retains the native internal `round: 0` rather than being rewritten.
 
 `repair_context.py` supplies the complete preceding snippet and bounded public
-execution feedback. It preserves the exact classified error and complete native
-hint lines, then adds stream tails within 8,000 characters. The full original
-streams remain saved. Programs above 60,000 characters and essential diagnostics
-above 8,000 fail closed for review instead of being silently cut. This pilot
-accepts only verified single-line exception hints. It does not retrieve source
+execution feedback. Policy `matched-native-repair-3` reproduces the earlier
+prompt bytes when the classified error and native hint lines fit within 8,000
+characters. If that mandatory material is larger, it keeps the exception class,
+violated requirement, representative boundary items, embedded fix identifiers,
+and corrective guidance within the same ceiling. The receipt records source and
+delivered hashes, character counts, compaction mode, and every omitted hint.
+The full original streams remain saved. This input compaction does not change
+the configured model-output allowance. Programs above 60,000 characters still
+fail closed for review. The protocol accepts only verified single-line exception
+hints. It does not retrieve source
 hints, a private checker, expected outputs, generic fix-guide text, previous tasks,
 or persistent development memory. The native engine can still record its own
 classification log; that log is never the source of the retry prompt.
@@ -55,6 +60,10 @@ classification log; that log is never the source of the retry prompt.
 Each stable logical round has a bound result and evidence receipt. A provider
 outage in R1 resumes R1 without regenerating R0. Explicit truncated, refused, or
 empty provider output is recorded as `generation_invalid` and is never executed.
+For a versioned continuation, v3 may reference a v1 or v2 stable round only when
+the task identity, evidence hashes, delivered context bytes, and terminal outcome
+all match. A newly constructable oversized context therefore reuses its stable R0
+but generates the previously missing repair round in the new namespace.
 Infrastructure failures stop that API and remain separately counted. Scoring
 reports cumulative successful targets at R0/R1/R2 over the same selected bank.
 This is native execution and configured self-check success, not an independent

@@ -3,7 +3,9 @@
 
 One native single-attempt run is one logical round. This preserves an established
 R0 if a provider outage interrupts R1. Native request.round=0 is deliberately
-retained; ROUND.json supplies the outer logical round. No old R0 is imported.
+retained; ROUND.json supplies the outer logical round. A predecessor round is
+reused only when its task identity, delivered context, bindings, and outcome all
+match exactly; otherwise the round is generated and executed in this namespace.
 """
 from __future__ import annotations
 import argparse
@@ -19,6 +21,9 @@ from repair_context import POLICY, INSTRUCTION, bind, verify, digest, feedback, 
 CONDITIONS = {'original': ('original', False, False),
     'generated_readme': ('aideal', False, False), 'aliases': ('original', True, False),
     'error_hints': ('original', False, True), 'combined': ('aideal', True, True)}
+PREDECESSOR_POLICY_VERSIONS = {
+    'matched-native-repair-1', 'matched-native-repair-2',
+}
 
 
 def read(path):
@@ -66,6 +71,10 @@ def validate_spec(spec):
         raise ValueError('Explicit unique API IDs are required')
     if spec.get('trials', 1) != 1:
         raise ValueError('This initial protocol records one trial per API')
+    if spec.get('predecessor_output'):
+        predecessor = Path(spec['predecessor_output']).resolve()
+        if predecessor == Path(spec['output']).resolve():
+            raise ValueError('Continuation output must differ from its predecessor')
     return doc_source
 
 
@@ -111,6 +120,15 @@ def identity(cfg, spec):
         class_context=False, timeout=int(ex.get('timeout_seconds', 600) or 600))
 
 
+def task_identity(native_inputs):
+    """Remove only condition-local mutable destinations before comparison."""
+    value = deepcopy(native_inputs)
+    execute = value.get('execute_config', {})
+    execute.pop('work_dir', None)
+    execute.pop('output_dir', None)
+    return value
+
+
 def prepare(spec_path, engine):
     spec = read(spec_path)
     validate_spec(spec)
@@ -126,10 +144,30 @@ def prepare(spec_path, engine):
     if any(not isinstance(v, str) or len(v) > POLICY['alias_chars'] for v in aliases.values()):
         raise ValueError('Alias descriptions must be reviewed strings within the common ceiling')
     cfg = configured(spec, engine)
+    native_inputs = identity(cfg, spec)
+    predecessor = None
+    if spec.get('predecessor_output'):
+        old_root = Path(spec['predecessor_output']).resolve(strict=True)
+        old_launch_path = old_root / 'LAUNCH.json'
+        old_launch = read(old_launch_path)
+        if (old_launch.get('condition') != spec['condition']
+                or old_launch.get('api_ids') != spec['api_ids']
+                or task_identity(old_launch.get('native_inputs', {})) != task_identity(native_inputs)
+                or old_launch.get('policy', {}).get('version') not in PREDECESSOR_POLICY_VERSIONS):
+            raise ValueError('Predecessor differs in condition, bank, native inputs, or policy')
+        predecessor = {'root': str(old_root), 'launch': bind(old_launch_path),
+                       'policy_version': old_launch['policy']['version'],
+                       'task_identity_sha256': digest(json.dumps(
+                           task_identity(native_inputs), sort_keys=True).encode())}
+        bindings.append(predecessor['launch'])
     receipt = {'schema': 1, 'condition': spec['condition'], 'api_ids': spec['api_ids'],
         'bindings': bindings, 'policy': POLICY, 'mode': spec.get('mode', 'live'),
-        'native_inputs': identity(cfg, spec),
-        'runtime': spec['runtime'], 'fresh_initial_generation': True,
+        'native_inputs': native_inputs, 'predecessor': predecessor,
+        'runtime': spec['runtime'],
+        'predecessor_reuse': predecessor is not None,
+        'initial_round_policy': ('reuse exact task-, hash-, context-, and outcome-compatible '
+                                 'predecessor evidence; otherwise generate fresh'),
+        'fresh_initial_generation': predecessor is None,
         'score_scope': 'native execution and configured self-check; no held-out oracle',
         'round_mapping': 'Each native round=0 is one outer logical round in ROUND.json'}
     frozen_json(engine, Path(spec['output']) / 'LAUNCH.json', receipt)
@@ -163,7 +201,44 @@ def prompt_context(context, alias):
         prompts.load = original
 
 
-def run_chain(api, output, engine, execute, make_feedback):
+def _import_predecessor_round(api, number, context, predecessor, root, engine):
+    """Reference an immutable earlier round only when delivered context matches."""
+    if predecessor is None:
+        return None
+    old = predecessor / 'apis' / digest(api.encode())[:20] / f'round_{number:02d}'
+    old_stable_path = old / 'STABLE.json'
+    old_round_path = old / 'ROUND.json'
+    old_result_path = old / 'result.json'
+    if not all(path.exists() for path in (old_stable_path, old_round_path, old_result_path)):
+        return None
+    old_stable = read(old_stable_path)
+    for item in old_stable['bindings']:
+        verify(item)
+    old_round = read(old_round_path)
+    if (old_round.get('api') != api or old_round.get('logical_round') != number
+            or old_round.get('native_round') != 0 or old_round.get('context') != context):
+        return None
+    result = read(old_result_path)
+    if set(result.get('metrics', {})) != {api}:
+        raise ValueError('Predecessor round has no exact target metric')
+    outcome = terminal(result['metrics'][api])
+    if outcome == 'provider_pending' or old_stable.get('outcome') != outcome:
+        return None
+    engine.atomic_json(root / 'result.json', result)
+    imported = {
+        'outcome': outcome, 'imported': True,
+        'reason': 'exact task/native identity and byte-identical delivered context',
+        'predecessor_round': str(old),
+        'context_sha256': digest(context.encode()),
+        'bindings': [bind(root / 'result.json'), bind(root / 'ROUND.json'),
+                     bind(old_stable_path), bind(old_round_path), bind(old_result_path),
+                     *old_stable['bindings']],
+    }
+    frozen_json(engine, root / 'STABLE.json', imported)
+    return result
+
+
+def run_chain(api, output, engine, execute, make_feedback, predecessor=None):
     """Resume the same round; retain stable prior rounds without rerunning them."""
     previous, rows = None, []
     for number in range(POLICY['max_repairs'] + 1):
@@ -180,8 +255,11 @@ def run_chain(api, output, engine, execute, make_feedback):
             if saved['outcome'] != terminal(result['metrics'][api]):
                 raise ValueError('Stable outcome disagrees with its result')
         else:
-            result = execute(api, number, root, context)
-            engine.atomic_json(root / 'result.json', result)
+            result = _import_predecessor_round(
+                api, number, context, predecessor, root, engine)
+            if result is None:
+                result = execute(api, number, root, context)
+                engine.atomic_json(root / 'result.json', result)
         if set(result.get('metrics', {})) != {api}:
             raise ValueError('Native execution returned no exact target metric')
         row = result['metrics'][api]
@@ -202,6 +280,8 @@ def run_chain(api, output, engine, execute, make_feedback):
 def run(spec, cfg, receipt, aliases, engine):
     from aideal.doc_check_inputs import _strip_fences
     root, rows = Path(spec['output']), {}
+    predecessor = (Path(receipt['predecessor']['root'])
+                   if receipt.get('predecessor') else None)
     def execute(api, number, destination, context):
         verify_inputs(cfg, spec, receipt)
         current = deepcopy(cfg)
@@ -229,7 +309,7 @@ def run(spec, cfg, receipt, aliases, engine):
     for api in spec['api_ids']:
         directory = root / 'apis' / digest(api.encode())[:20]
         rows[api] = run_chain(api, directory, engine, execute,
-            lambda prior, name, n: feedback(prior, name, n, strip))
+            lambda prior, name, n: feedback(prior, name, n, strip), predecessor)
         summary = {'condition': spec['condition'], 'mode': spec.get('mode', 'live'),
             'selected': len(spec['api_ids']), 'rows': rows,
             'cumulative_passes': {f'R{n}': sum(any(r['outcome'] == 'pass' and r['logical_round'] <= n
@@ -238,6 +318,9 @@ def run(spec, cfg, receipt, aliases, engine):
                 chain[-1]['outcome'] != 'provider_pending' for chain in rows.values()),
             'terminal_counts': {status: sum(chain[-1]['outcome'] == status for chain in rows.values())
                 for status in ('pass', 'fail', 'infra', 'provider_pending', 'generation_invalid')},
+            'imported_rounds': sum(
+                read(path).get('imported') is True
+                for path in root.glob('apis/*/round_*/STABLE.json')),
             'score_scope': receipt['score_scope'], 'launch': bind(root / 'LAUNCH.json')}
         engine.atomic_json(root / 'result.json', summary)
         if rows[api][-1]['outcome'] == 'provider_pending':

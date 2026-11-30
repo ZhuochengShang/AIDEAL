@@ -484,7 +484,8 @@ def qualified_inventory_details(cfg,data):
     from .api_registry import _bound_json
     from .api_origin import audit_api_origins, origin_enabled
     from .api_canonical_selection import (
-        QUALIFIED_POLICY_VERSION, reviewed_selection_exclusion_ids, select_canonical_implementations)
+        QUALIFIED_POLICY_VERSION, reviewed_selection_exclusion_ids,
+        reviewed_selection_receiver_routes, select_canonical_implementations)
     if data.get('schema')!=2 or data.get('kind')!='qualified_source_api_inventory':raise ValueError('Unsupported qualified inventory')
     if not origin_enabled(cfg):raise ValueError('Qualified inventory requires explicit source-origin policy')
     ledger=_bound_json(cfg,data,'source_inventory')
@@ -519,6 +520,7 @@ def qualified_inventory_details(cfg,data):
     rows=deepcopy(ledger['records'])
     if len({r['site_id'] for r in rows})!=len(rows):raise ValueError('Duplicate definition site')
     excluded=set()
+    receiver_routes={}
     if any(field in data for field in ('selection_exclusions','selection_exclusions_sha256')):
         if not isinstance(data.get('selection_exclusions'),str) or not data['selection_exclusions'].strip():
             raise ValueError('Selection exclusions require a bound review file')
@@ -526,6 +528,8 @@ def qualified_inventory_details(cfg,data):
         # language. The full ledger and candidate manifest remain unchanged.
         review=_bound_json(cfg,data,'selection_exclusions')
         excluded=reviewed_selection_exclusion_ids(review,rows,data.get('source_inventory_sha256'))
+        receiver_routes=reviewed_selection_receiver_routes(
+            review,rows,data.get('source_inventory_sha256'))
     requested=data.get('declaration_ids')
     expected=[r['site_id'] for r in rows if r['language'].lower()==cfg.language.lower() and r.get('inventory_status')=='candidate']
     if not isinstance(requested,list) or len(requested)!=len(set(requested)) or set(requested)!=set(expected):raise ValueError('Manifest must bind every candidate definition for its language')
@@ -583,6 +587,8 @@ def qualified_inventory_details(cfg,data):
     # frozen selection, expose the common consumer schema without rewriting its
     # provenance or inventing documentation. Python/Cython comments stay exact.
     for row in selected['winners']:
+        if row['site_id'] in receiver_routes:
+            row['consumer_receiver_route']=receiver_routes[row['site_id']]
         description = row.get('description')
         if description is None:
             row['description'] = ''

@@ -1,0 +1,192 @@
+# AIDEAL live experiment tracker
+
+Snapshot: **2026-11-29 19:27 PST**. This file is an operational status record,
+not a frozen study input and not a paper-results source by itself. Paper tables
+may use a row only after its `completion.json` reports `complete: true`, the
+selected denominator matches the frozen bank, and terminal counts contain no
+infrastructure or provider-pending cases.
+
+## Completed, paper-admissible matched runs
+
+All rows below use `gemini-3.1-flash-lite`, one trial per selected API, native
+execution plus the configured audience-generated self-check, and at most two
+program repairs. They measure **native acceptance**, not correctness under an
+independent output oracle.
+
+| Bank and condition | Selected | R0 | By R1 | By R2 | Integrity |
+|---|---:|---:|---:|---:|---|
+| RDPro Java Original | 69 | 11 | 28 | 37 | Complete; infra 0; provider pending 0 |
+| RDPro Java Generated README D1 | 69 | 4 | 19 | 25 | Complete; infra 0; provider pending 0 |
+| RDPro Java Alias only | 69 | 11 | 26 | 33 | Complete; infra 0; provider pending 0 |
+| RDPro Scala Original | 261 | 22 | 41 | 50 | Complete; infra 0; provider pending 0; generation invalid 1 |
+| RDPro Scala Generated README D1 | 261 | 14 | 32 | 38 | Complete; infra 0; provider pending 0 |
+| Thumbnailator Original | 221 | 74 | 130 | 152 | V4 validated; infra 0; provider pending 0 |
+| Thumbnailator Generated README D1 | 221 | 62 | 122 | 147 | V4 validated; infra 0; provider pending 0 |
+| SedonaDB Original | 217 | 80 | 132 | 159 | Complete; infra 0; provider pending 0; generation invalid 1 |
+| SedonaDB Generated README D1 | 217 | 101 | 159 | 177 | Complete; infra 0; provider pending 0 |
+| mir\_eval Original | 178 | 129 | 149 | 157 | Complete; infra 0; provider pending 0 |
+| mir\_eval Generated README D1 | 178 | 136 | 153 | 156 | Complete; infra 0; provider pending 0 |
+| mir\_eval Error hints only | 178 | 129 | 149 | 155 | Complete; infra 0; provider pending 0 |
+
+## Eight-condition coverage
+
+This matrix separates treatment conditions from repair rounds. `R` denotes the
+generated README D1 resource; it does not denote repair round R1. Every
+condition is evaluated internally at R0, R1, and R2. A dash means that no
+complete receipt is available under the current matched protocol; it is not a
+zero score. D2 is a later README-revision follow-up and is not one of these
+eight initial conditions.
+
+| Bank | O | R | A | H | RA | RH | AH | RAH |
+|---|---|---|---|---|---|---|---|---|
+| RDPro Java | Complete | Complete | Complete | -- | -- | -- | -- | -- |
+| RDPro Scala | Complete | Complete | -- | -- | -- | -- | -- | -- |
+| SedonaDB | Complete | Complete | -- | -- | -- | -- | -- | -- |
+| MDAnalysis | Recovery in preparation; v2 prefix excluded | -- | -- | -- | -- | -- | -- | -- |
+| tslearn | -- | -- | -- | -- | -- | -- | -- | -- |
+| mir\_eval | Complete | Complete | -- | Complete | -- | -- | -- | -- |
+| Thumbnailator | Complete | Complete | -- | -- | -- | -- | -- | -- |
+
+Condition key: O = original documentation; R = generated README D1; A =
+aliases; H = source-embedded error hints; RA = D1 plus aliases; RH = D1 plus
+hints; AH = aliases plus hints; RAH = D1 plus aliases plus hints.
+
+Authoritative cluster receipts:
+
+- RDPro O/D1: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/rdpro-repair-2026-11-25/native-original-d1-r0-r2-selector-v2-1/{rdpro_java,rdpro_scala}/{original,generated_readme}/completion.json`
+- RDPro Java Alias only: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/treatments/rdpro-java-alias-arm-v1/evaluation-v1/aliases/completion.json`
+- Thumbnailator O/D1 V4: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/remaining-repairs-2026-11-27/thumbnailator-221-v4-receiver-invocations/{original,generated_readme}/completion.json`
+- Thumbnailator V4 validation: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/remaining-repairs-2026-11-27/thumbnailator-221-v4-receiver-invocations/VALIDATION.json`
+- SedonaDB O/D1: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/ablation-2026-11-27/matched-native-repair-2/sedonadb-interpreter-fix2/{original,generated_d1}/completion.json`
+- mir\_eval O/D1/H: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/remaining-repairs-2026-11-27/mir-common-v2-freeze1/{original,generated_readme,error_hints}/completion.json`
+
+## Thumbnailator receiver-route correction
+
+The original 221-target bank already excludes four reviewed internal or
+unreachable declarations. A post-run audit found that six retained public
+methods defined on the abstract `ThumbnailMaker` owner lacked concrete receiver
+routes in their frozen task metadata. V4 keeps the same API IDs and order,
+imports 215 unchanged v2 chains per condition, and freshly reruns the six
+changed chains per condition with a compiled `FixedSizeThumbnailMaker` route.
+
+The receiver-route implementation and its fail-closed tests are present in the
+release worktree. After the change and builder hardening, the complete offline
+suite passed **712 of 712 tests** on November 27, 2026.
+
+The first corrected execution namespace, `thumbnailator-221-v3-receiver-routes`,
+finished but is **rejected diagnostic evidence**, not a paper result. Its saved
+target declaration contained each route, but the historical cluster runner did
+not render the full compiled invocation into the delivered prompt. The final
+validator caught this mismatch. V4 uses the original v2 predecessor and proves
+that every one of its 36 fresh live requests contains the compiled invocation.
+It imports exactly 215 v2 chains and reruns six chains in each condition; no
+request falls outside the six-ID allowlist; and the launcher exits successfully.
+The six corrected chains still fail through R2, so aggregate scores are
+unchanged from v2. V4 is admitted; v3 remains diagnostic-only.
+
+## Terminal state of the dependency chain
+
+The second operational correction used the dependency-complete interpreter
+`/home/zshan011/apps/aideal/venv/bin/python` and a new SedonaDB result
+namespace. It did not overwrite the blocked first correction. SedonaDB and the
+first three mir\_eval arms completed and are admitted above. MDAnalysis then
+stopped at a fail-closed repair-context guard, so every dependent stage also
+stopped without manufacturing a result.
+
+| Stage | Former PID | Verified terminal state |
+|---|---:|---|
+| SedonaDB Original then D1 | 1563214 | Complete; receipts admitted above |
+| mir_eval Original/D1/H | 1563508 | Complete; receipts admitted above |
+| MDAnalysis Original/D1 | 1563631 | Blocked in Original after 232 of 1,514 chains became terminal; D1 never started |
+| MDAnalysis H | 1563789 | Blocked by the missing valid MDAnalysis O/D1 pair; provider calls 0 |
+| tslearn Original/D1 | 1563915 | Blocked by the missing MDAnalysis H completion; evaluation not launched; provider calls 0 |
+| mir_eval RH/A/RA/AH/RAH | 1564071 | Blocked by the missing tslearn O/D1 pair; evaluation not launched; provider calls 0 |
+| Thumbnailator H | 1564211 | Blocked by the missing five-arm mir_eval tail; provider calls 0 |
+| Independent Thumbnailator smoke | 1564343 | Blocked by the missing Thumbnailator H completion; evaluation never launched; provider calls 0 |
+
+The MDAnalysis Original prefix contains 232 terminal chains and cumulative
+R0/R1/R2 passes of 85/124/138, with zero infrastructure, provider-pending, and
+invalid-generation cases in that prefix. It is **not a result**: the arm has
+`complete: false`, 1,282 selected chains are absent, and no completion receipt
+exists. While constructing repair feedback for
+`MDAnalysis.analysis.polymer.PersistenceLength`, the runner raised
+`ValueError: Exact error and embedded guidance exceed diagnostic budget`.
+The Original prefix and all downstream blocked states remain only operational
+evidence. No measured worker from this dependency chain was still running at
+the snapshot time, and no replacement namespace had been launched.
+
+The stopped Thumbnailator H and smoke stages point to task metadata that does
+not resolve those six concrete receivers. They produced no evaluation result.
+A corrected-metadata treatment run requires a new frozen namespace before it
+can enter the paper comparison.
+
+Fix-2 state root:
+`/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/operator/resume-2026-11-27-interpreter-fix2/`
+
+At package freeze, preparation was repeated twice per SedonaDB arm, both
+receipt hashes were stable, the ordered 217-API bank and all non-document
+inputs matched, the Gemini adapter import passed, and provider calls equalled
+zero. Original completed with cumulative R0/R1/R2 passes of 80/132/159,
+zero infrastructure or provider-pending cases, and one invalid generation.
+D1 completed with 101/159/177 and no infrastructure, provider-pending, or
+invalid-generation case. Both completion receipts passed validation, and the
+mir_eval gate opened after the D1 receipt became terminal.
+
+The three mir\_eval arms then completed over the same ordered 178-API bank.
+Original reached cumulative R0/R1/R2 acceptance of 129/149/157, Generated
+README D1 reached 136/153/156, and Error hints only reached 129/149/155. All
+three receipts report `complete: true`, zero infrastructure cases, zero
+provider-pending cases, and zero invalid generations. The package validator,
+prepared-launch verifier, frozen bank, and launch hashes passed their integrity
+checks before these rows entered the paper-admissible section. The later
+MDAnalysis Original arm stopped at the diagnostic-budget guard described
+above. Its partial prefix remains operational evidence and must not enter a
+paper table.
+
+Readiness evidence:
+`/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/operator/resume-2026-11-27-interpreter-fix2/sedona/READINESS.json`
+
+## Paper synchronization and local verification
+
+The live Overleaf project `6994c3a9272624262d5bba44` was synchronized on
+November 27, 2026 with the five-file replacement package under
+`evidence/overleaf-draft-2026-11-27/`. The synchronized files update the
+abstract, the empirical contribution, the experiment narrative, the repair
+analysis, and the native-acceptance table. Overleaf compiled the revised paper
+successfully, and visual inspection confirmed that the results now use one
+compact Original-versus-D1 table and a separate repair-gain table instead of
+stacking all conditions and rounds into one table.
+
+An arithmetic audit on November 28 corrected the RDPro Scala $R_0$ D1-minus-
+Original difference from $-3.0$ to $-3.1$ percentage points, using the exact
+counts $(14-22)/261$. Every other displayed percentage, delta, and repair gain
+recomputed correctly to one decimal place. The paper was recompiled and the
+rendered table and matching prose were verified after this correction. The
+table note also discloses receipt-validated chain reuse for the RDPro and
+Thumbnailator follow-ups; denominators remain fixed.
+
+The corrected local code and test configuration passed **748 tests plus 430
+subtests in 276.97 seconds**. This regression result checks the current
+implementation but does not replace the per-condition completion and integrity
+requirements above. Partial experiment prefixes remain excluded from paper
+tables.
+
+## Preserved blocker evidence
+
+Fix 1 stopped before a paid model response because the receipt-matched Python
+environment lacked `langchain_google_genai`. Its provider receipt records zero
+calls. The blocked states and logs remain hash-bound in the fix-2 package
+manifest; they are not reused as results.
+
+- Fix-1 state root: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/operator/resume-2026-11-27-interpreter-fix1/`
+- Fix-2 manifest: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/operator/resume-2026-11-27-interpreter-fix2/PACKAGE_MANIFEST.json`
+
+## Admission rule for the next paper update
+
+1. Wait for the arm's `completion.json`.
+2. Require `complete: true` and the exact frozen denominator.
+3. Require `infra: 0` and `provider_pending: 0`.
+4. Check the frozen `LAUNCH.json` hash and matched condition inputs.
+5. Report R0, cumulative R1, and cumulative R2 separately.
+6. Keep partial, archived, or protocol-incompatible measurements out of the
+   main table.
