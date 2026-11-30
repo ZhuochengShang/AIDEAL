@@ -12,6 +12,26 @@ Rows keep `name`, defining `qualified_name`, qualified `api_id`, `site_id`, sour
 
 A singleton constructor with unknown arity remains explicitly `None`; it is never changed to zero. Unresolved dynamic exports, generated attributes and external base members remain in the ledger's issues/exposures. Zero unresolved **selection families** therefore does not imply that every dynamic Python attribute was statically enumerated. Conditional variants require source clauses plus hash-bound recorded runtime facts; inactive variants remain explicit ledger rows.
 
+Public language visibility alone does not make a declaration a supported,
+consumer-callable study target. A bound `selection_exclusions` review may
+exclude a candidate as `documented_internal` when its own source documentation
+explicitly says that consumers should not call it. It may use
+`unreachable_owner` only when an instance entry has no legal consumer receiver:
+no public constructor, public factory, enum constant, reachable concrete
+subtype, or configured fixture provides one. These are explicit, source-bound
+decisions made before overload election. A private constructor alone is not
+sufficient when a public factory or singleton supplies a receiver.
+
+When a retained operation is defined on an abstract owner but inherited by a
+public concrete subtype, the review freezes a `retained_receiver_routes` entry.
+Each route records the concrete receiver type, construction/factory expression,
+full invocation, source hashes and a successful compile-receipt hash. AIDEAL
+includes this reviewed route in the saved requested-target metadata and audience
+prompt without changing the defining API identity. The reviewed-bank builder
+also requires `--runtime-artifact`; it hashes the actual measured JAR and rejects
+a compile receipt produced against different bytes, even when both artifacts
+carry the same library version string.
+
 The supplied `CODEBASE_CONFIG.json` per library gives the effective origin policy and required config-root evidence copies. In particular, tslearn's recorded torch availability must be copied to `inputs/runtime-binding-evidence.json` under its config root. Beast's namespace policy includes both `edu.ucr.cs.bdlab` and the custom `org.apache.spark.beast`, which overrides the broader external `org.apache.spark` prefix by most-specific match. The 47 test-support declaration records remain visible and are excluded; five production spatialtest callables remain included.
 
 SQL retains its registered-SQL reader and source-validated aliases. Its names are registered logical SQL operations, not Rust factory methods. Do not infer SQL arity from factory parameters, or treat a documentation file as a defining implementation. `registration-origin.json` separately records owned source registrations/adapters and any unresolved dynamic dependency boundary.

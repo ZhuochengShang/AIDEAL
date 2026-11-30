@@ -1,0 +1,43 @@
+\begin{table}[t]
+\centering
+\caption{Effect of generated README D1 under matched conditions. Each result
+reports accepted programs over selected APIs, followed by the percentage in
+parentheses. The final column gives D1 minus Original in percentage points.}
+\label{tab:corrected-native-r0}
+\scriptsize
+\setlength{\tabcolsep}{2.7pt}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Bank & Stage & Original & D1 & $\Delta$ pp \\
+\midrule
+RDPro Java & $R_0$ & 11/69 (15.9) & 4/69 (5.8) & $-10.1$ \\
+           & $R_2$ & 37/69 (53.6) & 25/69 (36.2) & $-17.4$ \\
+\midrule
+RDPro Scala & $R_0$ & 22/261 (8.4) & 14/261 (5.4) & $-3.1$ \\
+            & $R_2$ & 50/261 (19.2) & 38/261 (14.6) & $-4.6$ \\
+\midrule
+Thumbnailator & $R_0$ & 74/221 (33.5) & 62/221 (28.1) & $-5.4$ \\
+              & $R_2$ & 152/221 (68.8) & 147/221 (66.5) & $-2.3$ \\
+\midrule
+SedonaDB & $R_0$ & 80/217 (36.9) & 101/217 (46.5) & $+9.7$ \\
+         & $R_2$ & 159/217 (73.3) & 177/217 (81.6) & $+8.3$ \\
+\midrule
+mir\_eval & $R_0$ & 129/178 (72.5) & 136/178 (76.4) & $+3.9$ \\
+          & $R_2$ & 157/178 (88.2) & 156/178 (87.6) & $-0.6$ \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{\columnwidth}
+\scriptsize
+The experiment used \texttt{gemini-3.1-flash-lite} and one trial per API.
+Each pair used the same API bank, execution environment, fixtures, and repair
+budget. The audience generated both the program and its assertions. The measure
+therefore captures native acceptance rather than correctness under an
+independent output oracle. The validated RDPro and Thumbnailator follow ups
+reused only receipt-validated compatible chains and reran corrected
+targets; their denominators remained fixed. The Thumbnailator follow up retained
+215 compatible chains and reran six inherited APIs with concrete receiver routes.
+The mir\_eval results passed the same completion and integrity checks with no
+infrastructure, pending provider, or invalid generation outcomes.
+\end{minipage}
+\end{table}

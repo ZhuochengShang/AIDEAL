@@ -1,253 +1,172 @@
 # AIDEAL experiment guide
 
-Updated November 17, 2026. **Review hold: no live authoring or evaluation is authorized by this package.** The owner-qualified replacement passed offline regression and seven-bank preparation checks. Earlier measured results and frozen releases remain unchanged.
+Updated November 18, 2026. The current study contains **2,850 selected API targets across six libraries**. RDPro uses two language banks. Original R0 and README authoring are complete. Generated README R0 is running. A fresh mir_eval study now evaluates Original, Generated README and Error Hints through R2 across all 178 targets; the first two conditions have completed. Alias review has resumed; Alias-only and Combined evaluation remain gated on accepted source treatments.
 
-[All 5,307 API/task inputs](review/qualified-bank/INDEX.html) · [Readiness fixes](READINESS_FIXES.html) · [Current tracker](review/EXPERIMENT_TRACKER.html) · [Runbook](RUNBOOK.md) · [Historical cohorts](HISTORY.md)
+[Current results and treatment gates](operator/ablation/2026-11-18/STATUS.md) · [Full ablation plan](operator/ablation/2026-11-18/PLAN.md) · [Live-progress snapshot](operator/ablation/2026-11-18/PROGRESS.json) · [Original completion proof](operator/resume/2026-11-18/COMPLETION.md)
 
-## 1. What is current
+## 1. Banks and completed baseline
 
-**Why this is not a completed study:** the corrected source/doc bank and code can be reviewed, but the new live six pilots, complete README authoring, Original R0 and later repair/condition studies have not run. Treatment installation and the full matched puzzle/oracle protocol remain pending. The final receipts record 684 tests and 365 subtests passed on both Mac and lab cluster; all seven Original and README preparations passed. Passing those checks does not remove the user's review hold.
+| Library | Pinned release | Selected targets | Original R0 passes | Generated README entries |
+|---|---|---:|---:|---:|
+| RDPro / Beast, Raptor and supporting raster types | 0.10.1 | 330 (69 Java + 261 Scala) | 37 | 330 |
+| MDAnalysis | 2.11.0 | 1,538 | 612 | 1,538 |
+| tslearn | 0.10.0 | 362 | 219 | 362 |
+| mir_eval | 0.8.2 | 178 | 128 | 178 |
+| Thumbnailator | 0.4.21 | 225 | 104 | 225 |
+| SedonaDB | 0.5.0 | 217 SQL targets | 78 | 217 |
+| **Total** | | **2,850** | **1,178** | **2,850** |
 
-The current scope is six pinned libraries, with **the entire Beast repository** included by module. Different defining classes and modules keep separate API identities. Overload selection happens within one defining API; a common short name does not merge unrelated operations.
+These are selected qualified API targets, not unique short function names or counts of original-document headings. The current RDPro bank contains 271 methods and 59 concrete constructors. Its reduction is **452 candidate sites − 72 wrappers/adapters − 25 unimplemented bodies − 3 abstract constructors − 15 bodyless methods − 7 additional overloads = 330**. Different defining owners remain distinct; overload reduction happens within one owner/API. Imported and inherited-only framework APIs are excluded. [Exact RDPro decisions](review/raptor-scope/strict-no-wrappers/ALL_CANDIDATE_DECISIONS.json).
 
-The previous **1,695-target bank, 477 name-mention count and old launch plan are superseded preparation evidence**. They are not the approved denominator or coverage rate for this replacement. [Earlier task previews](review/CURRENT_BANK.html) and [earlier six-pilot previews](review/PILOT_REVIEW.html) remain historical preparation references. Use the qualified bank and six full prompt previews for the current inputs.
+**The other banks do not yet have an equivalent strict wrapper review.** Their completed results retain the original manifests. Do not silently replace their denominators or claim identical filtering. [Cross-library selection review](review/raptor-scope/maintenance/SELECTION_POLICY.md).
 
-| Review item | Current evidence |
-|---|---|
-| What was found and selected? | [Search all 5,307 selected targets and native micro inputs](review/qualified-bank/INDEX.html); source/doc/selection receipts per row |
-| Why did the earlier counts fall? | [Historical reduction audit](review/api-audit/API_AUDIT.html), [all earlier candidate rows](review/api-audit/ALL_SOURCE_CANDIDATES.csv) |
-| Which concrete bugs were fixed? | [Readiness fixes and remaining checks](READINESS_FIXES.html) |
-| What actually ran? | [Existing native setup evidence](review/READINESS.html), [historical cohorts](HISTORY.md) |
-| Is the code and review package identical everywhere? | [Study lock](STUDY_LOCK.json), [snapshot manifest](SYNC_MANIFEST.json), [verification script](verify_snapshot.py) |
+The earlier RDPro count of 171 came from an older README-based inventory of bare Scala names. Full-Beast 2,787 and intermediate raster counts 422/406 are superseded scopes, not the current run. [Count explanation](review/raptor-scope/COUNT_EXPLANATION.md) · [171-target historical evidence](review/raptor-scope/history-171/README.md).
 
-New model calls and measured results for the owner-qualified replacement remain **zero**. Prepared prompts, mocked tests and earlier native controls are different kinds of evidence; none substitutes for six new live end-to-end pilots.
+## 2. Experiment design
 
-## 2. Pinned libraries and current API identities
-
-| Library | Stable version | Official commit prefix | Source scope |
+| Condition | Documentation supplied | Library changes | Current execution gate |
 |---|---|---|---|
-| Beast / RDPro | 0.10.1 | `547f7f912131` | Whole repository; Scala and Java modules reported separately |
-| MDAnalysis | 2.11.0 | `ace84dde1363` | Python/Cython definitions and resolved public exposures |
-| tslearn | 0.10.0 | `f6072f237313` | Library-defined Python APIs and resolved public exposures |
-| mir_eval | 0.8.2 | `8db0b3812e20` | Library-defined Python APIs and resolved public exposures |
-| Thumbnailator | 0.4.21 | `c9d99613878b` | Java methods and public constructors |
-| SedonaDB | 0.5.0 | `751453f04cd6` | Registered SQL operations and explicit alias relationships |
+| Original | Original documents | None | R0 complete; fresh mir_eval R0–R2 complete |
+| README only | Generated per-API entries | None | Six banks complete; MDAnalysis running |
+| Alias only | Original + accepted alias descriptions | Validated forwarding aliases | Model proposals running; build/behavior validation required |
+| Error Hints only | Original | Validated messages in existing exceptions | mir_eval and MDAnalysis source installed; mir_eval R0–R2 running |
+| Combined | Generated entries + same aliases | Same aliases + same native hints | Must contain both accepted source treatments before evaluation |
 
-The source commit is the official upstream identity. A public publication snapshot can have a different commit ID while retaining the exact same tree. [STUDY_LOCK.json](STUDY_LOCK.json) records that distinction. A local working checkout need not be at the pinned commit; inspect the recorded commit explicitly.
+```mermaid
+flowchart TD
+  A[Pin source, API bank, fixtures, model and execution setup] --> B[Original R0]
+  A --> C[Author every selected README entry]
+  C --> D[Generated README R0]
+  A --> E[Propose forwarding aliases]
+  B --> F[Classify failures and propose source-embedded hints]
+  E --> G[Build and validate accepted aliases]
+  F --> H[Validate trigger, correction, valid call and unrelated error]
+  G --> I[Freeze separate condition branches and runtimes]
+  H --> I
+  D --> J[Matched five-condition R0, R1, R2]
+  I --> J
+  J --> K[Deep dive on selected R2 failures]
+  K --> L[Revised README and fresh evaluation]
+```
 
-<!-- QUALIFIED_COUNTS_START -->
-The final staged inventory records **5,307 selected identities**. These counts describe the recorded selection snapshot; the review hold and remaining limitations below still apply. [Count data and hashes](review/figures/qualified_count_data.json) bind the chart to the exact ledgers, selection receipts and documentation mappings.
+**R0** is the initial program. **R1/R2** are the first and second repairs of a failed program. A passing task stops early. A provider retry is not a repair. Deep dive changes the README and requires a new evaluation identity; it is not R3.
 
-| Library | Scanned sites / SQL names | Eligible callable sites | Selected APIs | Exact excerpt mapped | No exact excerpt | Selected manifests |
-|---|---:|---:|---:|---:|---:|---|
-| [Beast / RDPro](review/qualified-api/rdpro/canonical-selection.json) | 7,711 | 3,321 | 2,787 | 3 | 2,784 | [Java](review/qualified-api/rdpro/api_manifest.java.json) / [Scala](review/qualified-api/rdpro/api_manifest.scala.json) |
-| [MDAnalysis](review/qualified-api/mdanalysis/canonical-selection.json) | 2,631 | 1,543 | 1,538 | 1,064 | 474 | [Python](review/qualified-api/mdanalysis/api_manifest.python.json) |
-| [tslearn](review/qualified-api/tslearn/canonical-selection.json) | 686 | 362 | 362 | 223 | 139 | [Python](review/qualified-api/tslearn/api_manifest.python.json) |
-| [mir_eval](review/qualified-api/mir_eval/canonical-selection.json) | 217 | 178 | 178 | 177 | 1 | [Python](review/qualified-api/mir_eval/api_manifest.python.json) |
-| [Thumbnailator](review/qualified-api/thumbnailator/canonical-selection.json) | 319 | 319 | 225 | 225 | 0 | [Java](review/qualified-api/thumbnailator/api_manifest.java.json) |
-| [SedonaDB SQL](review/qualified-api/sedonadb/canonical-selection.json) | 226 | SQL policy | 217 | 211 | 6 | [Sql](review/qualified-api/sedonadb/api_manifest.sql.json) |
-| **Total selected** | — | — | **5,307** | **1,903** | **3,404** | — |
+The immediate Generated README comparison uses one trial, zero repairs and `gemini-3.1-flash-lite`, with the Original per-bank evaluator, source, API identities, fixtures and execution settings. Generated documentation selects a generated API entry instead of an original-document excerpt. Report that selection change as well as the text change.
 
-![Recorded declarations and selected defining API targets](review/figures/qualified_scanned_selected.svg)
+SedonaDB's registered SQL bank currently lacks a compatible source-alias/native-hint adapter. RDPro, tslearn and Thumbnailator also have no accepted native hint under the current literal-message patcher. These treatment cells remain pending rather than silently becoming unchanged control branches.
 
-Beast splits into 1,394 Scala and 1,393 Java targets. Its 7,711 scanned records include fields and other noncallable/private declarations; 3,321 enter callable selection. Public exposure aliases are not extra targets. Sedona counts registered SQL names under a separate explicit-alias policy.
+The tested repair protocol includes the preceding program and bounded public execution feedback, preserving emitted native hints. The old native repair path can truncate messages and omit the previous program, so its zero-repair checkpoint cannot simply be relabelled R2. The new mir_eval comparison uses fresh R0 responses in all three ready conditions. Do not pool these R0/R2 values with earlier R0-only runs. Alias-only and Combined will require the same repair policy when ready.
 
-The strict documentation mapping gives Beast 3 exact excerpts among 2,787 selected identities. That means 2,784 targets have **no verified exact mapping under this detector**, not that useful original documentation is absent. All still receive the pinned README as shared Original context. Shared text does not inflate the 1,903 exact-mapped target count.
-<!-- QUALIFIED_COUNTS_END -->
+The live one-target pilot completed six Gemini calls without provider, infrastructure or truncated-output errors. Both conditions failed through R2; the embedded hint reached R1 correctly but provided no observed final-success benefit in that trial. [Pilot outcomes and exact traces](operator/ablation/2026-11-18/repair-protocol/PILOT_RESULTS.md).
 
-![Selection and identity boundaries](review/figures/qualified_selection_flow.svg)
+Alias authoring now continues after a complete rejected response, while retaining the rejection and excluding its code. It reuses previously exposed batches, reviews the remaining APIs once, and pauses on provider/incomplete output. The accepted candidate index is only an input to separate runtime validation. [Review rules and counts](operator/ablation/2026-11-18/aliases/review-all-batches/README.md).
 
-The selection contract is:
+## 3. Inputs and fairness
 
-1. Enumerate source declarations, constructors and public access paths, including Cython where applicable. Preserve exclusions and unresolved cases in the ledger.
-2. Resolve the defining owner and origin. Exclude dependency-only definitions exposed through the library; retain the library's own implementation even when it calls Spark, Java or NumPy.
-3. Map public aliases and inherited exposure paths to the same defining API. A private defining module can remain a valid target when its public exposure is established.
-4. Remove a forwarding wrapper only with recorded evidence and a retained target mapping. Unknown body classification alone does not prove a wrapper or justify discarding an otherwise established callable.
-5. Group overloads within the same defining module/class API and select the largest explicit parameter count. An unresolved competing overload blocks that election. A singleton with unknown constructor arity remains visibly unknown, not a verified zero-argument callable.
-6. Freeze the selected identities, source sites, documentation dispositions and hashes after review. SQL registration aliases follow their own explicit policy; no finite maximum SQL arity is invented.
-
-The usual identifier is `language:fully.qualified.symbol`. Proven Scala companion class/object collisions additionally carry the owner kind, for example `scala:class:qualified.symbol` versus `scala:object:qualified.symbol`. The defining qualified name and public access paths remain separate fields.
-
-Beast's custom `org.apache.spark.beast` definitions are library-owned despite their namespace prefix. Ordinary Spark dependency definitions are not added to the bank merely because a Beast API exposes them.
-
-These are auditable structural rules. They do not prove that every remaining pair of APIs is semantically different or that every possible wrapper has been recognized.
-
-The final ledger makes the remaining boundaries explicit:
-
-- Beast retains 581 sites with earlier forwarder/wrapper/facade labels and 951 unresolved-body labels as review notes. Thumbnailator retains 26 earlier forwarder/wrapper labels and 69 unresolved-body labels. A label alone lacks the target-equivalence proof required for removal; wrapper elimination is therefore **not certified complete**.
-- MDAnalysis retains 29 and tslearn 7 selected singleton APIs with unknown arity. They are not represented as verified zero-parameter calls.
-- Public exposure resolution records 41 unresolved MDAnalysis paths and one unresolved tslearn path; dynamic/generated symbols and external-base enumeration boundaries remain visible in the ledgers.
-- Sedona binds 225 of 226 registration names directly to source evidence and retains the dynamic `S2_CellIdFromPoint` boundary explicitly.
-
-Zero unresolved identity/arity election sites does not mean complete dynamic exposure resolution, complete wrapper removal or a fully specified scientific evaluation. Review these limits before accepting the replacement scope.
-
-
-## 3. Original documentation and exposure fairness
-
-The earlier 477/1,695 figure counted short-name mentions in code-context text. It was **not a qualified API documentation count**. New documentation uses exact defining identities or resolved public exposure paths, with the original URL, source version, raw bytes, normalized text and anchor hashes retained.
-
-| Library | Reviewed original corpus being bound | Coverage interpretation |
-|---|---|---|
-| Beast | 21 tracked documentation files, including four previously omitted module READMEs | A name mention alone does not establish a particular owner's documented contract |
-| MDAnalysis | 148 version-checked rendered API pages + pinned README | Defining APIs and public aliases require exact reconciliation; this is not the entire user guide |
-| tslearn | 99 version-checked rendered API pages + pinned README | Dataset payloads and unresolved documentation stubs are excluded from the reviewed text corpus |
-| mir_eval | 18 version-checked rendered API pages + pinned README | Exact documented identities are mapped to the selected source targets |
-| Thumbnailator | 83 content documents: 81 API/package pages, overview and source README; 349 declared member anchors | Member anchors include overloads and constructors, so 349 is not the selected target count |
-| SedonaDB | 214 pinned documents: 212 SQL function pages, SQL index and README | Registered aliases are mapped explicitly; missing targets remain visible |
-
-The three Python corpora include 265 version-checked API pages plus their three pinned repository READMEs. Their extracted anchors are documentation records, not automatically eligible benchmark targets. The new manifest marks each selected target **documented**, **undocumented** or **unresolved**. The bound target mappings establish the 1,903 exact-mapped and 3,404 no-exact-mapping dispositions above.
-
-| Consumer | Actual documentation input |
+| Inspect | Evidence |
 |---|---|
-| Original audience, default relevant/entry mode | The pinned top-level README verbatim, followed by exact reviewed excerpts for the requested API; an explicit no-excerpt note for an undocumented target |
-| README author | Entire reviewed corpus through recorded distillation chunks, plus complete exact target excerpts and permitted source facts |
-| README-only audience | The generated entry for the exact requested API identity |
-| Explicit full-document audience mode | The entire selected document bundle; a separate exposure setting that must be frozen in the protocol |
+| Official sources, versions and public baseline trees | [STUDY_LOCK.json](STUDY_LOCK.json) |
+| Current RDPro targets and exclusions | [Strict bank](review/raptor-scope/strict-no-wrappers/SELECTED_APIS.json) |
+| Exact original-document excerpts and mappings | [Original-document manifest](review/raptor-scope/strict-no-wrappers/original-docs/manifest.json) |
+| Other libraries' API inputs | [Qualified bank browser](review/qualified-bank/INDEX.html); its full-Beast RDPro rows are historical |
+| Effective profiles, manifests and scaffolds | [Current catalog](review/raptor-scope/plan/RUN_CATALOG.cluster.yaml) |
+| Generated condition inputs | [Seven-bank preflight](operator/ablation/2026-11-18/PREFLIGHT.json) and each run's `GENERATED_LAUNCH.json` |
+| Actual model exposure and execution | Per-attempt request, response, program, stdout/stderr and result files |
 
-Every library uses the same reviewed shared-context rule: its pinned top-level README is declared through `shared_document_ids` and supplied verbatim before target excerpts. A repeated whole-document excerpt is omitted only when its content is exactly identical to the shared document. Shared README text does **not** earn exact API-documentation coverage credit. Other introduction/setup pages are not automatically appended. Common scaffold, fixture, runtime and requested-target instructions are supplied separately and held equal across conditions. An unresolved or missing mapping blocks the relevant request. A documented excerpt that exceeds the configured budget raises an error rather than being silently cut.
+For RDPro, 16 retained implementation identities have reviewed original API context; 314 have no reviewed API-specific match. This is not proof that useful documentation does not exist. Preserve unchanged source text and the source-to-document mapping separately from generated guidance.
 
-Author distillation now covers every character of the configured reviewed corpus in deterministic chunks. Its receipts record chunk ranges, input/output hashes and exact requests. A summary can compress information; the claim is that no input tail is silently omitted. The number of distillation calls depends on corpus size and the reviewed chunk setting.
+Native API microbenchmarks use the existing execution and configured checks; generated assertions are not independent hidden-oracle accuracy. A separately frozen puzzle bank is still a distinct experiment. Original failures used to develop treatments make this a within-bank development comparison; held-out generalization needs separate tasks. [Known environment/inventory findings](operator/resume/2026-11-18/failure-review.md).
 
-Do not import implementation bodies, private expected answers or evaluation failures into ordinary audience documentation. Keep documented and undocumented target strata in the results. If a study intentionally changes exposure scope, record it as a separate protocol rather than mixing the results.
+## 4. Source branches and isolation
 
-## 4. Conditions, rounds and later studies
-
-| Condition | Audience documentation | Source treatment |
-|---|---|---|
-| Original | Pinned top-level README + reviewed original API excerpts | Pinned original source |
-| README only | Exact generated API entry | Original source; generated document installed after validation |
-| Alias only | Shared README + original excerpts + alias interface description | Reviewed aliases mapped to the same defining targets |
-| Error hints only | Shared README + original excerpts | Reviewed embedded exception guidance |
-| Combined | Generated entry plus alias interface description | Reviewed aliases and embedded hints |
-
-The five branch names exist for every library, but **the treatment branches are still untreated placeholders**. Branch existence does not prove that a generated README, alias implementation or hint treatment has been installed or tested.
-
-![Current and planned experiment stages](review/figures/qualified_study_stages.svg)
-
-| Stage | Meaning | Current state |
-|---|---|---|
-| Inventory and documentation freeze | Approve target identities, dispositions, document scope, fixtures and hashes | Inputs verified; user review pending |
-| One API per library | Six end-to-end pilots with actual delivered prompts and complete outputs | Six complete prompt previews saved; no live pilot sent |
-| Complete README authoring | Author every approved selected API; validate exact completion and install reviewed documents | Frozen inputs verified; user review pending |
-| Original micro R0 | First audience-written program for each approved target | Pending approval |
-| R1 | First bounded repair after an actual R0 failure | Pending preceding evidence and reviewed repair policy |
-| R2 | Second bounded repair after an actual R1 failure | Pending preceding evidence and reviewed repair policy |
-| Five-condition micro comparison | Same bank, fixtures, scoring and exposure rules for all conditions | Treatment development/installation and matched protocol pending |
-| Puzzles | Complete approved public inputs, hidden expectations, scoring and outputs | Full matched bank/protocol not yet certified complete |
-| README-only / Combined deep dive | Inspect R2 failures, revise docs, freeze a revision and evaluate with a fresh audience | Separate later evaluation, not a continuation counted as R0 |
-
-Provider retries are not R1/R2. A later README revision starts a new evaluation identity. A model-authored assertion is not an independent oracle. Record which tests are independent, which are execution witnesses and which assertions were written by the audience.
-
-Secondary user questions remain explicitly **unscheduled studies**, not extra current paid jobs:
-
-| Question | Required comparison |
-|---|---|
-| Sequential all-entry README versus selected-API regeneration/order | Equal author budget and an explicit generation order |
-| Attached-library refactoring/reorganization | A separate source treatment, distinct from deduplicating the evaluation bank |
-| Memory on versus off | Frozen development-only memory with evaluation leakage controls |
-
-## 5. Fixes, validation and remaining work
-
-The implemented replacements address distinct-owner merging, unstable identity use across README stages, missing source/public exposure records, broad documentation ingestion, silent corpus truncation, and adapters guessing an API from an output-folder name. [READINESS_FIXES.html](READINESS_FIXES.html) links each fix to its evidence and recorded checks and remaining study stages.
-
-| Evidence | What it establishes | What it does not establish |
-|---|---|---|
-| Offline regression tests | Deterministic contracts with mocked provider/process boundaries | Real model behavior or complete scientific correctness |
-| Existing 25 native setup outcomes | Earlier positive and deliberately negative controls behaved as expected | 25 successful benchmarks, or six new live end-to-end pilots |
-| Source/document checksums | Which exact bytes and versions are bound | Semantic equivalence of APIs or documentation sufficiency |
-| New reviewed previews | The proposed prompt/data exposure before a call | A delivered request, measured pass or provider token receipt |
-| Current source selection | A reproducible structural policy and visible dispositions | A proof that all wrappers or all bugs have been eliminated |
-
-The current catalog is [RUN_CATALOG.cluster.yaml](review/qualified-plan/RUN_CATALOG.cluster.yaml). It contains seven banks: Beast Scala 1,394, Beast Java 1,393, MDAnalysis 1,538, tslearn 362, mir_eval 178, Thumbnailator 225 and SedonaDB 217. The initial plan is 14 held jobs: seven Original R0 banks and seven complete README-authoring banks. New outputs belong under the cluster study's `qualified/` namespace.
-
-| Final integration binding | Receipt-backed value |
-|---|---|
-| Current evaluator snapshot | `evaluator-qualified/`; previous `evaluator/` preserved |
-| Release ID | `2026-11-17-qualified-api-f3c6fd6fe802` |
-| Evaluator content SHA256 | `f3c6fd6fe802716592df2d1342fc1b5bc9de5ca372aac880c196a240b2cb1838` |
-| Integrated test receipt | [Final checks](review/qualified-checks/FINAL_VALIDATION.json) — 684 tests and 365 subtests passed on both Mac and lab cluster |
-| Cluster preflight receipt | `review/qualified-checks/preflight/PREFLIGHT.json` |
-
-[RUNBOOK.md](RUNBOOK.md) provides concrete verification and `--prepare` commands against that catalog. It deliberately contains no runnable live command. The replacement is an input-review package, not completed model experimentation.
-
-No code change grants permission to run. The review hold persists until the user approves the concrete replacement bank and plan. Prior launch commands remain superseded.
-
-## 6. Folder structure and manifests
+Shared code and experiment records live on `ZhuochengShang/AIDEAL`, branch `study/2026-11-17-latest-stable-canonical`. Each of the six public library repositories uses:
 
 ```text
-2026-11-17-latest-stable-canonical/
-  EXPERIMENT_GUIDE.md / .html      current guide
-  READINESS_FIXES.md / .html       fixes, evidence and remaining checks
-  STUDY_LOCK.json                  official source vs publication identities
-  SYNC_MANIFEST.json               portable-file checksums
-  RUNBOOK.md                      reviewed local/cluster commands
-  evaluator/                      prior frozen evaluator, preserved
-  evaluator-qualified/            new qualified evaluator, release-bound
-  operator/cluster/               plan, approval/hold and launch receipts
-  review/
-    qualified-api/
-      rdpro/                      Scala/Java ledgers and selected API manifests
-      mdanalysis/                 Python/Cython definitions and exposure mappings
-      tslearn/                    Python definitions and exposure mappings
-      mir_eval/                   Python definitions and exposure mappings
-      thumbnailator/              Java methods/constructors and Javadoc mappings
-      sedonadb/                   SQL registrations, aliases and document mappings
-      <library>/original-docs/    source-bound corpus and target excerpts
-    qualified-plan/libraries/    new bank configs, profiles and scaffolds
-    qualified-bank/INDEX.html    searchable all-API/task input browser + CSV
-    qualified-pilots/INDEX.html  six complete unsent R0 requests and scaffolds
-    qualified-checks/           local/cluster tests and preparation/build receipts
-    figures/                     count data, comparison chart and stage diagrams
-    CURRENT_BANK.html             task prompts/inputs, labeled by preparation cohort
-    PILOT_REVIEW.html             six pilot walkthroughs, labeled by cohort
-    EXPERIMENT_TRACKER.*          current progress plus separate historical cohorts
-    runtime_evidence/            setup programs, stdout/stderr and check receipts
-    api-audit/                   earlier correction evidence; retained as history
+study/2026-11-17-latest-stable-canonical/
+  original
+  readme-only
+  alias-only
+  error-hints-only
+  combined
 ```
 
-For source-audited libraries, each `review/qualified-api/<library>/` directory contains `ledger.json`, `canonical-selection.json`, `api_inventory.<language>.json` and `api_manifest.<language>.json`. The inventory binds all candidate sites and the selected receipt separately. An API manifest lists selected exact identities. Beast has distinct Scala and Java manifest files; they share the repository provenance. Sedona's final registration binding is listed with its own policy.
+[README installation commits and hashes](operator/ablation/2026-11-18/branches/README.md) identify the exact bytes. A branch name alone does not prove that a treatment is installed. Later source-installation receipts record new commits. Combined receives the same accepted alias and hint files as their individual conditions, plus the generated README.
 
-Each `original-docs/manifest.json` records the shared README IDs, complete reviewed corpus and exact target mappings. Its payload paths resolve relative to its own directory. An output config may relocate while retaining an absolute manifest locator and its checksum. The manifest, complete corpus and all target excerpts are included in input fingerprints.
+Each condition uses an isolated source/runtime location. Never switch or modify the Original checkout beneath a running evaluation. Jobs pin immutable evaluator releases; updating the cluster's `current` pointer changes future development commands, not already-running jobs. Preserve measured branches and rejected development evidence.
 
-Every measured output must retain the exact requested API identity, public access path, delivered prompts, response, generated program, command, stdout/stderr, verdict, error category, repair round, timestamp and provider usage receipt. A filesystem-safe hashed name is only a storage key; it must never become the requested API. Missing provider usage is unknown, not zero.
+## 5. Folders and review order
 
-## 7. Local, cluster and GitHub
+Canonical local study:
+`/Users/clockorangezoe/Documents/phd_projects/code/geoAI/AIDEAL_WORKSPACE/03_Experiments/2026-11-17-latest-stable-canonical/`
 
-Use the Mac or VS Code for review. Long runs belong in the validated cluster environment through VS Code Remote SSH. A fresh native Mac scientific runtime is not currently certified. Review-only local checks are:
-
-```bash
-cd "/Users/clockorangezoe/Documents/phd_projects/code/geoAI/AIDEAL_WORKSPACE/03_Experiments/2026-11-17-latest-stable-canonical"
-python3 verify_snapshot.py
-open EXPERIMENT_GUIDE.html
-```
-
-Cluster source and review locations are separate:
+Cluster study:
+`/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/`
 
 ```text
-/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/sources/<library>
-/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/
+study/
+  EXPERIMENT_GUIDE.md
+  review/raptor-scope/                    current RDPro bank and original-doc mapping
+  operator/resume/2026-11-18/             completed Original/authoring verification
+  operator/ablation/2026-11-18/           plan, queue, checks, progress, branch receipts
+  qualified/                             original Python/SQL results and authoring
+  qualified-raptor/                       corrected JVM results and authoring
+  qualified-readme-source-note/          completed MDAnalysis authoring recovery
+  ablation-2026-11-18/
+    generated-readme-r0/<bank>/           current matched README evaluation
+    matched-repairs/mir_eval/<condition>/ fresh 178-target R0/R1/R2 comparison
+    development/aliases-reviewed/          current alias review and accepted candidate index
+    development/aliases/<bank>/          isolated source attachments
+    development/aliases-only-proposals/  preserved earlier proposals and rejection records
+  native-hint-authoring-2026-11-18/       author requests, candidates and paired controls
+  runtime-conditions/                    isolated installed source treatments
 ```
 
-Read-only source inspection:
+The cluster is the authoritative execution location. Local/GitHub records are timestamped review snapshots, not a continuous mirror of every live write. Full model and program traces remain in the cluster output directories until synchronized.
+
+For one Generated README target, read:
+
+1. `GENERATED_LAUNCH.json` — input checks and frozen comparison identity.
+2. `configs/generated_readme.yaml` and `docs/LLM_readme.md` — active settings and documentation.
+3. `execution/run_<API-storage-key>/attempt_*/` — actual prompt, response, program, output and error.
+4. `execution/comprehension_progress.jsonl` — per-target progress.
+5. `result.json`, `REPORT.md`, `completion.json` — final aggregates and completion checks.
+
+Copied `configs/aideal.yaml` and `launch.json` are preparation receipts; they do not identify the active Generated condition. Later physical attempt directories can reflect provider retries even when logical program repairs remain zero.
+
+## 6. Commands
 
 ```bash
-ssh -o ClearAllForwardings=yes lab
-STUDY=/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical
-git -C "$STUDY/sources/rdpro" rev-parse HEAD 'HEAD^{tree}'
-cd "$STUDY/review_snapshot"
-python3 verify_snapshot.py
+ssh lab
+cd /home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical
+/home/zshan011/apps/aideal/venv/bin/python operator/ablation/2026-11-18/progress.py
 ```
 
-Every library has refs under `study/2026-11-17-latest-stable-canonical/`: `original`, `readme-only`, `alias-only`, `error-hints-only`, `combined`. Inspect a ref with `git show` without changing a checkout. Treat those refs as baseline placeholders until installation receipts identify the actual treatment commits.
+To check the separate repair study from the same cluster folder:
 
-The [AIDEAL study branch](https://github.com/ZhuochengShang/AIDEAL/tree/study%2F2026-11-17-latest-stable-canonical) hosts the portable review. The frozen review package is synchronized by its file checksums across local storage, the cluster and this study branch. Verify it with `python3 verify_snapshot.py`; later edits require a new freeze and sync. Main, previous branches and measured history remain preserved.
+```bash
+python3 - <<'PY'
+import json
+from pathlib import Path
+base = Path("ablation-2026-11-18/matched-repairs/mir_eval")
+for condition in ("original", "generated_readme", "error_hints"):
+    path = base / condition / "result.json"
+    if not path.exists():
+        print(condition, "queued")
+        continue
+    result = json.loads(path.read_text())
+    print(condition, len(result["rows"]), "/", result["selected"],
+          result["cumulative_passes"], "complete:", result["complete"])
+PY
+```
 
-Use the concrete review-only preparation commands in [RUNBOOK.md](RUNBOOK.md) after checking the final qualified release/preflight binding. Live commands remain withheld until approval; do not reuse the superseded plan or infer permission from a passing test suite.
+Within each repair output, `apis/<identity-hash>/round_00`, `round_01` and `round_02` contain `ROUND.json`, exact native attempt artifacts and stable-result receipts. `ROUND.json.logical_round` is authoritative: the reused native single-attempt executor labels its internal request round zero in every outer round. This mapping is recorded explicitly rather than overwriting native evidence.
 
-## Current review links
+The existing detached queues already run. If it stops, first inspect its process/lock and failure reason. `start_generated.py` resumes the same frozen queue; do not start a duplicate while it is active. It uses the permitted credential-file path through the existing supervisor; do not copy the key into configuration or Git.
 
-Start with [six complete Original R0 previews](review/qualified-pilots/INDEX.html), then [the full 5,307-target browser](review/qualified-bank/INDEX.html). Inspect the [paused 14-job queue](review/qualified-plan/QUEUE.cluster.json), [cost scenarios](review/qualified-plan/COST_SCOPE.md), [seven-bank preparation receipt](review/qualified-checks/preflight/PREFLIGHT.json), and [native failure-to-hint connection](review/qualified-checks/NATIVE_HINT_INTAKE.md). R0/README preparation is verified; treatments, live pilots, five-condition results and the matched puzzle protocol remain separate pending stages.
+Review locally in VS Code by opening `/Users/clockorangezoe/Documents/phd_projects/code/geoAI/AIDEAL_workflow`. [Code review route](CODE_REVIEW_ROUTE.md) and [treatment workflow](https://github.com/ZhuochengShang/AIDEAL/blob/8bddc9dbca22369283d5cb723f2c0c420e98bb27/docs/TREATMENT_WORKFLOW.md) explain entry points. A Mac execution requires separately prepared local paths and runtime bindings; it cannot resume a cluster checkpoint by copying files.
 
-## 8. Read the code in execution order
+## 7. Reporting
 
-[Code review route with exact functions, line numbers and prompts](CODE_REVIEW_ROUTE.md). The native all-API R0/README launchers and the matched five-condition runner are separate entry points. Their evidence is connected through the verified native R0 intake; do not assume that a legacy condition run is the new full-bank run.
+For each library and condition report selected/completed targets, R0 success, cumulative success after R1/R2, newly fixed failures per round, unresolved categories, input/output tokens, calls, provider retries, model time and build/run/check time. Separate microbenchmarks from puzzles. Missing or unsupported treatments are not zero scores.
+
+Native-hint control tests establish source behavior, not audience repair success. README authoring completion establishes entry coverage, not correctness. Keep these checks distinct from experiment outcomes. [Current development status and validation limits](operator/ablation/2026-11-18/STATUS.md).
