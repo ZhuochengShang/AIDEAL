@@ -1,6 +1,6 @@
 # AIDEAL live experiment tracker
 
-Snapshot: **2026-11-29 19:27 PST**. This file is an operational status record,
+Snapshot: **2026-11-29 19:56 PST**. This file is an operational status record,
 not a frozen study input and not a paper-results source by itself. Paper tables
 may use a row only after its `completion.json` reports `complete: true`, the
 selected denominator matches the frozen bank, and terminal counts contain no
@@ -42,14 +42,19 @@ eight initial conditions.
 | RDPro Java | Complete | Complete | Complete | -- | -- | -- | -- | -- |
 | RDPro Scala | Complete | Complete | -- | -- | -- | -- | -- | -- |
 | SedonaDB | Complete | Complete | -- | -- | -- | -- | -- | -- |
-| MDAnalysis | Recovery in preparation; v2 prefix excluded | -- | -- | -- | -- | -- | -- | -- |
-| tslearn | -- | -- | -- | -- | -- | -- | -- | -- |
-| mir\_eval | Complete | Complete | -- | Complete | -- | -- | -- | -- |
-| Thumbnailator | Complete | Complete | -- | -- | -- | -- | -- | -- |
+| MDAnalysis | Active in Fix 3; partial prefix excluded | Queued after O | -- | Queued after O/R | -- | -- | -- | -- |
+| tslearn | Queued | Queued after O | -- | -- | -- | -- | -- | -- |
+| mir\_eval | Complete | Complete | Queued | Complete | Queued | Queued | Queued | Queued |
+| Thumbnailator | Complete | Complete | -- | Stale prep rejected; V4-bound replacement required | -- | -- | -- | -- |
 
 Condition key: O = original documentation; R = generated README D1; A =
 aliases; H = source-embedded error hints; RA = D1 plus aliases; RH = D1 plus
 hints; AH = aliases plus hints; RAH = D1 plus aliases plus hints.
+
+The active Fix-3 chain covers native microbenchmarks only. It does not contain
+a puzzle-bank job or a D2/deep-dive README revision job. D2 must be authored
+from the designated development failures, frozen, and evaluated with fresh
+audience programs in a separate result namespace.
 
 Authoritative cluster receipts:
 
@@ -84,6 +89,36 @@ request falls outside the six-ID allowlist; and the launcher exits successfully.
 The six corrected chains still fail through R2, so aggregate scores are
 unchanged from v2. V4 is admitted; v3 remains diagnostic-only.
 
+## Active canonical Fix-3 recovery
+
+The diagnostic-compaction correction is frozen under a new namespace. It
+preserves the blocked Fix-2 outputs, imports a previous round only when its
+task identity, inputs, context bytes, and outcome are identical, and regenerates
+the first changed repair context. The formerly unconstructable MDAnalysis
+diagnostic is deterministically reduced from 90,333 to 2,215 characters while
+retaining the error class, violated requirement, representative boundary
+objects, and corrective action. Preparation and audit made zero provider calls.
+
+At 19:55 PST, supervisor PID `2076798` and worker PID `2076801` were alive.
+MDAnalysis Original had 237 of 1,514 terminal API chains and cumulative
+$R_0/R_1/R_2$ passes of 87/129/143, with zero infrastructure,
+provider-pending, or invalid-generation outcomes. These counts are an ordered
+partial prefix and are **not paper results**. Generated D1 had not started.
+The first downstream waiter, PID `2078174`, was stopped with zero provider
+calls after its final Thumbnailator-H specification failed the V4 identity
+audit. MDAnalysis was not interrupted.
+
+The canonical order is MDAnalysis O, R, H; tslearn O, R; mir\_eval RH, A, RA,
+AH, RAH; and Thumbnailator H. The rejected H specification bound the old v2
+selected manifest and no receiver-route receipt. A replacement must bind the
+admitted V4 validation, V4 selected manifest, receiver-route manifest, and
+route-aware runner before a new downstream waiter launches. Puzzles and D2 are
+outside this queue.
+
+- Protocol: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/operator/ablation/2026-11-29/matched-native-repair-3-canonical-19cc8ca/`
+- MDAnalysis output: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/remaining-repairs-2026-11-29/mdanalysis-1514-v3-canonical-19cc8ca/`
+- Downstream state: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/operator/resume-2026-11-29-diagnostic-compaction-fix3-canonical-19cc8ca/downstream/STATE.json`
+
 ## Terminal state of the dependency chain
 
 The second operational correction used the dependency-complete interpreter
@@ -104,7 +139,7 @@ stopped without manufacturing a result.
 | Thumbnailator H | 1564211 | Blocked by the missing five-arm mir_eval tail; provider calls 0 |
 | Independent Thumbnailator smoke | 1564343 | Blocked by the missing Thumbnailator H completion; evaluation never launched; provider calls 0 |
 
-The MDAnalysis Original prefix contains 232 terminal chains and cumulative
+The superseded Fix-2 MDAnalysis Original prefix contains 232 terminal chains and cumulative
 R0/R1/R2 passes of 85/124/138, with zero infrastructure, provider-pending, and
 invalid-generation cases in that prefix. It is **not a result**: the arm has
 `complete: false`, 1,282 selected chains are absent, and no completion receipt
@@ -112,8 +147,9 @@ exists. While constructing repair feedback for
 `MDAnalysis.analysis.polymer.PersistenceLength`, the runner raised
 `ValueError: Exact error and embedded guidance exceed diagnostic budget`.
 The Original prefix and all downstream blocked states remain only operational
-evidence. No measured worker from this dependency chain was still running at
-the snapshot time, and no replacement namespace had been launched.
+evidence. No measured worker from this Fix-2 dependency chain was still running
+at the snapshot time. The separate Fix-3 namespace above is its active,
+protocol-versioned replacement.
 
 The stopped Thumbnailator H and smoke stages point to task metadata that does
 not resolve those six concrete receivers. They produced no evaluation result.
