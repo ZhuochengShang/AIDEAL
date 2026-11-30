@@ -1,6 +1,6 @@
 # AIDEAL live experiment tracker
 
-Snapshot: **2026-11-29 19:53 PST**. This file is an operational status record,
+Snapshot: **2026-11-29 19:56 PST**. This file is an operational status record,
 not a frozen study input and not a paper-results source by itself. Paper tables
 may use a row only after its `completion.json` reports `complete: true`, the
 selected denominator matches the frozen bank, and terminal counts contain no
@@ -45,7 +45,7 @@ eight initial conditions.
 | MDAnalysis | Active in Fix 3; partial prefix excluded | Queued after O | -- | Queued after O/R | -- | -- | -- | -- |
 | tslearn | Queued | Queued after O | -- | -- | -- | -- | -- | -- |
 | mir\_eval | Complete | Complete | Queued | Complete | Queued | Queued | Queued | Queued |
-| Thumbnailator | Complete | Complete | -- | Queued; V4 route identity must pass before launch | -- | -- | -- | -- |
+| Thumbnailator | Complete | Complete | -- | Stale prep rejected; V4-bound replacement required | -- | -- | -- | -- |
 
 Condition key: O = original documentation; R = generated README D1; A =
 aliases; H = source-embedded error hints; RA = D1 plus aliases; RH = D1 plus
@@ -99,17 +99,20 @@ diagnostic is deterministically reduced from 90,333 to 2,215 characters while
 retaining the error class, violated requirement, representative boundary
 objects, and corrective action. Preparation and audit made zero provider calls.
 
-At 19:53 PST, supervisor PID `2076798` and worker PID `2076801` were alive.
-MDAnalysis Original had 235 of 1,514 terminal API chains and cumulative
-$R_0/R_1/R_2$ passes of 86/127/141, with zero infrastructure,
+At 19:55 PST, supervisor PID `2076798` and worker PID `2076801` were alive.
+MDAnalysis Original had 237 of 1,514 terminal API chains and cumulative
+$R_0/R_1/R_2$ passes of 87/129/143, with zero infrastructure,
 provider-pending, or invalid-generation outcomes. These counts are an ordered
 partial prefix and are **not paper results**. Generated D1 had not started.
-Downstream waiter PID `2078174` was waiting for the complete MDAnalysis pair.
+The first downstream waiter, PID `2078174`, was stopped with zero provider
+calls after its final Thumbnailator-H specification failed the V4 identity
+audit. MDAnalysis was not interrupted.
 
 The canonical order is MDAnalysis O, R, H; tslearn O, R; mir\_eval RH, A, RA,
-AH, RAH; and Thumbnailator H. Before the final Thumbnailator stage can launch,
-its frozen input must match the admitted V4 concrete-receiver metadata. The
-queue must fail closed if that identity check does not pass. Puzzles and D2 are
+AH, RAH; and Thumbnailator H. The rejected H specification bound the old v2
+selected manifest and no receiver-route receipt. A replacement must bind the
+admitted V4 validation, V4 selected manifest, receiver-route manifest, and
+route-aware runner before a new downstream waiter launches. Puzzles and D2 are
 outside this queue.
 
 - Protocol: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/operator/ablation/2026-11-29/matched-native-repair-3-canonical-19cc8ca/`
