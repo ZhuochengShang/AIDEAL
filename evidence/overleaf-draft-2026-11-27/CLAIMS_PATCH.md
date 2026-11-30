@@ -38,7 +38,9 @@ acceptance and independent output accuracy.
 ## Related live result files
 
 The same update should install the prepared replacements for
-`experiment_results.tex`, `results_repair.tex`, and
-`tables/corrected_native_r0.tex`. The result presentation now separates the
-README comparison from repair gains. Updating the abstract and introduction
-while leaving the old result section would create an internal contradiction.
+`experiment_results.tex`, `results_repair.tex`,
+`tables/corrected_native_r0.tex`, and
+`tables/completed_single_factor.tex`. The result presentation now separates
+the README comparison, completed single-factor ablations, and repair gains.
+Updating the abstract and introduction while leaving the old result section
+would create an internal contradiction.
