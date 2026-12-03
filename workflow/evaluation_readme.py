@@ -82,7 +82,10 @@ class _ReadmePolicy:
         # Use the design's README versions as arms. They share a checker, so
         # there is no separate backend hash to add to each arm’s result row.
         self.frozen, self.api = frozen, sys.modules[__name__]
-        self.arms = README_DESIGNS[frozen['config']['design']]
+        # Frozen studies created by current code always record the design.
+        # Small policy-level software fixtures from the earlier three-arm
+        # controller omit it, so retain that legacy default for unit replay.
+        self.arms = README_DESIGNS[frozen['config'].get('design', 'three_readme')]
         self.identity = {'study_sha256': frozen['study_sha256']}
         self.row_fields = {arm: {} for arm in self.arms}
         self.report, self.write_report = report, write_report

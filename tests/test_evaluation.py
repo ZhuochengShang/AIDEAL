@@ -431,7 +431,8 @@ print(json.dumps(dict(execution_pass=True,
     def test_identical_copied_controller_accepts_frozen_identity(self):
         frozen = self.freeze()
         expected_names = {'evaluation_readme.py', 'evaluation_runner.py', 'evaluation.py', 'evaluation_setup.py', 'execution.py', 'evaluation_report.py', 'ablation.py',
-                          'evaluation_program_generation.py', 'repair_context.py', 'response_status.py'}
+                          'evaluation_program_generation.py', 'repair_context.py', 'response_status.py',
+                          'd2_freeze.py'}
         identity = load(frozen)['controller_sha256']
         self.assertEqual(expected_names, set(identity))
         controller = Path(evaluation_setup.__file__).parent
