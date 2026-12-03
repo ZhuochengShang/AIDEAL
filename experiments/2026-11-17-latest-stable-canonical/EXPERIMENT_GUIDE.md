@@ -128,7 +128,7 @@ twice with zero provider calls but the package is not admitted to a live queue.
 
 | Bank | O | R | A | H | RA | RH | AH | RAH |
 |---|---|---|---|---|---|---|---|---|
-| RDPro Java | Complete | Complete | Complete (v2); v3 reconciliation preparing | Development | Active | Development | Development | Development |
+| RDPro Java | Complete | Complete | Complete (v2); v3 reconciliation waiting | Development | Active | Development | Development | Development |
 | RDPro Scala | Complete | Complete | Prepared | Development | Prepared | Development | Development | Development |
 | SedonaDB | Complete | Complete | Development | Development | Development | Development | Development | Development |
 | MDAnalysis | Complete | Complete | Prepared | Active | Prepared | Active | Prepared | Prepared |
@@ -179,8 +179,11 @@ four paired controls, and stops before hint installation or H evaluation.
 
 RDPro Java Alias-only currently has a complete v2 repair-evaluator result, while
 the active RA arm uses v3 diagnostic compaction. Treat its R0 evidence separately
-and do not pool R1/R2 until a matched v3 A run or an exact compatibility receipt
-is available.
+and do not pool R1/R2 until the matched v3 A run completes. Its zero-call watcher
+is PID `2915191` in
+`.../review_snapshot/operator/rdpro-java-alias-v3-follow-on-2026-12-03-v1`.
+It waits for verified terminal completion of both v6 and the external lane before
+starting, so it cannot create a fourth paid stream.
 
 ### 4.3 Validated treatments not yet in the live controller
 

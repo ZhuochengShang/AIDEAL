@@ -181,9 +181,13 @@ a hint or start H-dependent evaluation automatically.
 One protocol reconciliation remains for RDPro Java Alias-only. Its completed
 69-target result used the v2 repair evaluator, whereas the active RA arm uses v3
 diagnostic compaction. The alias runtime matches, so R0 remains interpretable,
-but R1/R2 must not be pooled as one protocol until a v3 A package completes or
-an exact compatibility receipt is accepted. A matched v3 package is being
-prepared separately and cannot open a fourth paid stream.
+but R1/R2 must not be pooled as one protocol until the matched v3 A package
+completes. The sealed watcher at
+`/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/rdpro-java-alias-v3-follow-on-2026-12-03-v1`
+runs as PID `2915191` in `waiting_for_v6_and_external` with zero provider calls.
+It verifies the terminal identities and completion receipts of both live
+schedulers before starting the 69-target v3 A arm, and it cannot open a fourth
+paid stream.
 
 The current-source Thumbnailator independent smoke pilot completed under the
 same global admission controller. It contains one microbenchmark and one puzzle
