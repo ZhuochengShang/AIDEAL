@@ -47,7 +47,7 @@
 <body>
 <main>
   <h1>Independent candidate review</h1>
-  <p class="note">Six current-source candidates · public contracts and redacted fingerprints only</p>
+  <p class="note">Nine current-source candidates across six libraries · public contracts and redacted fingerprints only</p>
   <div class="status">Awaiting human review. No candidate is approved, frozen, or authorized for audience evaluation.</div>
   <p class="note">Exact fixtures, oracle answers, and control programs remain in the private lab namespace. Inspect them in place; do not copy them into an audience prompt or this page.</p>
 
@@ -57,7 +57,7 @@
     <section class="control"><b>2 · Wrong output</b>Execution passes and the target is reached, but the oracle fails. This proves that merely calling the API is insufficient.</section>
     <section class="control"><b>3 · No target</b>The oracle passes, but the required API check fails. This proves that correct output alone cannot satisfy the API-use requirement.</section>
   </div>
-  <p class="note">All three controls passed twice for each candidate: 36 no-provider executions in total. This is harness evidence, not an audience result or approval.</p>
+  <p class="note">All three controls passed twice for each candidate: 54 no-provider executions in total. This is harness evidence, not an audience result or approval.</p>
 
   <h2>Public contracts</h2>
   <div class="candidates">
@@ -67,10 +67,16 @@
       <dl><dt>Candidate</dt><dd><code>sedonadb_polygon_area_01</code></dd><dt>Fixture</dt><dd><code>polygon_wkt</code> · one polygon in WKT</dd><dt>Required</dt><dd><code>ST_GeomFromText</code>; <code>ST_Area</code></dd><dt>Forbidden</dt><dd><code>shapely.geometry</code></dd></dl></section>
     <section class="candidate"><h3>MDAnalysis</h3><span class="badge">Micro</span><span class="badge">Easy</span>
       <dl><dt>Candidate</dt><dd><code>mdanalysis_pair_distances_01</code></dd><dt>Fixture</dt><dd><code>coordinates</code> · two corresponding 3D arrays</dd><dt>Required</dt><dd><code>MDAnalysis.lib.distances.calc_bonds</code></dd><dt>Forbidden</dt><dd><code>numpy.linalg.norm</code></dd></dl></section>
+    <section class="candidate"><h3>MDAnalysis</h3><span class="badge">Puzzle</span><span class="badge">Medium</span>
+      <dl><dt>Candidate</dt><dd><code>mdanalysis_ca_structure_summary_02</code></dd><dt>Fixture</dt><dd><code>structure</code> · one PDB molecular structure</dd><dt>Required</dt><dd><code>MDAnalysis.Universe</code>; <code>Universe.select_atoms</code>; <code>AtomGroup.center_of_mass</code>; <code>AtomGroup.radius_of_gyration</code></dd><dt>Forbidden</dt><dd>None</dd></dl></section>
     <section class="candidate"><h3>tslearn</h3><span class="badge">Micro</span><span class="badge">Easy</span>
       <dl><dt>Candidate</dt><dd><code>tslearn_dtw_distance_01</code></dd><dt>Fixture</dt><dd><code>series</code> · two one-dimensional series</dd><dt>Required</dt><dd><code>tslearn.metrics.dtw</code></dd><dt>Forbidden</dt><dd><code>scipy.spatial.distance</code></dd></dl></section>
+    <section class="candidate"><h3>tslearn</h3><span class="badge">Puzzle</span><span class="badge">Medium</span>
+      <dl><dt>Candidate</dt><dd><code>tslearn_dtw_nearest_neighbor_02</code></dd><dt>Fixture</dt><dd><code>classification</code> · labeled training series and one query</dd><dt>Required</dt><dd><code>KNeighborsTimeSeriesClassifier</code>; <code>fit</code>; <code>predict</code>; <code>kneighbors</code></dd><dt>Forbidden</dt><dd><code>sklearn.neighbors.KNeighborsClassifier</code></dd></dl></section>
     <section class="candidate"><h3>mir_eval</h3><span class="badge">Micro</span><span class="badge">Easy</span>
       <dl><dt>Candidate</dt><dd><code>mir_eval_beat_f_measure_01</code></dd><dt>Fixture</dt><dd><code>beats</code> · reference, estimate, window</dd><dt>Required</dt><dd><code>mir_eval.beat.f_measure</code></dd><dt>Forbidden</dt><dd><code>sklearn.metrics.f1_score</code></dd></dl></section>
+    <section class="candidate"><h3>mir_eval</h3><span class="badge">Puzzle</span><span class="badge">Medium</span>
+      <dl><dt>Candidate</dt><dd><code>mir_eval_note_transcription_report_02</code></dd><dt>Fixture</dt><dd><code>transcription</code> · reference and estimated notes with MIDI pitches</dd><dt>Required</dt><dd><code>mir_eval.util.midi_to_hz</code>; <code>mir_eval.transcription.evaluate</code></dd><dt>Forbidden</dt><dd><code>sklearn.metrics.f1_score</code></dd></dl></section>
     <section class="candidate"><h3>Thumbnailator</h3><span class="badge">Puzzle</span><span class="badge">Easy</span>
       <dl><dt>Candidate</dt><dd><code>thumbnailator_fit_dimensions_02</code></dd><dt>Fixture</dt><dd><code>dimensions</code> · source and maximum dimensions</dd><dt>Required</dt><dd><code>Thumbnails.of</code>; <code>Thumbnails.Builder.size</code></dd><dt>Forbidden</dt><dd><code>Image.getScaledInstance</code></dd></dl></section>
   </div>
@@ -82,9 +88,9 @@
     <tbody>
       <tr><td>RDPro</td><td class="center">☐</td><td class="center">☐</td><td class="center">☐</td><td class="center">☐</td><td class="center">☐</td><td>☐ Approve<br>☐ Reject</td></tr>
       <tr><td>SedonaDB</td><td class="center">☐</td><td class="center">☐</td><td class="center">☐</td><td class="center">☐</td><td class="center">☐</td><td>☐ Approve<br>☐ Reject</td></tr>
-      <tr><td>MDAnalysis</td><td class="center">☐</td><td class="center">☐</td><td class="center">☐</td><td class="center">☐</td><td class="center">☐</td><td>☐ Approve<br>☐ Reject</td></tr>
-      <tr><td>tslearn</td><td class="center">☐</td><td class="center">☐</td><td class="center">☐</td><td class="center">☐</td><td class="center">☐</td><td>☐ Approve<br>☐ Reject</td></tr>
-      <tr><td>mir_eval</td><td class="center">☐</td><td class="center">☐</td><td class="center">☐</td><td class="center">☐</td><td class="center">☐</td><td>☐ Approve<br>☐ Reject</td></tr>
+      <tr><td>MDAnalysis (micro + puzzle)</td><td class="center">☐</td><td class="center">☐</td><td class="center">☐</td><td class="center">☐</td><td class="center">☐</td><td>☐ Approve<br>☐ Reject</td></tr>
+      <tr><td>tslearn (micro + puzzle)</td><td class="center">☐</td><td class="center">☐</td><td class="center">☐</td><td class="center">☐</td><td class="center">☐</td><td>☐ Approve<br>☐ Reject</td></tr>
+      <tr><td>mir_eval (micro + puzzle)</td><td class="center">☐</td><td class="center">☐</td><td class="center">☐</td><td class="center">☐</td><td class="center">☐</td><td>☐ Approve<br>☐ Reject</td></tr>
       <tr><td>Thumbnailator</td><td class="center">☐</td><td class="center">☐</td><td class="center">☐</td><td class="center">☐</td><td class="center">☐</td><td>☐ Approve<br>☐ Reject</td></tr>
     </tbody>
   </table></div>
@@ -93,9 +99,9 @@
     <table class="hashes"><thead><tr><th>Library</th><th>Candidate SHA-256</th><th>Validation 1</th><th>Validation 2</th></tr></thead><tbody>
       <tr><td>RDPro</td><td><code>1d505200ca5cfe4051a1cd7717bbdbf56c5e1f0b96d553ad932fc9b2b608278e</code></td><td><code>2ef05da50beb1a5c2b95d04a00b64ba509f0f9ddfb2e10cd50efce8d98287740</code></td><td><code>d381a104f9386b9b0211fc14d1eda72d4cf77829cb761fd1492a65355827662b</code></td></tr>
       <tr><td>SedonaDB</td><td><code>d92b96b6fdd64a5d8e7fbac3701b76233472cb449999ef3ebf6fbd405cd55fe8</code></td><td><code>fb1ba59c24410f06b78316c90ad91e80ad4d5b3467dab6ce26a5274e7bab49c1</code></td><td><code>4d5812121e79114dbf51dd646a9384c9d3c753987bc84c817f72931b568f795c</code></td></tr>
-      <tr><td>MDAnalysis</td><td><code>75240fe9daa8d3b4fe7eaea91d54690a87b8a788d455cd1b7a18f037d548e7d7</code></td><td><code>bd58a9b5d1658c42b7c2d8cdaf05fd8ad38688bdb1398ca75482f2e3b0bc4942</code></td><td><code>a63145d623141613b1aad028bb8aed358086fbbc10ed930dd570747fcb3e2e0c</code></td></tr>
-      <tr><td>tslearn</td><td><code>3352d6644cbe3b20fc3f8d740a32f95a5dd967da3c9ba2911acdc7561b46cbcf</code></td><td><code>5389b3fcb3455066f7d337dfbe45e651cb769e984d6c905b4af78b40a7f9e9b6</code></td><td><code>8a5f332a568fb9de06086c194df9bfe6d104b8acf2b95352047b5939552101f5</code></td></tr>
-      <tr><td>mir_eval</td><td><code>1e74fc41e239bcfa45e73b1677985dcd469e108bacaeb56b773a49c76413e18d</code></td><td><code>82e329a52e478032e1bbca5bbf8408564f19c25767b5948332e086617a5871a3</code></td><td><code>e958022298c9a505e166bc3c106d83c7ed0aed67df6a10e81f941cf34ed76637</code></td></tr>
+      <tr><td>MDAnalysis (2 cases)</td><td><code>50642ecb49223bfb6913f5e08d3e260a7f3881ddf6f7b4aa7bf09cdf4deb95a2</code></td><td><code>c83d5c3fd833d70062327effb6fb14db56b806db92ab47a8e76c3aeb2456f5ad</code></td><td><code>8628c454027c620d996c1c4203770de9eb30cd314d3bc203f4ca5995c1696f0b</code></td></tr>
+      <tr><td>tslearn (2 cases)</td><td><code>c291193c7043fe584c50e90b0b8578ebbba0d93f5b913f4a24c46c92c5dd6d10</code></td><td><code>f535b98fdf846770e4ff9b52e496035fdabeecfa847fc94935e3bfbd2ce58cc8</code></td><td><code>6c5b9f6a919ec82ae18d1e4b2c957599afd6a41c3c89673b227b89798d96a703</code></td></tr>
+      <tr><td>mir_eval (2 cases)</td><td><code>f8a3bc72c349a234d6778bf3bd4113f0eac18f71ec62f007a5a110807700d73e</code></td><td><code>900d444b35c0ee2682fa6eca38c3cc342e26ab80b6ddd9f8810261fb928f31f7</code></td><td><code>35ff679abf76591c4e1d16a6a321f30ef7c16e3c689741392f8f1ca313baaeea</code></td></tr>
       <tr><td>Thumbnailator</td><td><code>cfa495a6ce5f4fcf3d868637659ae7b94b2f8e1516dcbeb6a9d2d4c3c54dd112</code></td><td><code>44a41a4aaafb06fb3f799ae8e1082e27133486ed290133be629220a1517099d7</code></td><td><code>4291f19e0abe413992bf5eb3ad0b4956ae231832ebde8943160e2c8c1238e50c</code></td></tr>
     </tbody></table>
   </details>

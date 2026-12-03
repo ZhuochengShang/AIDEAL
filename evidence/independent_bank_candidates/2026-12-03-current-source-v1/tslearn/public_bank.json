@@ -25,6 +25,31 @@
       "forbidden_apis": [
         "scipy.spatial.distance"
       ]
+    },
+    {
+      "id": "tslearn_dtw_nearest_neighbor_02",
+      "kind": "puzzle",
+      "difficulty": "medium",
+      "task": {
+        "goal": "Classify the supplied query time series with one-nearest-neighbor dynamic time warping and report both the predicted label and nearest-neighbor distance.",
+        "input_contract": "A fixture supplies labeled training series and one query series of equal dimensionality.",
+        "output_contract": "Print one JSON object with label and distance, rounding the distance to six decimal places."
+      },
+      "fixture_roles": [
+        {
+          "role": "classification",
+          "description": "Labeled training time series and one query time series."
+        }
+      ],
+      "required_apis": [
+        "tslearn.neighbors.KNeighborsTimeSeriesClassifier",
+        "tslearn.neighbors.KNeighborsTimeSeriesClassifier.fit",
+        "tslearn.neighbors.KNeighborsTimeSeriesClassifier.predict",
+        "tslearn.neighbors.KNeighborsTimeSeriesClassifier.kneighbors"
+      ],
+      "forbidden_apis": [
+        "sklearn.neighbors.KNeighborsClassifier"
+      ]
     }
   ]
 }

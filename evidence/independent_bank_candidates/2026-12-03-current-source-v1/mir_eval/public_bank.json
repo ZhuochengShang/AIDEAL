@@ -25,6 +25,29 @@
       "forbidden_apis": [
         "sklearn.metrics.f1_score"
       ]
+    },
+    {
+      "id": "mir_eval_note_transcription_report_02",
+      "kind": "puzzle",
+      "difficulty": "medium",
+      "task": {
+        "goal": "Evaluate the supplied estimated note transcription against the reference notes when pitches are provided as MIDI numbers.",
+        "input_contract": "A fixture supplies reference and estimated note intervals together with their MIDI pitches.",
+        "output_contract": "Print one JSON object with precision, recall, f_measure, and average_overlap_ratio, rounded to six decimal places."
+      },
+      "fixture_roles": [
+        {
+          "role": "transcription",
+          "description": "Reference and estimated note intervals with MIDI pitches."
+        }
+      ],
+      "required_apis": [
+        "mir_eval.util.midi_to_hz",
+        "mir_eval.transcription.evaluate"
+      ],
+      "forbidden_apis": [
+        "sklearn.metrics.f1_score"
+      ]
     }
   ]
 }

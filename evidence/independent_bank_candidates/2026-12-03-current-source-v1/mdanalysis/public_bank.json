@@ -25,6 +25,29 @@
       "forbidden_apis": [
         "numpy.linalg.norm"
       ]
+    },
+    {
+      "id": "mdanalysis_ca_structure_summary_02",
+      "kind": "puzzle",
+      "difficulty": "medium",
+      "task": {
+        "goal": "From the supplied molecular structure, identify the alpha-carbon atoms and report their count, mass-weighted center, and radius of gyration.",
+        "input_contract": "A fixture supplies one PDB structure containing multiple atom types and two alpha-carbon atoms.",
+        "output_contract": "Print one JSON object with count, center_of_mass, and radius_of_gyration; round every floating-point value to six decimal places."
+      },
+      "fixture_roles": [
+        {
+          "role": "structure",
+          "description": "A small PDB molecular structure used for topology selection and geometric analysis."
+        }
+      ],
+      "required_apis": [
+        "MDAnalysis.Universe",
+        "MDAnalysis.core.universe.Universe.select_atoms",
+        "MDAnalysis.core.groups.AtomGroup.center_of_mass",
+        "MDAnalysis.core.groups.AtomGroup.radius_of_gyration"
+      ],
+      "forbidden_apis": []
     }
   ]
 }
