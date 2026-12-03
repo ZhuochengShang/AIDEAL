@@ -3,13 +3,17 @@
 import json
 import os
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 
 from workflow.ablation import bind, digest, load, seal_record
+from workflow.source_hint_controls import (
+    validate_source_hint_controls, verify_source_hint_controls)
 from workflow.source_hint_authoring import (
     _jvm_message_site, _python_message_site, prepare_source_hint_authoring,
-    render_message_only_patch, validate_authoring_response,
+    prepare_source_hint_candidate, render_message_only_patch,
+    run_source_hint_authoring_request, validate_authoring_response,
     verify_source_hint_authoring)
 from workflow.treatment_versions import _run
 
@@ -182,6 +186,119 @@ class SourceHintAuthoringTests(unittest.TestCase):
             "schema_version": 1, "proposals": [proposal]})
         self.assertEqual(rows[0]["status"], "unvalidated")
         self.assertEqual(rows[0]["permitted_source_change"], "message_suffix_only")
+
+    def test_one_provider_call_is_recorded_before_message_only_candidate(self):
+        receipt = load(self.package()["receipt"])
+        request = receipt["request_previews"][0]["path"]
+        response = {
+            "schema_version": 1,
+            "proposals": [{
+                "case_id": "native-one", "decision": "propose",
+                "requirement_id": "positive_value",
+                "violated_requirement": "x must be positive",
+                "action": "Pass a value greater than zero.",
+                "source_quote": "if x <= 0:",
+                "corrected_program": "requested_api(1)",
+            }],
+        }
+        adapter = self.root / "provider.py"
+        adapter.write_text(
+            "import json,sys\njson.load(sys.stdin)\nprint(json.dumps(" +
+            repr({"code": json.dumps(response), "finish_reason": "STOP",
+                  "completion_metadata_expected": True,
+                  "usage": {"input_tokens": 12, "output_tokens": 8}}) + "))\n")
+        authoring = run_source_hint_authoring_request(
+            self.root / "package/READINESS.json",
+            request, [sys.executable, str(adapter)], self.root / "authoring", 30)
+        self.assertEqual(authoring["status"], "response_validated_source_unchanged")
+        self.assertEqual(authoring["provider_calls"], 1)
+        self.assertEqual(authoring["usage"]["input_tokens"], 12)
+        # Reopening the same namespace reuses the sealed receipt and cannot call
+        # the provider again.
+        self.assertEqual(run_source_hint_authoring_request(
+            self.root / "package/READINESS.json", request,
+            [sys.executable, str(adapter)], self.root / "authoring", 30), authoring)
+        candidate = prepare_source_hint_candidate(
+            self.root / "package/READINESS.json",
+            self.root / "authoring/AUTHORING.json", self.root / "candidate")
+        self.assertEqual(candidate["hint_count"], 1)
+        proposal = load(candidate["proposal"])
+        self.assertEqual(proposal["status"], "unvalidated")
+        self.assertEqual(proposal["required_later_controls"],
+                         ["trigger", "corrected", "valid", "nearby_negative"])
+        edited = Path(proposal["sources"][0]["candidate"]["path"]).read_text()
+        self.assertIn("[AIDEAL fix:positive_value]", edited)
+        self.assertEqual(self.source.read_text(), PYTHON_SOURCE)
+
+    def test_four_paired_controls_are_required_after_authoring(self):
+        receipt = load(self.package()["receipt"])
+        response = {
+            "schema_version": 1,
+            "proposals": [{
+                "case_id": "native-one", "decision": "propose",
+                "requirement_id": "positive_value",
+                "violated_requirement": "x must be positive",
+                "action": "Pass a value greater than zero.",
+                "source_quote": "if x <= 0:",
+                "corrected_program": "requested_api(1)",
+            }],
+        }
+        provider = self.root / "provider-controls.py"
+        provider.write_text(
+            "import json,sys\njson.load(sys.stdin)\nprint(json.dumps(" +
+            repr({"code": json.dumps(response), "finish_reason": "STOP",
+                  "completion_metadata_expected": True}) + "))\n")
+        run_source_hint_authoring_request(
+            self.root / "package/READINESS.json",
+            receipt["request_previews"][0]["path"],
+            [sys.executable, str(provider)], self.root / "authoring-controls", 30)
+        prepared = prepare_source_hint_candidate(
+            self.root / "package/READINESS.json",
+            self.root / "authoring-controls/AUTHORING.json",
+            self.root / "candidate-controls")
+        proposal = load(prepared["proposal"])
+        hint = proposal["hints"][0]
+        adapter = self.root / "paired-adapter.py"
+        adapter.write_text('''import hashlib,json,sys
+r=json.load(sys.stdin)
+candidate=bool(r["source_overrides"])
+if r["role"] in ("corrected","valid"):
+    p={"execution_pass":True,"oracle_pass":True,"target_reached":True,
+       "public_feedback":"ok","error_type":"","error_message":"",
+       "result_sha256":"1"*64}
+elif r["role"]=="trigger":
+    original=%r
+    emitted=%r
+    message=emitted if candidate else original
+    p={"execution_pass":False,"oracle_pass":False,"target_reached":True,
+       "public_feedback":message,"error_type":"ValueError","error_message":message}
+else:
+    p={"execution_pass":False,"oracle_pass":False,"target_reached":True,
+       "public_feedback":"nearby error","error_type":"ValueError",
+       "error_message":"nearby error"}
+p["request_sha256"]=hashlib.sha256(json.dumps(r,sort_keys=True,separators=(",",":"),allow_nan=False).encode()).hexdigest()
+print(json.dumps(p))
+''' % (hint["original_message"], hint["emitted_message"]))
+        valid, nearby, context = [self.root / name for name in (
+            "valid.py", "nearby.py", "checker.json")]
+        valid.write_text("requested_api(2)\n")
+        nearby.write_text("raise ValueError('nearby error')\n")
+        self.write(context, {"fixture": "offline"})
+        plan = self.root / "controls.json"
+        self.write(plan, {
+            "schema_version": 1, "split": "development",
+            "adapter": {"command": [sys.executable, str(adapter)],
+                        "timeout_s": 30,
+                        "artifacts": [bind(adapter), bind(Path(sys.executable))]},
+            "controls": {"native-one": {
+                "valid_code": bind(valid), "nearby_code": bind(nearby),
+                "checker_context": bind(context)}},
+        })
+        result = validate_source_hint_controls(
+            prepared["proposal"], plan, self.root / "control-evidence")
+        self.assertEqual(result["status"], "validated")
+        validated = verify_source_hint_controls(result["validation"])
+        self.assertEqual(validated["hints"][0]["evidence_id"], "native-one")
 
     def test_scala_interpolation_has_single_span_message_proof(self):
         text = '''object Parser {

@@ -24,7 +24,7 @@ from pathlib import Path
 import re
 
 from .ablation import bind, bytes_sha256, digest, load, seal_record, verify_artifact
-from .execution import atomic_json, ownership
+from .execution import atomic_json, invoke, ownership
 from .source_hint_salvage import _baseline
 from .treatment_versions import _run as git
 
@@ -807,3 +807,215 @@ def validate_authoring_response(request_path, response):
         validated.append({**proposal, "status": "unvalidated",
                           "permitted_source_change": "message_suffix_only"})
     return validated
+
+
+def run_source_hint_authoring_request(readiness_path, request_path, command,
+                                      output, timeout_s=300):
+    """Send one reviewed request exactly once and retain its complete evidence.
+
+    This boundary deliberately does not edit source or install a hint.  A
+    provider failure, refusal, or incomplete response becomes a terminal receipt
+    in this namespace; retrying requires a new explicit output namespace.
+    """
+    readiness_path = Path(readiness_path).resolve(strict=True)
+    readiness = verify_source_hint_authoring(readiness_path)
+    request_path = Path(request_path).resolve(strict=True)
+    request_ref = bind(request_path)
+    if request_ref not in readiness.get("request_previews", []):
+        raise ValueError("Request is not bound by this authoring package")
+    request = load(request_path)
+    if (not isinstance(command, (list, tuple)) or not command
+            or any(not isinstance(part, str) or not part for part in command)
+            or type(timeout_s) is not int or timeout_s <= 0):
+        raise ValueError("Pin a provider command and positive timeout")
+    command_artifacts = [bind(part) for part in command if Path(part).is_file()]
+    if not command_artifacts:
+        raise ValueError("Provider command must contain a hash-bound executable or script")
+    output = Path(output).resolve()
+    provider_request = {
+        "model": request["model"], "system": request["system"],
+        "prompt": request["user"], "temperature": request["temperature"],
+        "max_output_tokens": request["max_output_tokens"],
+    }
+    with ownership(output):
+        receipt_path = output / "AUTHORING.json"
+        if receipt_path.exists():
+            receipt = load(receipt_path)
+            if (receipt.get("sha256") != digest(
+                    {k: v for k, v in receipt.items() if k != "sha256"})
+                    or not all(verify_artifact(ref) for ref in receipt.get("artifacts", []))):
+                raise ValueError("Saved authoring receipt changed")
+            return receipt
+        attempt = output / "provider" / "attempt_0001"
+        process = invoke(list(command), provider_request, attempt, timeout_s)
+        # Recheck all development inputs after the external boundary.
+        verify_source_hint_authoring(readiness_path)
+        if bind(request_path) != request_ref:
+            raise ValueError("Authoring request changed during provider call")
+        artifacts = [bind(readiness_path), request_ref, *command_artifacts,
+                     bind(attempt / "request.json"), bind(attempt / "process.json"),
+                     bind(attempt / "stdout.txt"), bind(attempt / "stderr.txt")]
+        payload = process.get("payload") if process.get("status") == "ok" else None
+        from .response_status import solution_state, strip_code_fence
+        state = solution_state(payload or {})
+        receipt = {
+            "schema": "aideal.source_hint_authoring_result.v1",
+            "request_id": request["request_id"], "request": request_ref,
+            "readiness": bind(readiness_path), "provider_calls": 1,
+            "provider_command": list(command),
+            "provider_command_artifacts": command_artifacts,
+            "provider_process_status": process.get("status"),
+            "solution_state": state, "usage": (payload or {}).get("usage"),
+            "source_modified": False, "installation_performed": False,
+            "validation_performed": False, "artifacts": artifacts,
+        }
+        if not state["executable"]:
+            receipt["status"] = "provider_response_not_usable"
+            receipt = seal_record(receipt)
+            atomic_json(receipt_path, receipt)
+            return receipt
+        raw = strip_code_fence(payload["code"]).strip()
+        raw_path = output / "response.txt"
+        raw_path.write_text(raw + "\n")
+        receipt["response"] = bind(raw_path)
+        receipt["artifacts"].append(receipt["response"])
+        try:
+            proposals = validate_authoring_response(request, raw)
+        except (ValueError, TypeError, KeyError, json.JSONDecodeError) as exc:
+            receipt.update({
+                "status": "response_rejected",
+                "rejection": {"type": type(exc).__name__, "message": str(exc)[:2000]},
+            })
+            receipt = seal_record(receipt)
+            atomic_json(receipt_path, receipt)
+            return receipt
+        proposal_path = output / "validated_proposals.json"
+        atomic_json(proposal_path, {"schema_version": 1, "proposals": proposals})
+        receipt.update({
+            "status": "response_validated_source_unchanged",
+            "validated_proposals": bind(proposal_path),
+        })
+        receipt["artifacts"].append(receipt["validated_proposals"])
+        receipt = seal_record(receipt)
+        atomic_json(receipt_path, receipt)
+        return receipt
+
+
+def _diagnostic_message(case):
+    """Extract the exact public exception type/message from a distilled case."""
+    match = re.search(r"^\s*(?:__RUN_ERR__\s+)?([\w.$]+):\s*(.*)$",
+                      case["diagnostic_excerpt"], re.M)
+    if match is None or not match[2]:
+        raise ValueError("Authoring case lacks an exact public exception message")
+    return match[1], match[2]
+
+
+def prepare_source_hint_candidate(readiness_path, authoring_result_path, output):
+    """Render validated model guidance as message-only candidate source copies.
+
+    The model supplies text fields only.  This function constructs every source
+    edit locally from the pre-attributed exception span and proves that the
+    surrounding source bytes remain unchanged.  The result is still unvalidated.
+    """
+    readiness_path = Path(readiness_path).resolve(strict=True)
+    readiness = verify_source_hint_authoring(readiness_path)
+    authoring_result_path = Path(authoring_result_path).resolve(strict=True)
+    result = load(authoring_result_path)
+    if (result.get("schema") != "aideal.source_hint_authoring_result.v1"
+            or result.get("status") != "response_validated_source_unchanged"
+            or result.get("sha256") != digest(
+                {k: v for k, v in result.items() if k != "sha256"})
+            or not all(verify_artifact(ref) for ref in result.get("artifacts", []))
+            or result.get("readiness") != bind(readiness_path)):
+        raise ValueError("Use one verified completed authoring result")
+    proposals_value = load(_artifact(result["validated_proposals"]))
+    proposals = proposals_value.get("proposals")
+    if not isinstance(proposals, list):
+        raise ValueError("Missing validated authoring proposals")
+    candidates = {row["case_id"]: row for row in readiness["candidates"]}
+    output = Path(output).resolve()
+    if output.exists() or output.is_symlink():
+        raise ValueError("Choose a new source-hint candidate output directory")
+    supported = [row for row in proposals if row["decision"] == "propose"]
+    grouped = {}
+    hints = []
+    refs = [bind(readiness_path), bind(authoring_result_path), bind(Path(__file__)),
+            result["validated_proposals"]]
+    for proposal in supported:
+        case = candidates.get(proposal["case_id"])
+        if case is None:
+            raise ValueError("Authoring proposal references an unknown case")
+        relative = case["failing_function"]["path"]
+        source = Path(readiness["source_root"]) / relative
+        if bind(source) != case["source"]:
+            raise ValueError("Attributed baseline source changed")
+        source_text = source.read_text()
+        # Render once here to validate the exact span and Python syntax.  Grouped
+        # edits are applied together below for the rare multi-case same-file batch.
+        _, edit = render_message_only_patch(
+            source_text, relative, case, proposal["requirement_id"], proposal["action"])
+        span = tuple(edit["changed_span"])
+        replacement = edit["replacement"]
+        grouped.setdefault(relative, {"source": source, "text": source_text,
+                                      "edits": []})["edits"].append(
+                                          (span, replacement, proposal, case))
+        error_type, original_message = _diagnostic_message(case)
+        suffix = _suffix(proposal["requirement_id"], proposal["action"])
+        hints.append({
+            "evidence_id": proposal["case_id"],
+            "function_id": case["failing_function"]["function_id"],
+            "error_line": case["failing_function"]["error_line"],
+            "requirement_id": proposal["requirement_id"],
+            "requirement": proposal["violated_requirement"],
+            "action": proposal["action"], "source_quote": proposal["source_quote"],
+            "trigger_code": case["failed_program_excerpt"],
+            "corrected_code": proposal["corrected_program"],
+            "error_type": error_type, "original_message": original_message,
+            "emitted_message": original_message + suffix,
+            "message_kind": case["exception_site"]["message_kind"],
+            "message_edit_proof": case["message_edit_proof"],
+        })
+        refs.extend(case["evidence"].values())
+        refs.append(case["source"])
+    with ownership(output):
+        sources = []
+        for relative, group in grouped.items():
+            edits = sorted(group["edits"], key=lambda row: row[0])
+            if any(left[0][1] > right[0][0] for left, right in zip(edits, edits[1:])):
+                raise ValueError("Overlapping source-hint message spans")
+            edited = group["text"]
+            for (start, end), replacement, _, _ in reversed(edits):
+                edited = edited[:start] + replacement + edited[end:]
+            if Path(relative).suffix == ".py":
+                ast.parse(edited)
+            candidate_path = output / "source" / relative
+            candidate_path.parent.mkdir(parents=True, exist_ok=True)
+            candidate_path.write_text(edited)
+            source_record = {
+                "path": relative, "baseline": bind(group["source"]),
+                "candidate": bind(candidate_path),
+                "candidate_sha256": bytes_sha256(edited.encode()),
+                "changed_spans": [list(row[0]) for row in edits],
+                "edits": [{"evidence_id": row[2]["case_id"],
+                           "changed_span": list(row[0]),
+                           "replacement": row[1]} for row in edits],
+                "source_bytes_outside_message_spans_unchanged": True,
+            }
+            sources.append(source_record)
+            refs.extend([source_record["baseline"], source_record["candidate"]])
+        proposal_record = seal_record({
+            "schema_version": 2, "status": "unvalidated",
+            "delivery": "native_exception_message",
+            "patch_protocol": "pre_attributed_message_expression_suffix_v1",
+            "source_root": readiness["source_root"],
+            "source_revision": readiness["source_revision"],
+            "hints": hints, "sources": sources,
+            "unsupported": [row for row in proposals if row["decision"] == "unsupported"],
+            "required_later_controls": ["trigger", "corrected", "valid", "nearby_negative"],
+            "source_modified": False, "installation_performed": False,
+            "artifacts": list({ref["path"]: ref for ref in refs}.values()),
+        })
+        atomic_json(output / "proposal.json", proposal_record)
+    return {"proposal": str(output / "proposal.json"),
+            "status": "unvalidated" if hints else "no_supported_proposals",
+            "hint_count": len(hints)}
