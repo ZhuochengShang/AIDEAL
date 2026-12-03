@@ -8,7 +8,7 @@ import unittest
 
 from workflow.ablation import bind, digest, load, seal_record
 from workflow.source_hint_authoring import (
-    _jvm_message_site, prepare_source_hint_authoring,
+    _jvm_message_site, _python_message_site, prepare_source_hint_authoring,
     render_message_only_patch, validate_authoring_response,
     verify_source_hint_authoring)
 from workflow.treatment_versions import _run
@@ -198,6 +198,23 @@ class SourceHintAuthoringTests(unittest.TestCase):
         self.assertEqual(text[:start], edited[:start])
         self.assertEqual(text[end:], edited[start + len(proof["replacement"]):])
         self.assertIn("s\"Bad value '$value'\"", edited)
+
+    def test_python_format_message_is_proven_without_rewriting_arguments(self):
+        text = '''def check_dims(actual, expected):
+    if actual != expected:
+        raise ValueError("Dimensions {} != {}".format(actual, expected))
+'''
+        site = _python_message_site(text, "pkg/check.py", 3, "check_dims")
+        self.assertEqual(site["message_kind"], "python_format_string")
+        candidate = {"exception_site": {key: site[key] for key in (
+            "message_kind", "message_start", "message_end", "message_expression",
+            "exception_statement")}}
+        edited, proof = render_message_only_patch(
+            text, "pkg/check.py", candidate, "matching_dims",
+            "Pass data with the fitted trailing dimensions.")
+        self.assertEqual(edited.count(".format(actual, expected)"), 1)
+        self.assertTrue(proof["source_bytes_outside_message_unchanged"])
+        compile(edited, "pkg/check.py", "exec")
 
     def test_registered_sql_ledger_blocks_without_fabricated_attribution(self):
         ledger = self.root / "ledger.json"

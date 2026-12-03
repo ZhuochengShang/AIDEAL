@@ -182,6 +182,16 @@ def _python_message_site(text, relative, line, frame_name):
         kind = "python_literal"
     elif isinstance(expression, ast.JoinedStr):
         kind = "python_fstring"
+    elif (isinstance(expression, ast.Call) and not expression.keywords
+          and isinstance(expression.func, ast.Attribute)
+          and expression.func.attr == "format"
+          and isinstance(expression.func.value, (ast.Constant, ast.JoinedStr))
+          and (not isinstance(expression.func.value, ast.Constant)
+               or isinstance(expression.func.value.value, str))):
+        # ``str.format`` is a string-producing expression. Wrapping that exact
+        # expression and appending a constant evaluates every original format
+        # argument once and in the same order; no guard or valid path changes.
+        kind = "python_format_string"
     else:
         raise ValueError("Python exception message is not a proven string expression")
     lines = text.splitlines(keepends=True)
@@ -488,7 +498,8 @@ def _replacement(site, suffix):
         # Preserve the decoded original by appending at the expression level;
         # this same form also avoids language-specific escape decoding here.
         return f"({expression}) + {json.dumps(suffix)}"
-    if site["message_kind"] in {"python_fstring", "scala_interpolated"}:
+    if site["message_kind"] in {
+            "python_fstring", "python_format_string", "scala_interpolated"}:
         return f"({expression}) + {json.dumps(suffix)}"
     raise ValueError("Unsupported message expression kind")
 
