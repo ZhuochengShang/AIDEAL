@@ -1,6 +1,6 @@
 # AIDEAL live experiment tracker
 
-Snapshot: **2026-11-29 19:56 PST**. This file is an operational status record,
+Snapshot: **2026-12-03 03:56 PST**. This file is an operational status record,
 not a frozen study input and not a paper-results source by itself. Paper tables
 may use a row only after its `completion.json` reports `complete: true`, the
 selected denominator matches the frozen bank, and terminal counts contain no
@@ -27,6 +27,7 @@ independent output oracle.
 | mir\_eval Original | 178 | 129 | 149 | 157 | Complete; infra 0; provider pending 0 |
 | mir\_eval Generated README D1 | 178 | 136 | 153 | 156 | Complete; infra 0; provider pending 0 |
 | mir\_eval Error hints only | 178 | 129 | 149 | 155 | Complete; infra 0; provider pending 0 |
+| MDAnalysis Original | 1,514 | 619 | 832 | 929 | Complete; infra 0; provider pending 0; generation invalid 1 |
 
 ## Eight-condition coverage
 
@@ -42,10 +43,10 @@ eight initial conditions.
 | RDPro Java | Complete | Complete | Complete | -- | -- | -- | -- | -- |
 | RDPro Scala | Complete | Complete | -- | -- | -- | -- | -- | -- |
 | SedonaDB | Complete | Complete | -- | -- | -- | -- | -- | -- |
-| MDAnalysis | Active in Fix 3; partial prefix excluded | Queued after O | -- | Queued after O/R | -- | -- | -- | -- |
+| MDAnalysis | Complete | Active in Fix 3; partial prefix excluded | -- | Queued after O/R | -- | -- | -- | -- |
 | tslearn | Queued | Queued after O | -- | -- | -- | -- | -- | -- |
 | mir\_eval | Complete | Complete | Queued | Complete | Queued | Queued | Queued | Queued |
-| Thumbnailator | Complete | Complete | -- | Stale prep rejected; V4-bound replacement required | -- | -- | -- | -- |
+| Thumbnailator | Complete | Complete | -- | V4-bound replacement validated and queued | -- | -- | -- | -- |
 
 Condition key: O = original documentation; R = generated README D1; A =
 aliases; H = source-embedded error hints; RA = D1 plus aliases; RH = D1 plus
@@ -64,6 +65,7 @@ Authoritative cluster receipts:
 - Thumbnailator V4 validation: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/remaining-repairs-2026-11-27/thumbnailator-221-v4-receiver-invocations/VALIDATION.json`
 - SedonaDB O/D1: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/ablation-2026-11-27/matched-native-repair-2/sedonadb-interpreter-fix2/{original,generated_d1}/completion.json`
 - mir\_eval O/D1/H: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/remaining-repairs-2026-11-27/mir-common-v2-freeze1/{original,generated_readme,error_hints}/completion.json`
+- MDAnalysis Original: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/remaining-repairs-2026-11-29/mdanalysis-1514-v3-canonical-19cc8ca/original/completion.json` (SHA-256 `07e9d1428e7f05ecffebbd7ff11a73fe45830914c84fa3bd9613e899b12b26ac`)
 
 ## Thumbnailator receiver-route correction
 
@@ -99,25 +101,41 @@ diagnostic is deterministically reduced from 90,333 to 2,215 characters while
 retaining the error class, violated requirement, representative boundary
 objects, and corrective action. Preparation and audit made zero provider calls.
 
-At 19:55 PST, supervisor PID `2076798` and worker PID `2076801` were alive.
-MDAnalysis Original had 237 of 1,514 terminal API chains and cumulative
-$R_0/R_1/R_2$ passes of 87/129/143, with zero infrastructure,
-provider-pending, or invalid-generation outcomes. These counts are an ordered
-partial prefix and are **not paper results**. Generated D1 had not started.
+At 03:56 PST on December 3, supervisor PID `2076798` and Generated D1 worker
+PID `2429513` were alive. MDAnalysis Original had completed all 1,514 chains
+with cumulative $R_0/R_1/R_2$ passes of 619/832/929, zero infrastructure or
+provider-pending outcomes, and one invalid generation. Its completion receipt
+passed the admission requirements and 488 stable v2 rounds were imported under
+exact compatibility checks.
+
+Generated D1 had 1,468 of 1,514 terminal chains and partial cumulative passes
+of 621/811/925. It had zero infrastructure or provider-pending outcomes and one
+invalid generation. The worker remained active and its result file continued
+to advance. These D1 counts are an ordered partial prefix and are **not paper
+results**. No D1 completion receipt existed at this snapshot.
 The first downstream waiter, PID `2078174`, was stopped with zero provider
 calls after its final Thumbnailator-H specification failed the V4 identity
 audit. MDAnalysis was not interrupted.
 
 The canonical order is MDAnalysis O, R, H; tslearn O, R; mir\_eval RH, A, RA,
 AH, RAH; and Thumbnailator H. The rejected H specification bound the old v2
-selected manifest and no receiver-route receipt. A replacement must bind the
-admitted V4 validation, V4 selected manifest, receiver-route manifest, and
-route-aware runner before a new downstream waiter launches. Puzzles and D2 are
-outside this queue.
+selected manifest and no receiver-route receipt. Its preserved plan now has a
+rejected status and fails validation before any model call.
+
+The replacement H package binds the admitted V4 selected manifest and receiver
+routes, the validated hint JAR, and a route-aware canonical v3 runner. The six
+receiver programs compile and execute against the hint JAR. A blocked-provider
+prompt preflight delivered the exact route to all six changed APIs, found no
+route in all 215 unchanged target declarations, and made zero provider calls.
+All nine launch receipts reproduced over two preparations, seven focused tests
+passed, and validate-only passed. Replacement waiter PID `2085088` is alive in
+state `waiting_for_mdanalysis_v3`; it cannot open until Generated D1 also has a
+valid 1,514-chain completion receipt. Puzzles and D2 are outside this queue.
 
 - Protocol: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/operator/ablation/2026-11-29/matched-native-repair-3-canonical-19cc8ca/`
 - MDAnalysis output: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/remaining-repairs-2026-11-29/mdanalysis-1514-v3-canonical-19cc8ca/`
-- Downstream state: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/operator/resume-2026-11-29-diagnostic-compaction-fix3-canonical-19cc8ca/downstream/STATE.json`
+- Rejected downstream state: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/operator/resume-2026-11-29-diagnostic-compaction-fix3-canonical-19cc8ca/downstream/`
+- Active V4-H downstream state: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/operator/resume-2026-11-29-diagnostic-compaction-fix3-v4h-canonical-19cc8ca/downstream/STATE.json`
 
 ## Terminal state of the dependency chain
 
