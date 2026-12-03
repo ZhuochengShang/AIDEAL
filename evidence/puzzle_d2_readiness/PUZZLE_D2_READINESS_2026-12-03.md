@@ -119,3 +119,7 @@ coverage or review blocker. The six candidates are pending human review and
 freeze, and no audience model has received them. Thumbnailator now has one new
 validated candidate in addition to its earlier two held-out pilot cases, but
 the new case is not part of the completed four-unit pilot result.
+
+Use the [review checklist](../independent_bank_candidates/2026-12-03-current-source-v1/REVIEW_CHECKLIST.md)
+or its [print-friendly HTML version](../independent_bank_candidates/2026-12-03-current-source-v1/REVIEW_CHECKLIST.html)
+before preparing any approval receipt or freeze.

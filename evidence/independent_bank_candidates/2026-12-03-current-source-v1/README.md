@@ -28,3 +28,7 @@ additional Thumbnailator candidate expands its current-source authoring pool
 beyond the earlier two-case pilot, but it has not been evaluated by an audience
 model. Failed preparation namespaces from earlier candidate revisions remain
 separate and are never scored.
+
+Review the candidates with the [Markdown checklist](REVIEW_CHECKLIST.md) or the
+[print-friendly HTML checklist](REVIEW_CHECKLIST.html). Both remain explicitly
+unapproved and contain no private oracle answers.
