@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "status": "template_not_runnable",
+  "library": "<library>",
+  "source_revision": "<git-commit>",
+  "d1_documents": [
+    {
+      "path": "<D1-document>",
+      "sha256": "<sha256>",
+      "bytes": 0
+    }
+  ],
+  "development": {
+    "bank": {
+      "path": "<development-bank>",
+      "sha256": "<sha256>",
+      "bytes": 0
+    },
+    "case_ids": [
+      "<development-id>"
+    ],
+    "failure_evidence": [],
+    "maximum_audience_repairs": 2
+  },
+  "held_out": {
+    "bank": {
+      "path": "<held-out-bank>",
+      "sha256": "<sha256>",
+      "bytes": 0
+    },
+    "case_ids": [
+      "<held-out-id>"
+    ],
+    "exposed_to_d2_author": false
+  },
+  "separation_checks": {
+    "case_ids_disjoint": false,
+    "oracle_paths_disjoint": false,
+    "fixture_roles_reviewed": false,
+    "held_out_failures_absent": false,
+    "held_out_answers_absent": false
+  },
+  "authoring": {
+    "prompt_artifacts": [],
+    "model": "<provider:model>",
+    "request_receipts": [],
+    "response_receipts": [],
+    "usage_receipts": []
+  },
+  "d2_documents": [],
+  "validation": {
+    "example_checks": [],
+    "build_checks": [],
+    "status": "pending"
+  },
+  "freeze": {
+    "status": "pending",
+    "d2_sha256": null,
+    "receipt": null
+  },
+  "rule": "D2 may be evaluated only after all separation checks and validation checks pass, the D2 document is frozen, and fresh held-out audience attempts start in a new namespace."
+}
