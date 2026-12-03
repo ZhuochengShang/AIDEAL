@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "created_utc": "2026-12-03T14:10:40Z",
+  "status": "not_ready_no_split_contract_emitted",
+  "provider_calls": 0,
+  "authoring_calls": 0,
+  "evaluation_calls": 0,
+  "inputs": {
+    "current_candidate_control_summary": {
+      "path": "evidence/independent_bank_candidates/2026-12-03-current-source-v1/CONTROL_SUMMARY.json",
+      "sha256": "ea5b634ed65f7203be176d3db9b5aba95f6dc703c0ce2f02261d516d0197c5d6"
+    },
+    "d2_contract_template": {
+      "path": "evidence/puzzle_d2_readiness/D2_SPLIT_CONTRACT.template.json",
+      "sha256": "6ffae11183163f8736b8fca4b12cf3224c66f33af72b2f538bb8f88ccd3024f3"
+    },
+    "remaining_work_snapshot": {
+      "path": "evidence/remaining_work_2026-12-03/REMAINING_WORK.json",
+      "sha256": "773e2fa41a27638aa4cda65c346ee26a763cc29e0aac75c31aea0de23b779add"
+    }
+  },
+  "libraries": [
+    {
+      "library": "RDPro",
+      "source_revision": "547f7f912131a8032f6b5d26991415a5faf05cef",
+      "current_independent_candidates": 1,
+      "candidate_kind": "puzzle",
+      "candidate_state": "controls_passed_twice_pending_human_review",
+      "development_bank_cases": 0,
+      "held_out_bank_cases": 0,
+      "split_ready": false,
+      "reason": "The single current-source candidate cannot be assigned to both disjoint banks. The historical 32-case bank uses a different source, documents, prompts, and protocol."
+    },
+    {
+      "library": "SedonaDB",
+      "source_revision": "751453f04cd6e09842adf3073b2b3dac7d1777bc",
+      "current_independent_candidates": 1,
+      "candidate_kind": "puzzle",
+      "candidate_state": "controls_passed_twice_pending_human_review",
+      "development_bank_cases": 0,
+      "held_out_bank_cases": 0,
+      "split_ready": false,
+      "reason": "The single current-source candidate cannot form two disjoint reviewed banks."
+    },
+    {
+      "library": "MDAnalysis",
+      "source_revision": "ace84dde1363e32aa94cd3f29a42c2f590bd0575",
+      "current_independent_candidates": 1,
+      "candidate_kind": "micro",
+      "candidate_state": "controls_passed_twice_pending_human_review",
+      "development_bank_cases": 0,
+      "held_out_bank_cases": 0,
+      "split_ready": false,
+      "reason": "The single current-source candidate cannot form two disjoint reviewed banks."
+    },
+    {
+      "library": "tslearn",
+      "source_revision": "f6072f237313d610413359ecc899cdb9038f4b7e",
+      "current_independent_candidates": 1,
+      "candidate_kind": "micro",
+      "candidate_state": "controls_passed_twice_pending_human_review",
+      "development_bank_cases": 0,
+      "held_out_bank_cases": 0,
+      "split_ready": false,
+      "reason": "The single current-source candidate cannot form two disjoint reviewed banks."
+    },
+    {
+      "library": "mir_eval",
+      "source_revision": "8db0b3812e2032544c1fc00d02d4256cab043f3d",
+      "current_independent_candidates": 1,
+      "candidate_kind": "micro",
+      "candidate_state": "controls_passed_twice_pending_human_review",
+      "development_bank_cases": 0,
+      "held_out_bank_cases": 0,
+      "split_ready": false,
+      "reason": "The single current-source candidate cannot form two disjoint reviewed banks."
+    },
+    {
+      "library": "Thumbnailator",
+      "source_revision": "c9d99613878bbbf1f4d9369585b4cb5352c3b474",
+      "current_independent_candidates": 1,
+      "candidate_kind": "puzzle",
+      "candidate_state": "controls_passed_twice_pending_human_review",
+      "development_bank_cases": 0,
+      "held_out_bank_cases": 0,
+      "split_ready": false,
+      "reason": "The earlier two-case pilot is held-out O/D1 evidence, not a separate development bank. The new single candidate is still pending review."
+    }
+  ],
+  "global_gates": {
+    "real_d2_documents": 0,
+    "frozen_held_out_banks": 0,
+    "admissible_d2_tasks": 0,
+    "required_authoring_receipts_present": false,
+    "required_d2_validation_present": false,
+    "eligible_follow_up_arms": [
+      "R",
+      "RA",
+      "RH",
+      "RAH"
+    ]
+  },
+  "decision": "Do not create a ready_to_freeze contract, author D2, or launch D2 evaluation from the current evidence."
+}
