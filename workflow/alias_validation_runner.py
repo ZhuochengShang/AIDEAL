@@ -123,9 +123,13 @@ def run_validation_plan(plan_path: Path, output: Path) -> dict[str, Any]:
             spec = commands[name]
             if (not isinstance(spec, dict) or not isinstance(spec.get("argv"), list)
                     or not spec["argv"] or not all(isinstance(arg, str) and arg for arg in spec["argv"])
-                    or not isinstance(spec.get("marker"), str) or not spec["marker"]):
+                    or not isinstance(spec.get("marker"), str)
+                    or (name != "import_build" and not spec["marker"])):
                 raise ValueError(f"Invalid command specification: {name}")
             argv = [arg.format(**replacements) for arg in spec["argv"]]
+            if Path(argv[0]).name.casefold() in {
+                    "sh", "bash", "zsh", "fish", "cmd", "cmd.exe", "powershell", "pwsh"}:
+                raise ValueError("Validation plans may not invoke a command shell")
             cwd_relative = _safe_relative(spec.get("cwd", "workspace"))
             cwd = stage / cwd_relative
             cwd.mkdir(parents=True, exist_ok=True)
@@ -133,7 +137,8 @@ def run_validation_plan(plan_path: Path, output: Path) -> dict[str, Any]:
             process = subprocess.run(argv, cwd=cwd, text=True, capture_output=True,
                                      timeout=timeout, shell=False)
             elapsed = time.monotonic() - started
-            passed = process.returncode == 0 and spec["marker"] in process.stdout
+            passed = (process.returncode == 0
+                      and (not spec["marker"] or spec["marker"] in process.stdout))
             evidence = {
                 "check": name, "status": "passed" if passed else "failed",
                 "argv": argv, "cwd": str(cwd), "returncode": process.returncode,

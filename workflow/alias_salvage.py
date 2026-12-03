@@ -547,12 +547,15 @@ def salvage_aliases(*, library: str, language: str, proposals_root: Path,
                 copied = _file_binding(copy)
                 if copied["sha256"] != accepted["source_binding"]["sha256"]:
                     raise ValueError("Accepted source changed while packaging")
+                copied["path"] = f"treatment/{copy.name}"
                 copied["target"] = target
                 treatment_artifacts.append(copied)
                 interface_parts.append(accepted["interface_path"].read_text(encoding="utf-8"))
             interface = treatment_dir / "ALIASES.md"
             interface.write_text("# Validated alias interfaces\n\n" + "\n\n".join(interface_parts),
                                  encoding="utf-8")
+            interface_binding = _file_binding(interface)
+            interface_binding["path"] = "treatment/ALIASES.md"
             treatment_manifest = {
                 "schema": "aideal.validated-alias-treatment/v1",
                 "library": library,
@@ -562,7 +565,7 @@ def salvage_aliases(*, library: str, language: str, proposals_root: Path,
                 "selected_manifest_sha256": selected_binding["sha256"],
                 "status": "validated_installable",
                 "artifacts": treatment_artifacts,
-                "interface": _file_binding(interface),
+                "interface": interface_binding,
                 "source_proposal_sha256": [row["proposal"]["sha256"] for row in inventory
                                             if row["status"] == "accepted"],
                 "model_calls": 0,

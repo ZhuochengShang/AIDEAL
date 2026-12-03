@@ -132,6 +132,8 @@ def test_hash_bound_full_receipt_admits_and_packages(tmp_path):
     manifest = json.loads((tmp_path / "out" / "TREATMENT_MANIFEST.json").read_text())
     assert manifest["status"] == "validated_installable"
     assert manifest["artifacts"][0]["sha256"] == binding(source)["sha256"]
+    assert manifest["artifacts"][0]["path"] == "treatment/alias_0001.py"
+    assert (tmp_path / "out" / manifest["artifacts"][0]["path"]).exists()
 
 
 def test_directory_receipt_shape_is_accepted(tmp_path):
