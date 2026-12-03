@@ -13,6 +13,10 @@ from .ablation import bind, digest, file_hash, load, verify_artifact
 from .execution import atomic_json, checked_attempt_directory, invoke, ownership
 
 CONDITIONS = ('Original README', 'Generated README', 'Repaired README')
+README_DESIGNS = {
+    'three_readme': CONDITIONS,
+    'original_vs_generated': CONDITIONS[:2],
+}
 CONTROLLER_MODULES = ('evaluation.py', 'evaluation_runner.py', 'evaluation_readme.py', 'evaluation_setup.py', 'execution.py',
                       'evaluation_report.py', 'ablation.py', 'response_status.py', 'repair_context.py', 'evaluation_program_generation.py')
 SYSTEM = ('Write a solution using the supplied library documentation and task contract. '
@@ -129,13 +133,18 @@ def read_config(path):
     cfg = _mapping(raw.get('readme_evaluation'), 'readme_evaluation')
     base = path.parent
     cfg['bank'] = str(_path(base, cfg.get('bank')))
+    design = cfg.setdefault('design', 'three_readme')
+    if design not in README_DESIGNS:
+        raise ValueError('README design must be three_readme or original_vs_generated')
+    arms = README_DESIGNS[design]
     documents = _mapping(cfg.get('documents'), 'Documentation conditions')
-    if set(documents) != set(CONDITIONS):
-        raise ValueError('Supply all three explicitly named documentation conditions as lists')
-    for name, paths in documents.items():
+    if set(documents) != set(arms):
+        raise ValueError('Documentation conditions do not match the declared README design')
+    for name in arms:
+        paths = documents[name]
         _string_list(paths, f'{name} documentation paths')
-    cfg['documents'] = {name: [str(_path(base, p)) for p in paths]
-                        for name, paths in cfg['documents'].items()}
+    cfg['documents'] = {name: [str(_path(base, p)) for p in documents[name]]
+                        for name in arms}
     refs = [bind(path), bind(cfg['bank'])]
     for paths in cfg['documents'].values():
         refs.extend(bind(p) for p in paths)
@@ -325,8 +334,9 @@ def freeze_evaluation(config, output):
                 raise ValueError('Existing frozen study differs')
         else:
             atomic_json(destination, frozen)
+    arms = README_DESIGNS[payload['config']['design']]
     return {'frozen': str(destination), 'study_sha256': frozen['study_sha256'],
-            'cases': len(payload['bank']['cases']), 'conditions': list(CONDITIONS), 'validated': True}
+            'cases': len(payload['bank']['cases']), 'conditions': list(arms), 'validated': True}
 
 
 def open_frozen(path):

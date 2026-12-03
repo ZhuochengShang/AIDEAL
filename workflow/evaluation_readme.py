@@ -10,7 +10,7 @@ import re
 from .ablation import digest, load, verify_artifact
 from .execution import atomic_json
 from .evaluation_setup import (
-    CONDITIONS, SYSTEM, adapter_request, verified_outcome,
+    CONDITIONS, README_DESIGNS, SYSTEM, adapter_request, verified_outcome,
     read_config, validate_bank, freeze_evaluation, open_frozen,
     _checked_execution,
 )
@@ -71,7 +71,7 @@ def select_documentation(paths, targets, max_characters):
 
 
 class _ReadmePolicy:
-    """Documentation selection and checks for Original/Generated/Repaired README."""
+    """Documentation selection and checks for the configured README design."""
     receipt_files = {'repair_context': 'repair_context.json'}
     row_receipts = {}
     failure_feedback = 'Independent checks did not pass.'
@@ -79,10 +79,10 @@ class _ReadmePolicy:
     log_progress = True
 
     def __init__(self, frozen):
-        # Use the three README versions as arms. They share a checker, so
+        # Use the design's README versions as arms. They share a checker, so
         # there is no separate backend hash to add to each arm’s result row.
         self.frozen, self.api = frozen, sys.modules[__name__]
-        self.arms = CONDITIONS
+        self.arms = README_DESIGNS[frozen['config']['design']]
         self.identity = {'study_sha256': frozen['study_sha256']}
         self.row_fields = {arm: {} for arm in self.arms}
         self.report, self.write_report = report, write_report
@@ -129,7 +129,7 @@ class _ReadmePolicy:
 
 
 def run_evaluation(study, output, condition=None, max_units=None, retry_provider=False):
-    """Run the shared schedule with the three-README context and checker policy."""
+    """Run the shared schedule with the frozen README context and checker policy."""
     # Open the README freeze, create its policy, and run the common
     # condition-by-task-by-trial schedule. Return the report summary.
     return run_study(study, output, lambda path: _ReadmePolicy(open_frozen(path)),
