@@ -497,6 +497,9 @@ def salvage_aliases(*, library: str, language: str, proposals_root: Path,
         if static_ok and source_path is not None:
             receipt_path = ((receipts_root.expanduser().resolve() / f"{proposal_binding['sha256']}.json")
                             if receipts_root else Path("/__aideal_missing_receipt__"))
+            directory_receipt = receipt_path.with_suffix("") / "RECEIPT.json"
+            if not receipt_path.exists() and directory_receipt.exists():
+                receipt_path = directory_receipt
             passed, reason, details = _validation_receipt(
                 receipt_path,
                 proposal_sha256=proposal_binding["sha256"],

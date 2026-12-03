@@ -134,6 +134,30 @@ def test_hash_bound_full_receipt_admits_and_packages(tmp_path):
     assert manifest["artifacts"][0]["sha256"] == binding(source)["sha256"]
 
 
+def test_directory_receipt_shape_is_accepted(tmp_path):
+    ledger, selected, winners, proposal, source = fixture(tmp_path)
+    receipt_dir = tmp_path / "receipts" / binding(proposal)["sha256"]
+    evidence = receipt_dir / "evidence"
+    checks = {}
+    for name in REQUIRED_CHECKS:
+        path = write_json(evidence / f"{name}.json", {"check": name, "status": "passed"})
+        checks[name] = {"status": "passed", "evidence": {
+            **binding(path), "path": f"evidence/{name}.json"}}
+    write_json(receipt_dir / "RECEIPT.json", {
+        "schema": RECEIPT_SCHEMA, "status": "passed",
+        "proposal_sha256": binding(proposal)["sha256"],
+        "source_artifact_sha256": binding(source)["sha256"],
+        "selected_manifest_sha256": binding(selected)["sha256"],
+        "ledger_sha256": binding(ledger)["sha256"],
+        "covered_alias_ids": ["alias-1"], "checks": checks,
+    })
+    result = salvage_aliases(
+        library="example", language="Python", proposals_root=proposal.parent.parent,
+        ledger_path=ledger, selected_path=selected, selection_records_path=winners,
+        receipts_root=tmp_path / "receipts", output=tmp_path / "out")
+    assert result["counts"]["accepted_aliases"] == 1
+
+
 def test_output_is_immutable(tmp_path):
     (tmp_path / "out").mkdir()
     ledger, selected, winners, proposal, _ = fixture(tmp_path)
