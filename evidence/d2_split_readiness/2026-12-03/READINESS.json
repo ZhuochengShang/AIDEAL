@@ -1,14 +1,19 @@
 {
   "schema": 1,
-  "created_utc": "2026-12-03T14:10:40Z",
-  "status": "not_ready_no_split_contract_emitted",
+  "created_utc": "2026-12-03T14:23:21Z",
+  "status": "not_ready_pending_review_freeze_and_assignment",
   "provider_calls": 0,
   "authoring_calls": 0,
+  "checker_calls": 0,
   "evaluation_calls": 0,
   "inputs": {
-    "current_candidate_control_summary": {
+    "current_source_candidate_summary": {
       "path": "evidence/independent_bank_candidates/2026-12-03-current-source-v1/CONTROL_SUMMARY.json",
-      "sha256": "ea5b634ed65f7203be176d3db9b5aba95f6dc703c0ce2f02261d516d0197c5d6"
+      "sha256": "73492905a5d06e65340e49a07921d02c9ea38ac78c7839bd7de5b8a47af4e625"
+    },
+    "micro_expansion_candidate_summary": {
+      "path": "evidence/independent_bank_candidates/2026-12-03-micro-expansion-v1/CONTROL_SUMMARY.json",
+      "sha256": "2a00882302dcdf7e476edd0fb30523e7d762b6b91f614aec98c4ad5d4f561625"
     },
     "d2_contract_template": {
       "path": "evidence/puzzle_d2_readiness/D2_SPLIT_CONTRACT.template.json",
@@ -19,86 +24,142 @@
       "sha256": "773e2fa41a27638aa4cda65c346ee26a763cc29e0aac75c31aea0de23b779add"
     }
   },
+  "candidate_coverage": {
+    "libraries": 6,
+    "public_case_ids": 12,
+    "micro_cases": 6,
+    "puzzle_cases": 6,
+    "libraries_with_distinct_micro_and_puzzle_cases": 6,
+    "all_controls_passed_twice": true,
+    "control_provider_calls": 0,
+    "interpretation": "Coverage and no-provider controls are prerequisites only; no case is approved, frozen, or assigned."
+  },
+  "proposed_assignment_policy": {
+    "status": "proposal_only_not_approved",
+    "development_role": "micro",
+    "held_out_role": "puzzle",
+    "rationale": "Use focused API evidence for D2 development and preserve the broader composition task for fresh held-out evaluation.",
+    "may_be_reversed_or_rejected_by_human_review": true
+  },
   "libraries": [
     {
       "library": "RDPro",
       "source_revision": "547f7f912131a8032f6b5d26991415a5faf05cef",
-      "current_independent_candidates": 1,
-      "candidate_kind": "puzzle",
+      "public_candidate_cases": 2,
+      "micro_case_id": "rdpro_tile_id_at_pixel_01",
+      "puzzle_case_id": "rdpro_raster_bounds_and_tiles_01",
+      "case_ids_distinct": true,
+      "candidate_packaging": "separate_candidate_packages",
       "candidate_state": "controls_passed_twice_pending_human_review",
+      "proposed_development_case_id": "rdpro_tile_id_at_pixel_01",
+      "proposed_held_out_case_id": "rdpro_raster_bounds_and_tiles_01",
+      "assignment_status": "proposed_not_approved",
       "development_bank_cases": 0,
       "held_out_bank_cases": 0,
       "split_ready": false,
-      "reason": "The single current-source candidate cannot be assigned to both disjoint banks. The historical 32-case bank uses a different source, documents, prompts, and protocol."
+      "reason": "Both cases exist in separate packages, but neither has an explicit human approval receipt or freeze and no split assignment is active."
     },
     {
       "library": "SedonaDB",
       "source_revision": "751453f04cd6e09842adf3073b2b3dac7d1777bc",
-      "current_independent_candidates": 1,
-      "candidate_kind": "puzzle",
+      "public_candidate_cases": 2,
+      "micro_case_id": "sedonadb_point_distance_01",
+      "puzzle_case_id": "sedonadb_polygon_area_01",
+      "case_ids_distinct": true,
+      "candidate_packaging": "separate_candidate_packages",
       "candidate_state": "controls_passed_twice_pending_human_review",
+      "proposed_development_case_id": "sedonadb_point_distance_01",
+      "proposed_held_out_case_id": "sedonadb_polygon_area_01",
+      "assignment_status": "proposed_not_approved",
       "development_bank_cases": 0,
       "held_out_bank_cases": 0,
       "split_ready": false,
-      "reason": "The single current-source candidate cannot form two disjoint reviewed banks."
+      "reason": "Both cases exist in separate packages, but neither has an explicit human approval receipt or freeze and no split assignment is active."
     },
     {
       "library": "MDAnalysis",
       "source_revision": "ace84dde1363e32aa94cd3f29a42c2f590bd0575",
-      "current_independent_candidates": 1,
-      "candidate_kind": "micro",
+      "public_candidate_cases": 2,
+      "micro_case_id": "mdanalysis_pair_distances_01",
+      "puzzle_case_id": "mdanalysis_ca_structure_summary_02",
+      "case_ids_distinct": true,
+      "candidate_packaging": "combined_candidate_package_requires_separation",
       "candidate_state": "controls_passed_twice_pending_human_review",
+      "proposed_development_case_id": "mdanalysis_pair_distances_01",
+      "proposed_held_out_case_id": "mdanalysis_ca_structure_summary_02",
+      "assignment_status": "proposed_not_approved",
       "development_bank_cases": 0,
       "held_out_bank_cases": 0,
       "split_ready": false,
-      "reason": "The single current-source candidate cannot form two disjoint reviewed banks."
+      "reason": "The cases share one candidate package. They require separate packages, two validations per package, human approval, and separate freezes before assignment."
     },
     {
       "library": "tslearn",
       "source_revision": "f6072f237313d610413359ecc899cdb9038f4b7e",
-      "current_independent_candidates": 1,
-      "candidate_kind": "micro",
+      "public_candidate_cases": 2,
+      "micro_case_id": "tslearn_dtw_distance_01",
+      "puzzle_case_id": "tslearn_dtw_nearest_neighbor_02",
+      "case_ids_distinct": true,
+      "candidate_packaging": "combined_candidate_package_requires_separation",
       "candidate_state": "controls_passed_twice_pending_human_review",
+      "proposed_development_case_id": "tslearn_dtw_distance_01",
+      "proposed_held_out_case_id": "tslearn_dtw_nearest_neighbor_02",
+      "assignment_status": "proposed_not_approved",
       "development_bank_cases": 0,
       "held_out_bank_cases": 0,
       "split_ready": false,
-      "reason": "The single current-source candidate cannot form two disjoint reviewed banks."
+      "reason": "The cases share one candidate package. They require separate packages, two validations per package, human approval, and separate freezes before assignment."
     },
     {
       "library": "mir_eval",
       "source_revision": "8db0b3812e2032544c1fc00d02d4256cab043f3d",
-      "current_independent_candidates": 1,
-      "candidate_kind": "micro",
+      "public_candidate_cases": 2,
+      "micro_case_id": "mir_eval_beat_f_measure_01",
+      "puzzle_case_id": "mir_eval_note_transcription_report_02",
+      "case_ids_distinct": true,
+      "candidate_packaging": "combined_candidate_package_requires_separation",
       "candidate_state": "controls_passed_twice_pending_human_review",
+      "proposed_development_case_id": "mir_eval_beat_f_measure_01",
+      "proposed_held_out_case_id": "mir_eval_note_transcription_report_02",
+      "assignment_status": "proposed_not_approved",
       "development_bank_cases": 0,
       "held_out_bank_cases": 0,
       "split_ready": false,
-      "reason": "The single current-source candidate cannot form two disjoint reviewed banks."
+      "reason": "The cases share one candidate package. They require separate packages, two validations per package, human approval, and separate freezes before assignment."
     },
     {
       "library": "Thumbnailator",
       "source_revision": "c9d99613878bbbf1f4d9369585b4cb5352c3b474",
-      "current_independent_candidates": 1,
-      "candidate_kind": "puzzle",
+      "public_candidate_cases": 2,
+      "micro_case_id": "thumbnailator_scale_dimensions_01",
+      "puzzle_case_id": "thumbnailator_fit_dimensions_02",
+      "case_ids_distinct": true,
+      "candidate_packaging": "separate_candidate_packages",
       "candidate_state": "controls_passed_twice_pending_human_review",
+      "proposed_development_case_id": "thumbnailator_scale_dimensions_01",
+      "proposed_held_out_case_id": "thumbnailator_fit_dimensions_02",
+      "assignment_status": "proposed_not_approved",
       "development_bank_cases": 0,
       "held_out_bank_cases": 0,
       "split_ready": false,
-      "reason": "The earlier two-case pilot is held-out O/D1 evidence, not a separate development bank. The new single candidate is still pending review."
+      "reason": "Both cases exist in separate packages, but neither has an explicit human approval receipt or freeze and no split assignment is active."
     }
   ],
   "global_gates": {
-    "real_d2_documents": 0,
+    "human_approved_candidate_cases": 0,
+    "frozen_development_banks": 0,
     "frozen_held_out_banks": 0,
+    "active_split_assignments": 0,
+    "real_d2_documents": 0,
     "admissible_d2_tasks": 0,
     "required_authoring_receipts_present": false,
     "required_d2_validation_present": false,
-    "eligible_follow_up_arms": [
+    "eligible_follow_up_arms_after_all_gates": [
       "R",
       "RA",
       "RH",
       "RAH"
     ]
   },
-  "decision": "Do not create a ready_to_freeze contract, author D2, or launch D2 evaluation from the current evidence."
+  "decision": "Do not approve, freeze, author D2, or launch D2 evaluation until human review, separate bank freezes, and an explicit split assignment are complete."
 }
