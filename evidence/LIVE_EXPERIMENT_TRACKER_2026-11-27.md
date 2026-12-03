@@ -1,6 +1,6 @@
 # AIDEAL live experiment tracker
 
-Snapshot: **2026-12-03 04:41 PST**. This file is an operational status record,
+Snapshot: **2026-12-03 05:21 PST**. This file is an operational status record,
 not a frozen study input and not a paper-results source by itself. Paper tables
 may use a row only after its `completion.json` reports `complete: true`, the
 selected denominator matches the frozen bank, and terminal counts contain no
@@ -28,6 +28,7 @@ independent output oracle.
 | mir\_eval Generated README D1 | 178 | 136 | 153 | 156 | Complete; infra 0; provider pending 0 |
 | mir\_eval Error hints only | 178 | 129 | 149 | 155 | Complete; infra 0; provider pending 0 |
 | MDAnalysis Original | 1,514 | 619 | 832 | 929 | Complete; infra 0; provider pending 0; generation invalid 1 |
+| MDAnalysis Generated README D1 | 1,514 | 636 | 833 | 953 | Complete; infra 0; provider pending 0; generation invalid 1 |
 
 ## Eight-condition coverage
 
@@ -43,7 +44,7 @@ eight initial conditions.
 | RDPro Java | Complete | Complete | Complete | -- | Active | -- | -- | -- |
 | RDPro Scala | Complete | Complete | -- | -- | -- | -- | -- | -- |
 | SedonaDB | Complete | Complete | -- | -- | -- | -- | -- | -- |
-| MDAnalysis | Complete | Active in Fix 3; partial prefix excluded | -- | Queued after O/R | -- | Prepared; gated on O/R completion | -- | -- |
+| MDAnalysis | Complete | Complete | -- | Active | -- | Active | -- | -- |
 | tslearn | Queued | Queued after O | -- | -- | -- | -- | -- | -- |
 | mir\_eval | Complete | Complete | Queued | Complete | Queued | Queued | Queued | Queued |
 | Thumbnailator | Complete | Complete | -- | V4-bound replacement validated and queued | -- | Queued after RDPro Java RA | -- | -- |
@@ -101,18 +102,18 @@ diagnostic is deterministically reduced from 90,333 to 2,215 characters while
 retaining the error class, violated requirement, representative boundary
 objects, and corrective action. Preparation and audit made zero provider calls.
 
-At 04:41 PST on December 3, supervisor PID `2076798` and Generated D1 worker
-PID `2429513` were alive. MDAnalysis Original had completed all 1,514 chains
+At 05:21 PST on December 3, MDAnalysis Original had completed all 1,514 chains
 with cumulative $R_0/R_1/R_2$ passes of 619/832/929, zero infrastructure or
 provider-pending outcomes, and one invalid generation. Its completion receipt
 passed the admission requirements and 488 stable v2 rounds were imported under
 exact compatibility checks.
 
-Generated D1 had 1,492 of 1,514 terminal chains and partial cumulative passes
-of 628/822/941. It had zero infrastructure or provider-pending outcomes and one
-invalid generation. The worker remained active and its result file continued
-to advance. These D1 counts are an ordered partial prefix and are **not paper
-results**. No D1 completion receipt existed at this snapshot.
+Generated D1 also completed all 1,514 chains, with cumulative
+$R_0/R_1/R_2$ passes of 636/833/953, zero infrastructure or provider-pending
+outcomes, and one invalid generation. Its completion receipt exists and opened
+the downstream dependency gate. Compared with Original, D1 gains 17 passes at
+R0 and 24 by R2 under the matched native-acceptance protocol. This is a
+completed native result, not an independent-oracle accuracy claim.
 The first downstream waiter, PID `2078174`, was stopped with zero provider
 calls after its final Thumbnailator-H specification failed the V4 identity
 audit. MDAnalysis was not interrupted.
@@ -129,14 +130,14 @@ prompt preflight delivered the exact route to all six changed APIs, found no
 route in all 215 unchanged target declarations, and made zero provider calls.
 All nine launch receipts reproduced over two preparations, seven focused tests
 passed, and validate-only passed. The serial waiter was superseded with zero
-provider calls. Global controller PID `2845756` now waits for the valid
-1,514-chain Generated D1 completion receipt and enforces an aggregate cap of
-three paid provider streams. It recognizes the independent treatment lane as
-running and the completed held-out pilot as terminal. It also binds a distinct,
-exactly-once MDAnalysis Generated README plus Hints lane. At the dependency
-gate, it schedules MDAnalysis H, MDAnalysis RH, and the mir\_eval sequence as
-capacity permits, while deferring the tslearn/Thumbnailator sequence when
-needed. Puzzles and D2 are outside the nine-job main queue.
+provider calls. Global controller PID `2880456` enforces an aggregate cap of
+three paid provider streams. After validating the completed MDAnalysis O/D1
+pair, it started MDAnalysis H under PID `2884793` and MDAnalysis RH under PID
+`2884797`. The independent RDPro/Thumbnailator treatment lane occupies the
+third slot. The mir\_eval and tslearn/Thumbnailator sequences are explicitly
+deferred until a slot becomes available. The controller also binds a sequential
+Thumbnailator A/RA/AH/RAH lane, which cannot open until both H and RH complete.
+Puzzles and D2 are outside the 14-job controller schedule.
 
 An isolated treatment lane is active under PID `2840772`, with evaluator child
 PID `2840773`. It runs RDPro Java Generated README plus Aliases over the same 69
@@ -161,7 +162,7 @@ and it is excluded from scores.
 - MDAnalysis output: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/remaining-repairs-2026-11-29/mdanalysis-1514-v3-canonical-19cc8ca/`
 - Rejected downstream state: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/operator/resume-2026-11-29-diagnostic-compaction-fix3-canonical-19cc8ca/downstream/`
 - Superseded serial downstream state: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/operator/resume-2026-11-29-diagnostic-compaction-fix3-v4h-canonical-19cc8ca/downstream/STATE.json`
-- Active parallel controller: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/resume-2026-12-03-parallel-downstream-v5/STATE.json`
+- Active parallel controller: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/resume-2026-12-03-parallel-downstream-v6/STATE.json`
 - Active RDPro/Thumbnailator treatment lane: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/missing-matrix-readiness-2026-12-03-v2/LANE_STATE.json`
 - Validated Thumbnailator pilot: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/independent-pilots-2026-12-03/thumbnailator-current-v4-original-vs-d1-r0-r2-admission/COMPLETION.json`
 
