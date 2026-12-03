@@ -1,6 +1,6 @@
 # AIDEAL live experiment tracker
 
-Snapshot: **2026-12-03 05:21 PST**. This file is an operational status record,
+Snapshot: **2026-12-03 05:41 PST**. This file is an operational status record,
 not a frozen study input and not a paper-results source by itself. Paper tables
 may use a row only after its `completion.json` reports `complete: true`, the
 selected denominator matches the frozen bank, and terminal counts contain no
@@ -42,12 +42,12 @@ eight initial conditions.
 | Bank | O | R | A | H | RA | RH | AH | RAH |
 |---|---|---|---|---|---|---|---|---|
 | RDPro Java | Complete | Complete | Complete | -- | Active | -- | -- | -- |
-| RDPro Scala | Complete | Complete | -- | -- | -- | -- | -- | -- |
+| RDPro Scala | Complete | Complete | Prepared offline | -- | Prepared offline | -- | -- | -- |
 | SedonaDB | Complete | Complete | -- | -- | -- | -- | -- | -- |
-| MDAnalysis | Complete | Complete | -- | Active | -- | Active | -- | -- |
-| tslearn | Queued | Queued after O | -- | -- | -- | -- | -- | -- |
+| MDAnalysis | Complete | Complete | Prepared offline | Active | Prepared offline | Active | Prepared offline | Prepared offline |
+| tslearn | Queued | Queued after O | Prepared offline | -- | Prepared offline | -- | -- | -- |
 | mir\_eval | Complete | Complete | Queued | Complete | Queued | Queued | Queued | Queued |
-| Thumbnailator | Complete | Complete | -- | V4-bound replacement validated and queued | -- | Queued after RDPro Java RA | -- | -- |
+| Thumbnailator | Complete | Complete | Queued after H/RH | V4-bound replacement validated and queued | Queued after A | Queued after RDPro Java RA | Queued after RA | Queued after AH |
 
 Condition key: O = original documentation; R = generated README D1; A =
 aliases; H = source-embedded error hints; RA = D1 plus aliases; RH = D1 plus
@@ -147,6 +147,27 @@ infrastructure or provider-pending outcomes. This ordered prefix is not a paper
 result. MDAnalysis Generated README plus source hints is prepared twice with
 stable hashes, but remains gated on valid Original and D1 completions and the
 shared three-stream admission rule.
+
+Four additional alias-bearing packages are validated but deliberately not
+admitted to the live controller. RDPro Scala A/RA uses the exact 261-target bank
+and three executable aliases. tslearn A/RA uses the exact 354-target bank and
+one executable alias. MDAnalysis A/RA/AH/RAH uses the exact 1,514-target bank,
+one executable alias, and a separately validated merged alias-plus-hint runtime.
+The offline queue is
+`/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/offline-alias-follow-on-2026-12-03-v1`
+with queue SHA
+`5436631692347b49cb4618935b48f918a7365f2c497800aa1f63ee07b411a3fa`.
+It records `launch_authorized: false` and provider cap zero, so it cannot race
+the three live streams. Thumbnailator A/RA/AH/RAH is already part of controller
+v6 but cannot start until both Thumbnailator H and RH have valid completions.
+
+The source-hint authoring audit generated exactly one safe unsent request, for
+tslearn. It remains a development request with zero provider calls; no source
+change or H-dependent evaluation is admitted until its response is reconstructed
+as a message-only patch and passes the four paired controls. The six-library
+independent-task candidates also remain unapproved and unfrozen. Each candidate
+passed reference, wrong-output, and no-target controls twice, but audience
+evaluation is blocked until the unchecked human-review receipt is completed.
 
 The current-source Thumbnailator independent smoke pilot completed under the
 same global admission controller. It contains one microbenchmark and one puzzle
