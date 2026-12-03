@@ -22,7 +22,14 @@ The native API banks currently used for broad R0/R1/R2 measurements are **native
 - Provider: one external stream; the exact virtual-environment interpreter is pinned
 - Study SHA-256: `c2c36999358000737dcb03a8b7f0fb84cde81dde4420fab3342a8af20d0352b3`
 - Prepared-state SHA-256: `e498992a23221787cbcf5c9df15ed77b0aac40225deead5096fb3feec213a142`
-- State: sealed, zero-call controls passed, paid launch gated
+- State: completed under the global provider-admission controller; completion independently replay-validated
+
+The admitted process (PID `2838944`) exited zero. All four units passed on the
+initial audience attempt: Original and D1 each passed one microtask and one
+puzzle. No R1/R2 repair, recovery, regression, provider failure, generation
+failure, or unresolved outcome occurred. This validates the current evaluator
+path on two cases; the sample is too small to support a comparative library
+claim.
 
 The earlier v3 namespace is preserved as an infrastructure-only failure. Its provider interpreter was resolved outside the virtual environment. It produced no checked study unit and must never be scored or resumed.
 
