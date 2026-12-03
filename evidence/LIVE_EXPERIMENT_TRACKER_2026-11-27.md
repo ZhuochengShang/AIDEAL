@@ -129,13 +129,14 @@ prompt preflight delivered the exact route to all six changed APIs, found no
 route in all 215 unchanged target declarations, and made zero provider calls.
 All nine launch receipts reproduced over two preparations, seven focused tests
 passed, and validate-only passed. The serial waiter was superseded with zero
-provider calls. Global controller PID `2842943` now waits for the valid
+provider calls. Global controller PID `2845756` now waits for the valid
 1,514-chain Generated D1 completion receipt and enforces an aggregate cap of
 three paid provider streams. It recognizes the independent treatment lane as
-running and the completed held-out pilot as terminal. At the dependency gate,
-it can open MDAnalysis H and the mir\_eval sequence while deferring the
-tslearn/Thumbnailator sequence until capacity is available. Puzzles and D2 are
-outside this nine-job queue.
+running and the completed held-out pilot as terminal. It also binds a distinct,
+exactly-once MDAnalysis Generated README plus Hints lane. At the dependency
+gate, it schedules MDAnalysis H, MDAnalysis RH, and the mir\_eval sequence as
+capacity permits, while deferring the tslearn/Thumbnailator sequence when
+needed. Puzzles and D2 are outside the nine-job main queue.
 
 An isolated treatment lane is active under PID `2840772`, with evaluator child
 PID `2840773`. It runs RDPro Java Generated README plus Aliases over the same 69
@@ -160,7 +161,7 @@ and it is excluded from scores.
 - MDAnalysis output: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/remaining-repairs-2026-11-29/mdanalysis-1514-v3-canonical-19cc8ca/`
 - Rejected downstream state: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/operator/resume-2026-11-29-diagnostic-compaction-fix3-canonical-19cc8ca/downstream/`
 - Superseded serial downstream state: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/operator/resume-2026-11-29-diagnostic-compaction-fix3-v4h-canonical-19cc8ca/downstream/STATE.json`
-- Active parallel controller: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/resume-2026-12-03-parallel-downstream-v4/STATE.json`
+- Active parallel controller: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/resume-2026-12-03-parallel-downstream-v5/STATE.json`
 - Active RDPro/Thumbnailator treatment lane: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/missing-matrix-readiness-2026-12-03-v2/LANE_STATE.json`
 - Validated Thumbnailator pilot: `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/independent-pilots-2026-12-03/thumbnailator-current-v4-original-vs-d1-r0-r2-admission/COMPLETION.json`
 
