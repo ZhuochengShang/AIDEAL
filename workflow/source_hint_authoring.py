@@ -1,0 +1,772 @@
+"""Fail-closed preparation of source-hint authoring requests.
+
+This stage performs no model call, source edit, library execution, treatment
+installation, or evaluation. It attributes Original R0 development failures to
+an actual runtime source frame, exposes a bounded source window, and prepares
+small immutable request previews for human review. A later stage may send the
+requests; a still later stage must run the four paired controls before any hint
+can be installed.
+
+The author model never writes arbitrary source. It may only describe a message
+suffix for an already located exception. ``render_message_only_patch`` locally
+constructs that one-span edit and proves that every other source byte is
+unchanged. This also permits a narrow class of dynamic messages (Python
+f-strings and Scala ``s"..."`` strings) without permitting new guards or checks.
+"""
+
+from __future__ import annotations
+
+import ast
+from collections import Counter
+import json
+import math
+from pathlib import Path
+import re
+
+from .ablation import bind, bytes_sha256, digest, load, seal_record, verify_artifact
+from .execution import atomic_json, ownership
+from .source_hint_salvage import _baseline
+from .treatment_versions import _run as git
+
+
+SCHEMA = "aideal.source_hint_authoring.v1"
+REQUEST_SCHEMA = "aideal.source_hint_authoring_request.v1"
+PROMPT = Path(__file__).resolve().parents[1] / "prompts/source_hint_authoring.md"
+MAX_DIAGNOSTIC_CHARS = 8_000
+MAX_PROGRAM_CHARS = 12_000
+MAX_SOURCE_WINDOW_CHARS = 12_000
+MARKER = "[AIDEAL fix:"
+
+
+def _artifact(ref, *, within=None):
+    """Resolve one unchanged artifact, optionally constrained to a directory."""
+    if not isinstance(ref, dict) or not verify_artifact(ref):
+        raise ValueError("Missing or changed authoring evidence")
+    path = Path(ref["path"]).resolve(strict=True)
+    if within is not None and not path.is_relative_to(Path(within).resolve(strict=True)):
+        raise ValueError("Authoring evidence escaped its recorded root")
+    return path
+
+
+def _manifest(path):
+    """Read the exact zero-call authoring manifest and its clean source."""
+    path = Path(path).resolve(strict=True)
+    value = load(path)
+    required = {
+        "schema_version", "library_id", "source_root", "source_revision",
+        "failure_preview", "failure_ledger", "runtime_source_roots",
+        "held_out_case_ids", "held_out_api_ids", "authoring",
+    }
+    if not isinstance(value, dict) or set(value) != required or value["schema_version"] != 1:
+        raise ValueError("Expected source-hint authoring manifest schema_version 1")
+    if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", str(value["library_id"])) is None:
+        raise ValueError("Unsafe library_id")
+    if re.fullmatch(r"[0-9a-f]{40}", str(value["source_revision"])) is None:
+        raise ValueError("source_revision must be an exact Git commit")
+    root = _baseline(value["source_root"], value["source_revision"])
+    for field in ("held_out_case_ids", "held_out_api_ids"):
+        values = value[field]
+        if (not isinstance(values, list) or len(values) != len(set(values))
+                or any(not isinstance(item, str) or not item for item in values)):
+            raise ValueError(f"{field} must contain distinct explicit IDs")
+    settings = value["authoring"]
+    if (not isinstance(settings, dict) or set(settings) != {
+            "model", "max_cases_per_batch", "max_batch_input_characters",
+            "max_output_tokens_per_call", "temperature"}):
+        raise ValueError("Authoring settings use an unknown schema")
+    if (not isinstance(settings["model"], str) or not settings["model"]
+            or type(settings["max_cases_per_batch"]) is not int
+            or not 1 <= settings["max_cases_per_batch"] <= 8
+            or type(settings["max_batch_input_characters"]) is not int
+            or not 4_000 <= settings["max_batch_input_characters"] <= 100_000
+            or type(settings["max_output_tokens_per_call"]) is not int
+            or not 256 <= settings["max_output_tokens_per_call"] <= 16_384
+            or not isinstance(settings["temperature"], (int, float))
+            or not 0 <= settings["temperature"] <= 1):
+        raise ValueError("Unsafe authoring batch settings")
+    preview = value["failure_preview"]
+    ledger = value["failure_ledger"]
+    if (preview is None) == (ledger is None):
+        raise ValueError("Supply exactly one failure preview or blocker ledger")
+    return path, value, root
+
+
+def _preview(path, root, revision):
+    """Open a sealed Original R0 development preview without promoting its skips."""
+    path = Path(path).resolve(strict=True)
+    value = load(path)
+    if (value.get("sha256") != digest({k: v for k, v in value.items() if k != "sha256"})
+            or not all(verify_artifact(ref) for ref in value.get("artifacts", []))
+            or Path(value.get("source_root", "")).resolve() != root
+            or value.get("baseline_revision") != revision
+            or value.get("split") != "development"
+            or value.get("condition") != "original"
+            or value.get("round") != 0):
+        raise ValueError("Failure preview is not sealed Original development R0 evidence")
+    paths = {str(Path(ref["path"]).resolve(strict=True)) for ref in value["artifacts"]}
+    return path, value, paths
+
+
+def _runtime_mappings(root, mappings):
+    """Resolve explicitly declared installed-source to pinned-source mappings."""
+    if not isinstance(mappings, list):
+        raise ValueError("runtime_source_roots must be a list")
+    result = []
+    for row in mappings:
+        if not isinstance(row, dict) or set(row) != {"runtime_root", "source_root"}:
+            raise ValueError("Unknown runtime source mapping")
+        runtime = Path(row["runtime_root"]).resolve(strict=True)
+        relative = Path(row["source_root"])
+        source = (root / relative).resolve(strict=True)
+        if (not runtime.is_dir() or relative.is_absolute() or ".." in relative.parts
+                or not source.is_relative_to(root) or not source.is_dir()):
+            raise ValueError("Runtime source mapping escaped a declared root")
+        result.append((runtime, source))
+    return result
+
+
+def _python_offset(lines, line, col):
+    """Convert Python's UTF-8 AST column to a character offset."""
+    return sum(len(part) for part in lines[:line - 1]) + len(
+        lines[line - 1].encode()[:col].decode())
+
+
+def _python_function(text, relative, line, frame_name):
+    """Find the unique real Python function containing a traceback line."""
+    tree = ast.parse(text)
+    matches = []
+
+    def visit(node, owners=()):
+        next_owners = (*owners, node.name) if isinstance(node, ast.ClassDef) else owners
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            end = node.end_lineno or node.lineno
+            if node.lineno <= line <= end and node.name == frame_name:
+                matches.append((node, owners))
+            # A frame cannot belong to a lexically nested function with another
+            # code object unless the traceback names that nested function.
+        for child in ast.iter_child_nodes(node):
+            visit(child, next_owners)
+
+    visit(tree)
+    if len(matches) != 1:
+        raise ValueError("Runtime frame does not identify one Python function")
+    node, owners = matches[0]
+    module = Path(relative).with_suffix("").parts
+    if module and module[-1] == "__init__":
+        module = module[:-1]
+    qualified = ".".join((*module, *owners, node.name))
+    return node, f"{relative}:{node.lineno}:{qualified}"
+
+
+def _python_message_site(text, relative, line, frame_name):
+    """Locate a literal or f-string exception argument at the traceback line."""
+    function, function_id = _python_function(text, relative, line, frame_name)
+
+    def walk(node):
+        yield node
+        for child in ast.iter_child_nodes(node):
+            if not isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef,
+                                      ast.ClassDef, ast.Lambda)):
+                yield from walk(child)
+
+    raises = [node for node in walk(function) if isinstance(node, ast.Raise)
+              and node.lineno <= line <= (node.end_lineno or node.lineno)]
+    if len(raises) != 1:
+        raise ValueError("Python frame is not an existing explicit raise")
+    call = raises[0].exc
+    if (not isinstance(call, ast.Call) or len(call.args) != 1 or call.keywords
+            or not isinstance(call.func, (ast.Name, ast.Attribute))):
+        raise ValueError("Only one-argument exception construction is supported")
+    expression = call.args[0]
+    if isinstance(expression, ast.Constant) and isinstance(expression.value, str):
+        kind = "python_literal"
+    elif isinstance(expression, ast.JoinedStr):
+        kind = "python_fstring"
+    else:
+        raise ValueError("Python exception message is not a proven string expression")
+    lines = text.splitlines(keepends=True)
+    start = _python_offset(lines, expression.lineno, expression.col_offset)
+    end = _python_offset(lines, expression.end_lineno, expression.end_col_offset)
+    original = text[start:end]
+    if not original or MARKER in original:
+        raise ValueError("Exception message is empty or already annotated")
+    return {
+        "function_id": function_id, "declaration_line": function.lineno,
+        "error_line": line, "message_kind": kind, "message_start": start,
+        "message_end": end, "message_expression": original,
+        "exception_statement": ast.get_source_segment(text, raises[0]) or "",
+    }
+
+
+def _masked_jvm(text):
+    """Hide comments/literals while preserving offsets; reject hard syntax."""
+    if '"""' in text or re.search(r"\\u+[0-9a-fA-F]{4}", text):
+        raise ValueError("Text blocks and Unicode source escapes are unsupported")
+    tokens = r'//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\''
+    return re.sub(tokens, lambda m: re.sub(r"[^\n]", " ", m[0]), text)
+
+
+def _balanced_end(masked, start, opening="(", closing=")"):
+    depth = 0
+    for index in range(start, len(masked)):
+        if masked[index] == opening:
+            depth += 1
+        elif masked[index] == closing:
+            depth -= 1
+            if depth == 0:
+                return index
+    raise ValueError("Unbalanced source expression")
+
+
+def _jvm_declaration(text, relative, line, frame_owner):
+    """Bind a JVM frame to one enclosing braced method declaration."""
+    method = frame_owner.rsplit(".", 1)[-1]
+    method = method.split("$", 1)[0]
+    if not method or method in {"<init>", "<clinit>"}:
+        raise ValueError("Constructor and synthetic JVM frames are unsupported")
+    masked = _masked_jvm(text)
+    lines = text.splitlines(keepends=True)
+    target = sum(len(part) for part in lines[:line - 1])
+    patterns = [
+        re.compile(r"\bdef\s+" + re.escape(method)
+                   + r"\b[^={;]*(?:=\s*)?\{", re.M),
+        re.compile(r"(?:^|[;{}])\s*(?:public|protected|private|static|final|synchronized|"
+                   r"abstract|native|default|[\w.$<>\[\],?]+\s+)+"
+                   + re.escape(method) + r"\s*\([^;{}]*\)\s*(?:throws\s+[^{}]+)?\{", re.M),
+    ]
+    candidates = []
+    for pattern in patterns:
+        for match in pattern.finditer(masked):
+            brace = masked.find("{", match.start(), match.end())
+            if brace < 0:
+                continue
+            try:
+                end = _balanced_end(masked, brace, "{", "}")
+            except ValueError:
+                continue
+            if brace < target < end:
+                declaration_line = text.count("\n", 0, match.start()) + 1
+                candidates.append((declaration_line, end))
+    candidates = list(dict.fromkeys(candidates))
+    if len(candidates) != 1:
+        raise ValueError("JVM frame does not identify one braced function")
+    declaration_line, _ = candidates[0]
+    return method, declaration_line, f"{relative}:{declaration_line}:{method}"
+
+
+def _jvm_message_site(text, relative, line, frame_owner):
+    """Locate a one-argument literal or Scala interpolated throw message."""
+    method, declaration_line, function_id = _jvm_declaration(
+        text, relative, line, frame_owner)
+    lines = text.splitlines(keepends=True)
+    line_start = sum(len(part) for part in lines[:line - 1])
+    line_end = line_start + len(lines[line - 1])
+    masked = _masked_jvm(text)
+    match = re.search(r"\bthrow\s+new\s+[\w.$]+\s*\(", masked[line_start:line_end])
+    if match is None:
+        raise ValueError("JVM frame is not an existing explicit throw")
+    opening = line_start + match.end() - 1
+    closing = _balanced_end(masked, opening)
+    expression_start = opening + 1
+    while expression_start < closing and text[expression_start].isspace():
+        expression_start += 1
+    expression_end = closing
+    while expression_end > expression_start and text[expression_end - 1].isspace():
+        expression_end -= 1
+    expression = text[expression_start:expression_end]
+    # A top-level comma would add a cause or second constructor argument.
+    depth = 0
+    for char in masked[expression_start:expression_end]:
+        depth += char in "([{"
+        depth -= char in ")]}"
+        if char == "," and depth == 0:
+            raise ValueError("Multiple exception arguments are unsupported")
+    if re.fullmatch(r'"(?:\\.|[^"\\\n])*"', expression):
+        kind = "jvm_literal"
+    elif Path(relative).suffix == ".scala" and re.fullmatch(
+            r's"(?:\\.|[^"\\\n])*"', expression):
+        kind = "scala_interpolated"
+    else:
+        raise ValueError("JVM exception message is not a proven string expression")
+    if MARKER in expression:
+        raise ValueError("Exception message is already annotated")
+    return {
+        "function_id": function_id, "declaration_line": declaration_line,
+        "error_line": line, "message_kind": kind,
+        "message_start": expression_start, "message_end": expression_end,
+        "message_expression": expression,
+        "exception_statement": text[line_start:closing + 1].strip(),
+        "frame_method": method,
+    }
+
+
+def _map_python(path, root, mappings):
+    """Map a traceback path to pinned source, requiring complete byte equality."""
+    resolved = Path(path).resolve(strict=True)
+    if resolved.is_relative_to(root):
+        return resolved, None
+    for runtime, source in mappings:
+        if resolved.is_relative_to(runtime):
+            counterpart = (source / resolved.relative_to(runtime)).resolve(strict=True)
+            if (not counterpart.is_relative_to(root) or not counterpart.is_file()
+                    or bind(resolved)["sha256"] != bind(counterpart)["sha256"]):
+                raise ValueError("Installed runtime source differs from pinned source")
+            return counterpart, bind(resolved)
+    raise ValueError("Python frame is outside explicit source mappings")
+
+
+def _map_jvm(filename, owner, root):
+    """Map a JVM source filename using its package/owner suffix, without guessing."""
+    stem = filename.rsplit(".", 1)[0]
+    class_owner = owner.rsplit(".", 1)[0].replace("$", ".")
+    parts = class_owner.split(".")
+    # Drop nested class/object suffixes until the source stem matches.
+    while parts and parts[-1] != stem:
+        parts.pop()
+    suffix = "/".join(parts) + Path(filename).suffix if parts else filename
+    tracked = git(root, "ls-files", "--", f"*{filename}").splitlines()
+    candidates = [root / item for item in tracked
+                  if item == suffix or item.endswith("/" + suffix)]
+    if len(candidates) != 1:
+        raise ValueError("JVM frame source file is absent or ambiguous")
+    return candidates[0].resolve(strict=True)
+
+
+def _source_frames(diagnostic):
+    """Return ordered Python and JVM runtime frames from the public diagnostic."""
+    frames = []
+    for match in re.finditer(
+            r'^\s*File "([^"]+)", line (\d+), in ([\w<>]+)\s*$', diagnostic, re.M):
+        frames.append((match.start(), "python", match[1], int(match[2]), match[3]))
+    for match in re.finditer(r"^\s*at ([\w.$]+)\(([^():]+):(\d+)\)\s*$", diagnostic, re.M):
+        frames.append((match.start(), "jvm", match[2], int(match[3]), match[1]))
+    return sorted(frames)
+
+
+def _window(text, declaration_line, error_line):
+    """Return a bounded exact source window containing declaration and error."""
+    lines = text.splitlines(keepends=True)
+    start = max(1, min(declaration_line, error_line) - 8)
+    end = min(len(lines), max(declaration_line, error_line) + 24)
+    value = "".join(lines[start - 1:end])
+    if len(value) > MAX_SOURCE_WINDOW_CHARS:
+        raise ValueError("Required source window exceeds authoring ceiling")
+    return value, start, end
+
+
+def _diagnostic_excerpt(diagnostic, frame_position):
+    """Keep an exact bounded slice around the attributed runtime frame."""
+    if len(diagnostic) <= MAX_DIAGNOSTIC_CHARS:
+        return diagnostic, 0, len(diagnostic)
+    start = max(0, frame_position - MAX_DIAGNOSTIC_CHARS // 2)
+    end = min(len(diagnostic), start + MAX_DIAGNOSTIC_CHARS)
+    start = max(0, end - MAX_DIAGNOSTIC_CHARS)
+    return diagnostic[start:end], start, end
+
+
+def _program_excerpt(code, target):
+    """Keep an exact bounded program slice around the requested target name."""
+    if len(code) <= MAX_PROGRAM_CHARS:
+        return code, 0, len(code)
+    needle = str(target.get("qualified_name") or target.get("api_id") or "").rsplit(".", 1)[-1]
+    at = code.find(needle) if needle else -1
+    at = at if at >= 0 else len(code) // 2
+    start = max(0, at - MAX_PROGRAM_CHARS // 2)
+    end = min(len(code), start + MAX_PROGRAM_CHARS)
+    start = max(0, end - MAX_PROGRAM_CHARS)
+    return code[start:end], start, end
+
+
+def _target(request, api_id):
+    """Verify and retain the frozen requested API owner/signature."""
+    target = request.get("requested_target_declaration")
+    if (not isinstance(target, dict) or target.get("api_id") != api_id
+            or target.get("target_fingerprint") != digest(
+                {k: v for k, v in target.items() if k != "target_fingerprint"})
+            or not all(isinstance(target.get(k), str) for k in
+                       ("qualified_name", "owner", "signature"))):
+        raise ValueError("Native request lacks a bound target owner/signature")
+    return {key: target.get(key) for key in (
+        "api_id", "qualified_name", "owner", "signature", "parameters",
+        "preferred_public_path", "source_commit", "source_tree_sha256",
+        "target_fingerprint") if key in target}
+
+
+def _attribute_case(row, preview_paths, root, mappings, held_cases, held_apis):
+    """Attribute one skipped Original R0 failure to an editable exception site."""
+    case_id, api_id = row.get("case_id"), row.get("api_id")
+    if case_id in held_cases or api_id in held_apis:
+        raise ValueError("held_out")
+    if row.get("round") not in (None, 0) or row.get("provider_status") != "returned":
+        raise ValueError("not_returned_original_r0")
+    evidence = row.get("evidence")
+    needed = {"provider_request", "execution_process", "stdout", "stderr",
+              "executed_program"}
+    if not isinstance(evidence, dict) or not needed <= set(evidence):
+        raise ValueError("incomplete_bound_execution_evidence")
+    for ref in evidence.values():
+        path = _artifact(ref)
+        if str(path) not in preview_paths:
+            raise ValueError("evidence_not_bound_by_preview")
+    request = load(evidence["provider_request"]["path"])
+    if request.get("round") != 0 or request.get("api") != api_id:
+        raise ValueError("request_is_not_original_r0_target")
+    target = _target(request, api_id)
+    process = load(evidence["execution_process"]["path"])
+    if type(process.get("exit_code")) is not int or process["exit_code"] in (0, 124):
+        raise ValueError("not_a_non_timeout_runtime_failure")
+    stdout = Path(evidence["stdout"]["path"]).read_text()
+    stderr = Path(evidence["stderr"]["path"]).read_text()
+    diagnostic = stdout + "\n" + stderr
+    code = Path(evidence["executed_program"]["path"]).read_text()
+    failures = []
+    for position, language, location, line, frame_owner in _source_frames(diagnostic):
+        try:
+            runtime_ref = None
+            if language == "python":
+                source, runtime_ref = _map_python(location, root, mappings)
+                relative = source.relative_to(root).as_posix()
+                text = source.read_text()
+                site = _python_message_site(text, relative, line, frame_owner)
+            else:
+                source = _map_jvm(location, frame_owner, root)
+                relative = source.relative_to(root).as_posix()
+                text = source.read_text()
+                site = _jvm_message_site(text, relative, line, frame_owner)
+            window, window_start, window_end = _window(
+                text, site["declaration_line"], site["error_line"])
+            diag, diag_start, diag_end = _diagnostic_excerpt(diagnostic, position)
+            program, program_start, program_end = _program_excerpt(code, target)
+            candidate = {
+                "case_id": case_id,
+                "requested_target": target,
+                "failing_function": {
+                    "function_id": site["function_id"], "path": relative,
+                    "declaration_line": site["declaration_line"],
+                    "error_line": site["error_line"],
+                },
+                "exception_site": {key: site[key] for key in (
+                    "message_kind", "message_start", "message_end",
+                    "message_expression", "exception_statement")},
+                "source_window": window,
+                "source_window_start_line": window_start,
+                "source_window_end_line": window_end,
+                "diagnostic_excerpt": diag,
+                "diagnostic_excerpt_range": [diag_start, diag_end],
+                "diagnostic_sha256": bytes_sha256(diagnostic.encode()),
+                "failed_program_excerpt": program,
+                "failed_program_excerpt_range": [program_start, program_end],
+                "failed_program_sha256": bytes_sha256(code.encode()),
+                "oracle_status": "not_independently_recorded",
+                "source": bind(source),
+                "evidence": {key: evidence[key] for key in sorted(needed)},
+                "message_edit_proof": _message_edit_proof(text, relative, site),
+            }
+            if runtime_ref is not None:
+                candidate["runtime_source"] = runtime_ref
+            return candidate
+        except (ValueError, SyntaxError, OSError) as exc:
+            failures.append(str(exc))
+    if not failures:
+        raise ValueError("no_runtime_source_frame")
+    raise ValueError("no_supported_existing_exception_site: " + " | ".join(dict.fromkeys(failures)))
+
+
+def _suffix(requirement_id, action):
+    if re.fullmatch(r"[A-Za-z0-9_.-]+", str(requirement_id)) is None:
+        raise ValueError("Unsafe requirement identifier")
+    if (not isinstance(action, str) or not action.strip() or len(action) > 1_000
+            or any(ord(char) < 32 for char in action)):
+        raise ValueError("Guidance must be a bounded single line")
+    return f" [AIDEAL fix:{requirement_id}] {action.strip()}"
+
+
+def _replacement(site, suffix):
+    """Construct a constant suffix while evaluating the original expression once."""
+    expression = site["message_expression"]
+    if site["message_kind"] in {"python_literal", "jvm_literal"}:
+        # Preserve the decoded original by appending at the expression level;
+        # this same form also avoids language-specific escape decoding here.
+        return f"({expression}) + {json.dumps(suffix)}"
+    if site["message_kind"] in {"python_fstring", "scala_interpolated"}:
+        return f"({expression}) + {json.dumps(suffix)}"
+    raise ValueError("Unsupported message expression kind")
+
+
+def _message_edit_proof(text, relative, site):
+    """Prove a placeholder suffix changes one message-expression span only."""
+    suffix = " [AIDEAL fix:proof] reviewed guidance"
+    start, end = site["message_start"], site["message_end"]
+    replacement = _replacement(site, suffix)
+    edited = text[:start] + replacement + text[end:]
+    if text[:start] != edited[:start] or text[end:] != edited[start + len(replacement):]:
+        raise ValueError("Message-only reconstruction changed surrounding source")
+    if Path(relative).suffix == ".py":
+        ast.parse(edited)
+    # JVM lexical proof: exact prefix/suffix equality, one pre-located argument,
+    # unchanged throw/constructor/guard, and a constant suffix expression.
+    return {
+        "method": "single_exception_argument_expression_suffix",
+        "original_source_sha256": bytes_sha256(text.encode()),
+        "proof_candidate_sha256": bytes_sha256(edited.encode()),
+        "changed_span": [start, end],
+        "unchanged_prefix_sha256": bytes_sha256(text[:start].encode()),
+        "unchanged_suffix_sha256": bytes_sha256(text[end:].encode()),
+        "exception_class_unchanged": True,
+        "guard_and_control_flow_unchanged": True,
+        "original_expression_evaluated_once": True,
+    }
+
+
+def render_message_only_patch(source_text, relative, candidate, requirement_id, action):
+    """Render one locally constrained proposal; arbitrary model patches are forbidden."""
+    site = {**candidate["exception_site"],
+            "message_start": candidate["exception_site"]["message_start"],
+            "message_end": candidate["exception_site"]["message_end"]}
+    start, end = site["message_start"], site["message_end"]
+    suffix = _suffix(requirement_id, action)
+    replacement = _replacement(site, suffix)
+    edited = source_text[:start] + replacement + source_text[end:]
+    if source_text[:start] != edited[:start] or source_text[end:] != edited[start + len(replacement):]:
+        raise ValueError("Proposal changed source outside the message expression")
+    if Path(relative).suffix == ".py":
+        ast.parse(edited)
+    return edited, {
+        "changed_span": [start, end], "replacement": replacement,
+        "candidate_sha256": bytes_sha256(edited.encode()),
+        "source_bytes_outside_message_unchanged": True,
+        "control_flow_edit_permitted": False,
+    }
+
+
+def _case_for_prompt(case):
+    """Remove filesystem/evidence references while retaining bounded public evidence."""
+    return {key: case[key] for key in (
+        "case_id", "requested_target", "failing_function", "exception_site",
+        "source_window", "source_window_start_line", "source_window_end_line",
+        "diagnostic_excerpt", "diagnostic_excerpt_range", "diagnostic_sha256",
+        "failed_program_excerpt", "failed_program_excerpt_range",
+        "failed_program_sha256", "oracle_status", "message_edit_proof")}
+
+
+def _request(settings, library_id, number, cases, system):
+    user = json.dumps({
+        "library_id": library_id,
+        "development_split": "original_r0",
+        "held_out_content_included": False,
+        "cases": [_case_for_prompt(case) for case in cases],
+    }, sort_keys=True, indent=2)
+    value = {
+        "schema": REQUEST_SCHEMA,
+        "request_id": f"{library_id}-source-hint-{number:04d}",
+        "sent": False,
+        "provider_calls": 0,
+        "model": settings["model"],
+        "temperature": settings["temperature"],
+        "max_output_tokens": settings["max_output_tokens_per_call"],
+        "system": system,
+        "user": user,
+        "case_ids": [case["case_id"] for case in cases],
+        "input_characters": len(system) + len(user),
+        "input_utf8_bytes": len(system.encode()) + len(user.encode()),
+        "estimated_input_tokens": math.ceil((len(system) + len(user)) / 4),
+        "token_estimate_formula": "ceil((system_characters + user_characters) / 4)",
+    }
+    if value["input_characters"] > settings["max_batch_input_characters"]:
+        raise ValueError("Authoring request exceeds configured character ceiling")
+    return value
+
+
+def _build(manifest_path):
+    """Build deterministic candidates and unsent requests entirely in memory."""
+    manifest_path, manifest, root = _manifest(manifest_path)
+    settings = manifest["authoring"]
+    system = PROMPT.read_text()
+    artifacts = [bind(manifest_path), bind(PROMPT), bind(Path(__file__))]
+    rejected, candidates, intake_summary = [], [], Counter()
+    if manifest["failure_preview"] is not None:
+        preview_path, preview, preview_paths = _preview(
+            manifest["failure_preview"], root, manifest["source_revision"])
+        artifacts.append(bind(preview_path))
+        mappings = _runtime_mappings(root, manifest["runtime_source_roots"])
+        for row in preview.get("intake", []):
+            if row.get("disposition") != "no_supported_source_exception_frame":
+                intake_summary[row.get("disposition", "unspecified")] += 1
+                continue
+            try:
+                candidate = _attribute_case(
+                    row, preview_paths, root, mappings,
+                    set(manifest["held_out_case_ids"]), set(manifest["held_out_api_ids"]))
+                candidates.append(candidate)
+                artifacts.extend(candidate["evidence"].values())
+                artifacts.append(candidate["source"])
+                if candidate.get("runtime_source"):
+                    artifacts.append(candidate["runtime_source"])
+            except (ValueError, SyntaxError, OSError) as exc:
+                reason = str(exc)
+                rejected.append({"case_id": row.get("case_id"),
+                                 "api_id": row.get("api_id"), "reason": reason})
+                intake_summary[reason.split(":", 1)[0]] += 1
+    else:
+        ledger = Path(manifest["failure_ledger"]).resolve(strict=True)
+        value = load(ledger)
+        if (not isinstance(value, dict) or not isinstance(value.get("records"), list)
+                or not isinstance(value.get("scope"), str)):
+            raise ValueError("Failure ledger lacks explicit records and development scope")
+        artifacts.append(bind(ledger))
+        rejected.extend({"case_id": None, "api_id": row.get("api_id"),
+                         "reason": "registered_sql_failure_lacks_bound_source_function"}
+                        for row in value["records"])
+        intake_summary["registered_sql_failure_lacks_bound_source_function"] = len(value["records"])
+    if len({case["case_id"] for case in candidates}) != len(candidates):
+        raise ValueError("Attributed development cases overlap")
+    candidates.sort(key=lambda row: row["case_id"])
+    batches, oversized = [], []
+    pending = []
+    for case in candidates:
+        trial = pending + [case]
+        try:
+            request = _request(settings, manifest["library_id"], len(batches) + 1, trial, system)
+        except ValueError:
+            if pending:
+                batches.append(_request(settings, manifest["library_id"], len(batches) + 1,
+                                        pending, system))
+                pending = []
+            try:
+                _request(settings, manifest["library_id"], len(batches) + 1, [case], system)
+            except ValueError:
+                oversized.append({"case_id": case["case_id"],
+                                  "reason": "single_case_exceeds_batch_ceiling"})
+                continue
+            pending = [case]
+        else:
+            if len(trial) > settings["max_cases_per_batch"]:
+                batches.append(_request(settings, manifest["library_id"], len(batches) + 1,
+                                        pending, system))
+                pending = [case]
+            else:
+                pending = trial
+    if pending:
+        batches.append(_request(settings, manifest["library_id"], len(batches) + 1,
+                                pending, system))
+    unique_artifacts = list({ref["path"]: ref for ref in artifacts}.values())
+    if not all(verify_artifact(ref) for ref in unique_artifacts):
+        raise ValueError("Authoring evidence changed during preparation")
+    status = "ready_for_human_review_before_provider" if batches else "blocked_no_authorable_source_failure"
+    blockers = [] if batches else ["no_failure_at_a_proven_message_only_exception_site"]
+    return {
+        "schema": SCHEMA, "library_id": manifest["library_id"], "status": status,
+        "source_root": str(root), "source_revision": manifest["source_revision"],
+        "split": "development", "condition": "original", "round": 0,
+        "provider_calls": 0, "requests_sent": 0, "source_modified": False,
+        "library_executions": 0, "installation_performed": False,
+        "evaluation_performed": False, "held_out_content_included": False,
+        "model": settings["model"], "estimated_provider_calls": len(batches),
+        "estimated_input_tokens": sum(row["estimated_input_tokens"] for row in batches),
+        "maximum_output_tokens": len(batches) * settings["max_output_tokens_per_call"],
+        "token_estimate_formula": "sum ceil((system_characters + user_characters) / 4)",
+        "counts": {"attributed_cases": len(candidates), "rejected_cases": len(rejected),
+                   "oversized_cases": len(oversized), "batches": len(batches)},
+        "intake_dispositions": dict(sorted(intake_summary.items())),
+        "candidates": candidates, "rejected_cases": rejected,
+        "oversized_cases": oversized, "blockers": blockers,
+        "required_later_controls": ["trigger", "corrected", "valid", "nearby_negative"],
+        "requests": batches, "artifacts": unique_artifacts,
+    }
+
+
+def prepare_source_hint_authoring(manifest_path, output):
+    """Write an immutable, unsent authoring package in a fresh directory."""
+    output = Path(output).resolve()
+    if output.exists() or output.is_symlink():
+        raise ValueError("Choose a new source-hint authoring output directory")
+    built = _build(manifest_path)
+    requests = built.pop("requests")
+    with ownership(output):
+        prompt_preview = {
+            "schema": REQUEST_SCHEMA, "system": PROMPT.read_text(),
+            "sent": False, "provider_calls": 0,
+            "forbidden": ["new guard", "new check", "control-flow edit",
+                          "changed exception class", "held-out task or oracle"],
+        }
+        atomic_json(output / "PROMPT.json", prompt_preview)
+        request_refs = []
+        for number, request in enumerate(requests, 1):
+            path = output / "requests" / f"batch-{number:04d}.json"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            atomic_json(path, seal_record(request))
+            request_refs.append(bind(path))
+        built["prompt_preview"] = bind(output / "PROMPT.json")
+        built["request_previews"] = request_refs
+        built["artifacts"] = built["artifacts"] + [built["prompt_preview"], *request_refs]
+        receipt = seal_record(built)
+        atomic_json(output / "READINESS.json", receipt)
+    return {"receipt": str(output / "READINESS.json"), "status": receipt["status"],
+            "estimated_provider_calls": receipt["estimated_provider_calls"],
+            "provider_calls": 0}
+
+
+def verify_source_hint_authoring(path):
+    """Verify an unsent package and every immutable request hash."""
+    path = Path(path).resolve(strict=True)
+    value = load(path)
+    if (value.get("schema") != SCHEMA
+            or value.get("sha256") != digest({k: v for k, v in value.items() if k != "sha256"})
+            or value.get("provider_calls") != 0 or value.get("requests_sent") != 0
+            or value.get("source_modified") is not False
+            or value.get("held_out_content_included") is not False
+            or not all(verify_artifact(ref) for ref in value.get("artifacts", []))):
+        raise ValueError("Changed or unsafe source-hint authoring package")
+    for ref in value.get("request_previews", []):
+        request = load(_artifact(ref))
+        if (request.get("schema") != REQUEST_SCHEMA
+                or request.get("sha256") != digest({k: v for k, v in request.items() if k != "sha256"})
+                or request.get("sent") is not False or request.get("provider_calls") != 0
+                or request.get("input_characters") != len(request["system"]) + len(request["user"])
+                or request.get("estimated_input_tokens") != math.ceil(request["input_characters"] / 4)):
+            raise ValueError("Changed or unsafe authoring request preview")
+    _baseline(value["source_root"], value["source_revision"])
+    return value
+
+
+def validate_authoring_response(request_path, response):
+    """Validate model JSON without accepting arbitrary source/control-flow edits."""
+    request = load(request_path) if isinstance(request_path, (str, Path)) else request_path
+    if (request.get("schema") != REQUEST_SCHEMA or request.get("sent") is not False
+            or request.get("provider_calls") != 0):
+        raise ValueError("Use one immutable unsent authoring request preview")
+    if isinstance(response, str):
+        response = json.loads(response)
+    if not isinstance(response, dict) or set(response) != {"schema_version", "proposals"} \
+            or response["schema_version"] != 1 or not isinstance(response["proposals"], list):
+        raise ValueError("Unknown authoring response schema")
+    case_ids = request["case_ids"]
+    if [row.get("case_id") for row in response["proposals"]] != case_ids:
+        raise ValueError("Authoring response must cover the exact ordered batch")
+    cases = {row["case_id"]: row for row in json.loads(request["user"])["cases"]}
+    validated = []
+    for proposal in response["proposals"]:
+        decision = proposal.get("decision")
+        if decision == "unsupported":
+            if set(proposal) != {"case_id", "decision", "reason"} \
+                    or not isinstance(proposal["reason"], str) or not proposal["reason"].strip():
+                raise ValueError("Malformed unsupported authoring response")
+            validated.append(proposal)
+            continue
+        required = {"case_id", "decision", "requirement_id", "violated_requirement",
+                    "action", "source_quote", "corrected_program"}
+        if decision != "propose" or set(proposal) != required:
+            raise ValueError("Proposal may not contain a source patch, new guard, or invented check")
+        case = cases[proposal["case_id"]]
+        if (not isinstance(proposal["violated_requirement"], str)
+                or not proposal["violated_requirement"].strip()
+                or not isinstance(proposal["source_quote"], str)
+                or not proposal["source_quote"].strip()
+                or proposal["source_quote"] not in case["source_window"]
+                or not isinstance(proposal["corrected_program"], str)
+                or not proposal["corrected_program"].strip()):
+            raise ValueError("Proposal is not grounded in the supplied source and correction")
+        _suffix(proposal["requirement_id"], proposal["action"])
+        validated.append({**proposal, "status": "unvalidated",
+                          "permitted_source_change": "message_suffix_only"})
+    return validated
