@@ -364,14 +364,34 @@ def _window(text, declaration_line, error_line):
     return value, start, end
 
 
-def _diagnostic_excerpt(diagnostic, frame_position):
-    """Keep an exact bounded slice around the attributed runtime frame."""
-    if len(diagnostic) <= MAX_DIAGNOSTIC_CHARS:
-        return diagnostic, 0, len(diagnostic)
-    start = max(0, frame_position - MAX_DIAGNOSTIC_CHARS // 2)
-    end = min(len(diagnostic), start + MAX_DIAGNOSTIC_CHARS)
-    start = max(0, end - MAX_DIAGNOSTIC_CHARS)
-    return diagnostic[start:end], start, end
+def _diagnostic_excerpt(diagnostic, _frame_position):
+    """Keep exact diagnostic headline/final-error lines, without stack paths.
+
+    Full diagnostics remain hash-bound evidence. The author request only needs
+    the emitted error text; the already parsed failing-function record carries
+    the source path and line. This removes unrelated infrastructure paths while
+    preserving each selected line byte-for-byte.
+    """
+    segments, offset = [], 0
+    for line in diagnostic.splitlines(keepends=True):
+        end = offset + len(line)
+        content = line.rstrip("\r\n")
+        if ("__RUN_ERR__" in content
+                or re.match(r"^\s*(?:[\w.$]+)?(?:Error|Exception):\s*.+", content)):
+            segments.append((offset, end, line))
+        offset = end
+    # Preserve order but remove repeated identical diagnostic lines.
+    unique = []
+    for start, end, line in segments:
+        if line not in [row[2] for row in unique]:
+            unique.append((start, end, line))
+    if not unique:
+        end = min(len(diagnostic), MAX_DIAGNOSTIC_CHARS)
+        unique = [(0, end, diagnostic[:end])]
+    excerpt = "".join(row[2] for row in unique)
+    if len(excerpt) > MAX_DIAGNOSTIC_CHARS:
+        raise ValueError("Distilled diagnostic exceeds authoring ceiling")
+    return excerpt, [[row[0], row[1]] for row in unique]
 
 
 def _program_excerpt(code, target):
@@ -410,8 +430,8 @@ def _attribute_case(row, preview_paths, root, mappings, held_cases, held_apis):
     if row.get("round") not in (None, 0) or row.get("provider_status") != "returned":
         raise ValueError("not_returned_original_r0")
     evidence = row.get("evidence")
-    needed = {"provider_request", "execution_process", "stdout", "stderr",
-              "executed_program"}
+    needed = {"provider_request", "response", "execution_process", "stdout",
+              "stderr", "executed_program"}
     if not isinstance(evidence, dict) or not needed <= set(evidence):
         raise ValueError("incomplete_bound_execution_evidence")
     for ref in evidence.values():
@@ -428,7 +448,11 @@ def _attribute_case(row, preview_paths, root, mappings, held_cases, held_apis):
     stdout = Path(evidence["stdout"]["path"]).read_text()
     stderr = Path(evidence["stderr"]["path"]).read_text()
     diagnostic = stdout + "\n" + stderr
-    code = Path(evidence["executed_program"]["path"]).read_text()
+    executed_code = Path(evidence["executed_program"]["path"]).read_text()
+    # The provider response is the audience-authored program. The executed
+    # scaffold contains infrastructure paths and repeated setup that do not
+    # help diagnose an API requirement.
+    code = Path(evidence["response"]["path"]).read_text()
     failures = []
     for position, language, location, line, frame_owner in _source_frames(diagnostic):
         try:
@@ -445,7 +469,7 @@ def _attribute_case(row, preview_paths, root, mappings, held_cases, held_apis):
                 site = _jvm_message_site(text, relative, line, frame_owner)
             window, window_start, window_end = _window(
                 text, site["declaration_line"], site["error_line"])
-            diag, diag_start, diag_end = _diagnostic_excerpt(diagnostic, position)
+            diag, diag_ranges = _diagnostic_excerpt(diagnostic, position)
             program, program_start, program_end = _program_excerpt(code, target)
             candidate = {
                 "case_id": case_id,
@@ -462,11 +486,12 @@ def _attribute_case(row, preview_paths, root, mappings, held_cases, held_apis):
                 "source_window_start_line": window_start,
                 "source_window_end_line": window_end,
                 "diagnostic_excerpt": diag,
-                "diagnostic_excerpt_range": [diag_start, diag_end],
+                "diagnostic_excerpt_ranges": diag_ranges,
                 "diagnostic_sha256": bytes_sha256(diagnostic.encode()),
                 "failed_program_excerpt": program,
                 "failed_program_excerpt_range": [program_start, program_end],
                 "failed_program_sha256": bytes_sha256(code.encode()),
+                "executed_program_sha256": bytes_sha256(executed_code.encode()),
                 "oracle_status": "not_independently_recorded",
                 "source": bind(source),
                 "evidence": {key: evidence[key] for key in sorted(needed)},
@@ -555,9 +580,10 @@ def _case_for_prompt(case):
     return {key: case[key] for key in (
         "case_id", "requested_target", "failing_function", "exception_site",
         "source_window", "source_window_start_line", "source_window_end_line",
-        "diagnostic_excerpt", "diagnostic_excerpt_range", "diagnostic_sha256",
+        "diagnostic_excerpt", "diagnostic_excerpt_ranges", "diagnostic_sha256",
         "failed_program_excerpt", "failed_program_excerpt_range",
-        "failed_program_sha256", "oracle_status", "message_edit_proof")}
+        "failed_program_sha256", "executed_program_sha256", "oracle_status",
+        "message_edit_proof")}
 
 
 def _request(settings, library_id, number, cases, system):

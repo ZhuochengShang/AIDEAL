@@ -64,8 +64,10 @@ class SourceHintAuthoringTests(unittest.TestCase):
             f'  File "{self.source}", line 7, in validate_value\n')
         (self.attempt / "api_test.py").write_text(
             "from lib import requested_api\nrequested_api(0)\n")
+        (self.attempt / "response.txt").write_text("requested_api(0)\n")
         evidence = {
             "provider_request": bind(self.attempt / "request.json"),
+            "response": bind(self.attempt / "response.txt"),
             "execution_process": bind(self.attempt / "execution.json"),
             "stdout": bind(self.attempt / "stdout.txt"),
             "stderr": bind(self.attempt / "stderr.txt"),
@@ -116,6 +118,8 @@ class SourceHintAuthoringTests(unittest.TestCase):
         self.assertEqual(case["requested_target"]["qualified_name"], "lib.requested_api")
         self.assertTrue(case["failing_function"]["function_id"].endswith(":lib.validate_value"))
         self.assertEqual(case["exception_site"]["message_kind"], "python_fstring")
+        self.assertEqual(case["failed_program_excerpt"], "requested_api(0)\n")
+        self.assertNotIn(str(self.root), case["diagnostic_excerpt"])
         request = load(receipt["request_previews"][0]["path"])
         self.assertFalse(request["sent"])
         self.assertEqual(request["provider_calls"], 0)
