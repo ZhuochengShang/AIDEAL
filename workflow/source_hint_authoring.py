@@ -20,13 +20,13 @@ import ast
 from collections import Counter
 import json
 import math
+import os
 from pathlib import Path
 import re
+import subprocess
 
 from .ablation import bind, bytes_sha256, digest, load, seal_record, verify_artifact
 from .execution import atomic_json, invoke, ownership
-from .source_hint_salvage import _baseline
-from .treatment_versions import _run as git
 
 
 SCHEMA = "aideal.source_hint_authoring.v1"
@@ -36,6 +36,33 @@ MAX_DIAGNOSTIC_CHARS = 8_000
 MAX_PROGRAM_CHARS = 12_000
 MAX_SOURCE_WINDOW_CHARS = 12_000
 MARKER = "[AIDEAL fix:"
+
+
+def _git(root, *args):
+    """Run one read-only Git query without repository redirection overrides."""
+    forbidden = (
+        "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY",
+        "GIT_COMMON_DIR", "GIT_NAMESPACE", "GIT_CONFIG_PARAMETERS",
+        "GIT_CONFIG_COUNT")
+    if any(os.environ.get(key) for key in forbidden):
+        raise ValueError("Unset Git repository/index/config overrides")
+    process = subprocess.run(
+        ["git", "-C", str(root), "-c", "core.hooksPath=/dev/null",
+         "-c", "core.fsmonitor=false", "--literal-pathspecs", *args],
+        text=True, capture_output=True)
+    if process.returncode:
+        raise ValueError(process.stderr.strip() or "Git query failed")
+    return process.stdout.strip()
+
+
+def _baseline(root, revision):
+    """Require the exact clean pinned source revision used for authoring."""
+    root = Path(root).resolve(strict=True)
+    if (_git(root, "rev-parse", "--show-toplevel") != str(root)
+            or _git(root, "rev-parse", "HEAD") != revision
+            or _git(root, "status", "--porcelain=v1", "--untracked-files=all")):
+        raise ValueError("Authoring source is not the exact clean pinned revision")
+    return root
 
 
 def _artifact(ref, *, within=None):
@@ -334,7 +361,7 @@ def _map_jvm(filename, owner, root):
     while parts and parts[-1] != stem:
         parts.pop()
     suffix = "/".join(parts) + Path(filename).suffix if parts else filename
-    tracked = git(root, "ls-files", "--", f"*{filename}").splitlines()
+    tracked = _git(root, "ls-files", "--", f"*{filename}").splitlines()
     candidates = [root / item for item in tracked
                   if item == suffix or item.endswith("/" + suffix)]
     if len(candidates) != 1:
