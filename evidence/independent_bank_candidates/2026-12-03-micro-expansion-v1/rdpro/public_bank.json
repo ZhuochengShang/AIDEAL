@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "visibility": "public",
+  "library": "RDPro",
+  "source_revision": "547f7f912131a8032f6b5d26991415a5faf05cef",
+  "cases": [
+    {
+      "id": "rdpro_tile_id_at_pixel_01",
+      "kind": "micro",
+      "difficulty": "easy",
+      "task": {
+        "goal": "Determine the row-major tile identifier for the supplied pixel in a raster grid.",
+        "input_contract": "A fixture supplies raster bounds, tile dimensions, and one in-range pixel location.",
+        "output_contract": "Print one JSON object containing the integer tile identifier."
+      },
+      "fixture_roles": [
+        {
+          "role": "tile_query",
+          "description": "Raster bounds, tile dimensions, and one query pixel."
+        }
+      ],
+      "required_apis": [
+        "edu.ucr.cs.bdlab.beast.geolite.RasterMetadata.getTileIDAtPixel"
+      ],
+      "forbidden_apis": [
+        "AIDEALAliases.tileIdForPixel"
+      ]
+    }
+  ]
+}
