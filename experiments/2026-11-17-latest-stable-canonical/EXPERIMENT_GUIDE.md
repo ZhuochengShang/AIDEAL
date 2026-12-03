@@ -214,12 +214,18 @@ the aggregate provider-stream cap admits them.
   passes trigger, corrected-call, valid-call, and different-error controls.
 - **D2.** `freeze-d2` and `verify-d2` are implemented and tested. No real D2 has
   been authored, frozen, or evaluated. Development and held-out IDs, private
-  paths, fixtures, and artifact hashes must be disjoint.
-- **Independent tasks.** One current-source candidate per library passed
-  reference, wrong-output, and no-target controls twice: 36 executions and zero
-  provider calls. Private answers remain cluster-only. The candidates are not
-  approved, frozen, audience-evaluated, or a full bank. Review them in the
-  [unchecked checklist](../../evidence/independent_bank_candidates/2026-12-03-current-source-v1/REVIEW_CHECKLIST.md).
+  paths, fixtures, and artifact hashes must be disjoint. A sanitized proposal
+  assigns each microbenchmark to development and its library's puzzle to held-out
+  evaluation, but no assignment or freeze is approved. MDAnalysis, tslearn, and
+  mir\_eval also need separate packaging and repeat validation before freezing.
+- **Independent tasks.** Twelve current-source candidates now cover one
+  microbenchmark and one puzzle per library. Every candidate passed reference,
+  wrong-output, and no-target controls twice with zero provider calls. Private
+  answers remain cluster-only. The candidates are not approved, frozen, or
+  audience-evaluated, so their admissible denominator remains zero. Review the
+  [main checklist](../../evidence/independent_bank_candidates/2026-12-03-current-source-v1/REVIEW_CHECKLIST.md),
+  the [micro expansion](../../evidence/independent_bank_candidates/2026-12-03-micro-expansion-v1/REVIEW_CHECKLIST.md),
+  and the [D2 split proposal](../../evidence/d2_split_readiness/2026-12-03/README.md).
 
 ## 5. Inputs, fairness, and evidence boundaries
 

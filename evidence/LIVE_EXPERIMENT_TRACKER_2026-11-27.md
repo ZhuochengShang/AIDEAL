@@ -164,10 +164,19 @@ v6 but cannot start until both Thumbnailator H and RH have valid completions.
 The source-hint authoring audit generated exactly one safe unsent request, for
 tslearn. It remains a development request with zero provider calls; no source
 change or H-dependent evaluation is admitted until its response is reconstructed
-as a message-only patch and passes the four paired controls. The six-library
-independent-task candidates also remain unapproved and unfrozen. Each candidate
-passed reference, wrong-output, and no-target controls twice, but audience
-evaluation is blocked until the unchecked human-review receipt is completed.
+as a message-only patch and passes the four paired controls. The independent-task
+pool now contains twelve current-source candidates: one microbenchmark and one
+puzzle for each library. Every candidate passed reference, wrong-output, and
+no-target controls twice with zero provider calls. Private answers and control
+programs remain lab-only. All twelve remain unapproved and unfrozen, so the
+audience-evaluation denominator is still zero.
+
+The contamination-safe D2 review proposes each microbenchmark as development
+evidence and its library's puzzle as held-out evaluation. This is only a review
+proposal. No split assignment, bank freeze, D2 document, or D2 evaluation exists.
+MDAnalysis, tslearn, and mir\_eval also require their combined two-case packages
+to be separated and revalidated twice before distinct development and held-out
+freezes.
 
 The tslearn follow-on is now sealed at
 `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/tslearn-source-hint-follow-on-2026-12-03-v4`.
