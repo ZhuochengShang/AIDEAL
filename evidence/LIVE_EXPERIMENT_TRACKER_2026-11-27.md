@@ -148,18 +148,21 @@ result. MDAnalysis Generated README plus source hints is prepared twice with
 stable hashes, but remains gated on valid Original and D1 completions and the
 shared three-stream admission rule.
 
-Four additional alias-bearing packages are validated but deliberately not
-admitted to the live controller. RDPro Scala A/RA uses the exact 261-target bank
-and three executable aliases. tslearn A/RA uses the exact 354-target bank and
-one executable alias. MDAnalysis A/RA/AH/RAH uses the exact 1,514-target bank,
-one executable alias, and a separately validated merged alias-plus-hint runtime.
-The offline queue is
+Four additional alias-bearing packages were validated outside the live
+controller. RDPro Scala A/RA uses the exact 261-target bank and three executable
+aliases. tslearn A/RA uses the exact 354-target bank and one executable alias.
+MDAnalysis A/RA/AH/RAH uses the exact 1,514-target bank, one executable alias,
+and a separately validated merged alias-plus-hint runtime. Their original
+non-admitted record is
 `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/offline-alias-follow-on-2026-12-03-v1`
 with queue SHA
 `5436631692347b49cb4618935b48f918a7365f2c497800aa1f63ee07b411a3fa`.
-It records `launch_authorized: false` and provider cap zero, so it cannot race
-the three live streams. Thumbnailator A/RA/AH/RAH is already part of controller
-v6 but cannot start until both Thumbnailator H and RH have valid completions.
+That record remains immutable with `launch_authorized: false`. Tslearn now has
+its separately gated successor described below. RDPro Scala and MDAnalysis are
+bound into the final two-lane successor at
+`/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/final-alias-follow-on-2026-12-03-v2`.
+Thumbnailator A/RA/AH/RAH remains part of controller v6 and cannot start until
+both Thumbnailator H and RH have valid completions.
 
 The source-hint authoring audit generated exactly one safe unsent request, for
 tslearn. It remains a development request with zero provider calls; no source
@@ -197,6 +200,13 @@ runs as PID `2915191` in `waiting_for_v6_and_external` with zero provider calls.
 It verifies the terminal identities and completion receipts of both live
 schedulers before starting the 69-target v3 A arm, and it cannot open a fourth
 paid stream.
+
+The final alias successor is PID `2929111`, state
+`waiting_for_all_predecessors`, with zero provider calls. It validates exact
+terminal success and completion receipts for v6, the external lane, the tslearn
+successor, and the RDPro Java A-v3 successor. Only then does it run two parallel
+lanes: RDPro Scala A then RA, and MDAnalysis A then RA then AH then RAH. Each
+lane is sequential internally, so follow-on concurrency is at most two.
 
 The current-source Thumbnailator independent smoke pilot completed under the
 same global admission controller. It contains one microbenchmark and one puzzle

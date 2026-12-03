@@ -129,9 +129,9 @@ twice with zero provider calls but the package is not admitted to a live queue.
 | Bank | O | R | A | H | RA | RH | AH | RAH |
 |---|---|---|---|---|---|---|---|---|
 | RDPro Java | Complete | Complete | Complete (v2); v3 reconciliation waiting | Development | Active | Development | Development | Development |
-| RDPro Scala | Complete | Complete | Prepared | Development | Prepared | Development | Development | Development |
+| RDPro Scala | Complete | Complete | Waiting final successor | Development | Waiting final successor | Development | Development | Development |
 | SedonaDB | Complete | Complete | Development | Development | Development | Development | Development | Development |
-| MDAnalysis | Complete | Complete | Prepared | Active | Prepared | Active | Prepared | Prepared |
+| MDAnalysis | Complete | Complete | Waiting final successor | Active | Waiting final successor | Active | Waiting final successor | Waiting final successor |
 | tslearn | Queued | Queued | Waiting successor | Development | Waiting successor | Development | Development | Development |
 | mir\_eval | Complete | Complete | Queued | Complete | Queued | Queued | Queued | Queued |
 | Thumbnailator | Complete | Complete | Queued | Queued | Queued | Queued | Queued | Queued |
@@ -166,6 +166,19 @@ The separate external lane is:
 RDPro Java RA -> Thumbnailator RH
 ```
 
+After all admitted controllers and the two earlier successors finish, the final
+zero-call watcher at
+`/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/final-alias-follow-on-2026-12-03-v2`
+runs:
+
+```text
+RDPro Scala A -> RA
+MDAnalysis A -> RA -> AH -> RAH
+```
+
+These are two parallel lanes, sequential within each library. Watcher PID
+`2929111` is currently `waiting_for_all_predecessors` with zero provider calls.
+
 The serial waiter and controllers v1-v5 are superseded evidence. Do not restart
 them. The v6 supervisor owns the live MD process groups, so replacing it while
 they run would risk duplication or termination. Follow-on work must wait for a
@@ -198,11 +211,11 @@ Proposal counts are not treatment counts. Static salvage found many rebindable
 proposals, but only the aliases above have all required executable receipts.
 Rejected proposals remain evidence and never enter a condition runtime.
 
-The sealed successor queue is
+The original sealed non-admitted queue is
 `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/offline-alias-follow-on-2026-12-03-v1`
 (manifest SHA `54366316...`). It records `launch_authorized=false`: these arms
-cannot start until the live v6 controller reaches a safe terminal handoff and
-the aggregate provider-stream cap admits them.
+cannot start from that record. The separately validated tslearn and final alias
+watchers now provide their fail-closed terminal handoff and cap enforcement.
 
 ### 4.4 Source-hint, D2, and independent-task readiness
 
