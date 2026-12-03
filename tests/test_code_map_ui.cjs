@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
+const mapData = process.env.AIDEAL_CODE_MAP_JSON || path.join(root, 'docs/function_map.json');
 
 class Element {
   constructor(tag = 'div') {
@@ -35,7 +36,7 @@ function walk(node) { return [node, ...node.children.flatMap(walk)]; }
 function app() {
   const html = fs.readFileSync(path.join(root, 'templates/code_map.html'), 'utf8');
   const elements = Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(m => [m[1], new Element()]));
-  elements['map-data'].textContent = fs.readFileSync(path.join(root, 'docs/function_map.json'), 'utf8');
+  elements['map-data'].textContent = fs.readFileSync(mapData, 'utf8');
   const hooks = {};
   const context = {
     document: {

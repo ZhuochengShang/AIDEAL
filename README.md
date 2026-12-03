@@ -45,9 +45,10 @@ review snapshot; use the current guides for the newly implemented treatment runn
 **Shared evaluation and code guide, November 12:** [interactive workflow and source links](docs/EVALUATION_CODE_GUIDE.html) · [reading order and commands](docs/EVALUATION_CODE_GUIDE.md) · [current treatment workflow](docs/TREATMENT_WORKFLOW.md).
 
 Both evaluation commands now enter one schedule, repair loop and evidence checker.
-The [workflow map](docs/CODE_MAP.html) opens on those shared entry points, with
-helpers collapsed underneath. Canonical evaluation files use the `evaluation_`
-prefix so they appear together in the file browser.
+Run `python3 scripts/build_code_map.py`, then open `docs/CODE_MAP.html`; the map
+starts at those shared entry points with helpers collapsed underneath. Canonical
+evaluation files use the `evaluation_` prefix so they appear together in the file
+browser.
 
 | Read first | What it owns |
 |---|---|
@@ -61,7 +62,8 @@ main entry modules remain compatibility aliases. Historical studies retain their
 recorded controller; new source requires a new freeze.
 
 Use the **Full function reference** only when following a particular dependency.
-The [source index](docs/FUNCTION_INDEX.md) offers clickable locations for Codex.
+After generating the map, the source index at `docs/FUNCTION_INDEX.md` offers
+clickable locations for code review.
 The [pipeline reference](docs/PIPELINE_REFERENCE.md) explains the boundaries;
 [the simplification record](docs/WORKFLOW_SIMPLIFICATION.md) records removals,
 consolidations and checks. [Earlier module cleanup](docs/CODE_CLEANUP.md) describes

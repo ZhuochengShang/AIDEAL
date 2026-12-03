@@ -169,6 +169,22 @@ independent-task candidates also remain unapproved and unfrozen. Each candidate
 passed reference, wrong-output, and no-target controls twice, but audience
 evaluation is blocked until the unchecked human-review receipt is completed.
 
+The tslearn follow-on is now sealed at
+`/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/tslearn-source-hint-follow-on-2026-12-03-v4`.
+Its zero-call preflight passed all eight baseline/candidate executions, and two
+validate-only repetitions reproduced the package. Watcher PID `2910314` remains
+in `waiting_for_v6` with zero provider calls. It cannot replace or stop the live
+controller. After v6 completes, it runs tslearn A then RA, sends the one reviewed
+hint-authoring request, runs four paired controls, and stops. It does not install
+a hint or start H-dependent evaluation automatically.
+
+One protocol reconciliation remains for RDPro Java Alias-only. Its completed
+69-target result used the v2 repair evaluator, whereas the active RA arm uses v3
+diagnostic compaction. The alias runtime matches, so R0 remains interpretable,
+but R1/R2 must not be pooled as one protocol until a v3 A package completes or
+an exact compatibility receipt is accepted. A matched v3 package is being
+prepared separately and cannot open a fourth paid stream.
+
 The current-source Thumbnailator independent smoke pilot completed under the
 same global admission controller. It contains one microbenchmark and one puzzle
 for each of Original and D1. All four units passed at R0; no repair, regression,

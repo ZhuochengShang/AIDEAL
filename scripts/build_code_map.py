@@ -274,7 +274,7 @@ def write_markdown(data, output, source_root):
         for row in rows:
             if row['module'] != module['name']:
                 continue
-            # Absolute links are for Codex; the HTML also embeds the exact source.
+            # Absolute links open the local source; the HTML also embeds it.
             source = (source_root / row['path']).as_posix()
             lines += [f'<a id="{anchors[row["id"]]}"></a>',
                       f"### [{row['name']}]({source}:{row['line']})", '',
@@ -285,12 +285,18 @@ def write_markdown(data, output, source_root):
     output.write_text('\n'.join(lines), encoding='utf-8')
 
 
-def generate(root, source_root=None):
+def generate(root, source_root=None, output_dir=None):
+    """Build the static map without importing project modules.
+
+    ``output_dir`` lets verification write generated review artifacts outside
+    the checkout. The ordinary documentation command still defaults to
+    ``<root>/docs``.
+    """
     root = Path(root).resolve()
     data = build_map(root)
     data['source_root'] = str(Path(source_root or root).resolve())
-    docs = root / 'docs'
-    docs.mkdir(exist_ok=True)
+    docs = Path(output_dir).resolve() if output_dir else root / 'docs'
+    docs.mkdir(parents=True, exist_ok=True)
     payload = json.dumps(data, ensure_ascii=False, indent=2)
     (docs / 'function_map.json').write_text(payload + '\n', encoding='utf-8')
     template = (root / 'templates/code_map.html').read_text(encoding='utf-8')
@@ -308,8 +314,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument('--source-root', type=Path, help='Source links destination when generating from a staging copy')
+    parser.add_argument('--output-dir', type=Path,
+                        help='Write generated map files here instead of <root>/docs')
     args = parser.parse_args()
-    data = generate(args.root, args.source_root)
+    data = generate(args.root, args.source_root, args.output_dir)
     print(f"Indexed {len(data['functions'])} definitions in {len(data['modules'])} modules; no project code executed.")
 
 

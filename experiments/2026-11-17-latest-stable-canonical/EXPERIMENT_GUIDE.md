@@ -128,11 +128,11 @@ twice with zero provider calls but the package is not admitted to a live queue.
 
 | Bank | O | R | A | H | RA | RH | AH | RAH |
 |---|---|---|---|---|---|---|---|---|
-| RDPro Java | Complete | Complete | Complete | Development | Active | Development | Development | Development |
+| RDPro Java | Complete | Complete | Complete (v2); v3 reconciliation preparing | Development | Active | Development | Development | Development |
 | RDPro Scala | Complete | Complete | Prepared | Development | Prepared | Development | Development | Development |
 | SedonaDB | Complete | Complete | Development | Development | Development | Development | Development | Development |
 | MDAnalysis | Complete | Complete | Prepared | Active | Prepared | Active | Prepared | Prepared |
-| tslearn | Queued | Queued | Prepared | Development | Prepared | Development | Development | Development |
+| tslearn | Queued | Queued | Waiting successor | Development | Waiting successor | Development | Development | Development |
 | mir\_eval | Complete | Complete | Queued | Complete | Queued | Queued | Queued | Queued |
 | Thumbnailator | Complete | Complete | Queued | Queued | Queued | Queued | Queued | Queued |
 
@@ -171,12 +171,23 @@ them. The v6 supervisor owns the live MD process groups, so replacing it while
 they run would risk duplication or termination. Follow-on work must wait for a
 safe terminal handoff.
 
+A sealed zero-call successor waits at
+`/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/tslearn-source-hint-follow-on-2026-12-03-v4`.
+It cannot replace or stop v6. After a verified v6 terminal state, it runs
+tslearn A then RA, sends one reviewed source-hint authoring request, executes
+four paired controls, and stops before hint installation or H evaluation.
+
+RDPro Java Alias-only currently has a complete v2 repair-evaluator result, while
+the active RA arm uses v3 diagnostic compaction. Treat its R0 evidence separately
+and do not pool R1/R2 until a matched v3 A run or an exact compatibility receipt
+is available.
+
 ### 4.3 Validated treatments not yet in the live controller
 
 | Library | Validated treatment | Executable evidence | Current gate |
 |---|---|---|---|
 | Thumbnailator | 7 aliases in 3 files | A/RA/AH/RAH exact-221 package; merged hint runtime passed forwarding, error, trigger and non-trigger controls | Already queued in v6 after H/RH |
-| tslearn | 1 alias, `get_cached_datasets` | A/RA exact-354 package prepared twice; treatment hash `503d6a28...` | Offline follow-on after tslearn O/R |
+| tslearn | 1 alias, `get_cached_datasets` | A/RA exact-354 package plus zero-call eight-execution preflight; treatment hash `503d6a28...` | Sealed successor waits for v6, then runs A/RA before the separately gated hint request |
 | RDPro Scala | 3 aliases: raster width, height and total tiles | Exact-261 A/RA package `rdpro-scala-alias-arms-freeze1`; manifest `7526ef80...` | Prepared in the offline follow-on queue |
 | MDAnalysis | 1 alias, `calculate_range_length` | Exact-1,514 A/RA/AH/RAH package `mdanalysis-alias-hint-arms-freeze2`; merged alias+hint controls passed; manifest `5a0d1b81...` | Prepared in the offline follow-on queue |
 
