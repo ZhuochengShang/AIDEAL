@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "visibility": "public",
+  "library": "tslearn",
+  "source_revision": "f6072f237313d610413359ecc899cdb9038f4b7e",
+  "cases": [
+    {
+      "id": "tslearn_dtw_distance_01",
+      "kind": "micro",
+      "difficulty": "easy",
+      "task": {
+        "goal": "Compute the dynamic time warping distance between the supplied one-dimensional time series.",
+        "input_contract": "A fixture supplies two finite numeric sequences.",
+        "output_contract": "Print one JSON object containing the distance rounded to six decimal places."
+      },
+      "fixture_roles": [
+        {
+          "role": "series",
+          "description": "Two one-dimensional numeric time series."
+        }
+      ],
+      "required_apis": [
+        "tslearn.metrics.dtw"
+      ],
+      "forbidden_apis": [
+        "scipy.spatial.distance"
+      ]
+    }
+  ]
+}

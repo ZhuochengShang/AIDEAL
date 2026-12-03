@@ -104,3 +104,18 @@ The current treatment runner does not yet implement the complete eight-arm facto
 5. Run small zero-provider and live pilots, review every unresolved outcome, then expand under the global provider-concurrency controller.
 
 Until these steps are complete, placeholders in the paper must remain `Pending`, not zero and not inferred from native-acceptance measurements.
+
+## Current-source candidate update
+
+A deterministic authoring and review framework now separates public contracts
+from private oracles and requires reference, wrong-output, and no-target
+controls. One current-source candidate for each library passed all three
+controls in two clean lab runs with zero provider calls. The public contracts
+and redacted hashes are under
+`evidence/independent_bank_candidates/2026-12-03-current-source-v1/`.
+
+This removes the initial harness-candidate blocker; it does not remove the bank
+coverage or review blocker. The six candidates are pending human review and
+freeze, and no audience model has received them. Thumbnailator now has one new
+validated candidate in addition to its earlier two held-out pilot cases, but
+the new case is not part of the completed four-unit pilot result.

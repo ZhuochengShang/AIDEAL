@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "visibility": "public",
+  "library": "SedonaDB",
+  "source_revision": "751453f04cd6e09842adf3073b2b3dac7d1777bc",
+  "cases": [
+    {
+      "id": "sedonadb_polygon_area_01",
+      "kind": "puzzle",
+      "difficulty": "easy",
+      "task": {
+        "goal": "Construct the supplied polygon in SedonaDB SQL and compute its planar area.",
+        "input_contract": "A fixture supplies one valid polygon WKT string.",
+        "output_contract": "Print one JSON object containing the numeric area."
+      },
+      "fixture_roles": [
+        {
+          "role": "polygon_wkt",
+          "description": "One polygon encoded as well-known text."
+        }
+      ],
+      "required_apis": [
+        "ST_GeomFromText",
+        "ST_Area"
+      ],
+      "forbidden_apis": [
+        "shapely.geometry"
+      ]
+    }
+  ]
+}

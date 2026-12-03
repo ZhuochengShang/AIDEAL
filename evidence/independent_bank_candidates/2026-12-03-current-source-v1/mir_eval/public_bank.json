@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "visibility": "public",
+  "library": "mir_eval",
+  "source_revision": "8db0b3812e2032544c1fc00d02d4256cab043f3d",
+  "cases": [
+    {
+      "id": "mir_eval_beat_f_measure_01",
+      "kind": "micro",
+      "difficulty": "easy",
+      "task": {
+        "goal": "Compute the beat F-measure for the supplied reference and estimated beat times.",
+        "input_contract": "A fixture supplies two sorted arrays of beat times and a matching window in seconds.",
+        "output_contract": "Print one JSON object containing the F-measure rounded to six decimal places."
+      },
+      "fixture_roles": [
+        {
+          "role": "beats",
+          "description": "Reference beats, estimated beats, and the matching window."
+        }
+      ],
+      "required_apis": [
+        "mir_eval.beat.f_measure"
+      ],
+      "forbidden_apis": [
+        "sklearn.metrics.f1_score"
+      ]
+    }
+  ]
+}

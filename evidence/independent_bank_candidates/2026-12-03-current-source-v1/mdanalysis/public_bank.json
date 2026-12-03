@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "visibility": "public",
+  "library": "MDAnalysis",
+  "source_revision": "ace84dde1363e32aa94cd3f29a42c2f590bd0575",
+  "cases": [
+    {
+      "id": "mdanalysis_pair_distances_01",
+      "kind": "micro",
+      "difficulty": "easy",
+      "task": {
+        "goal": "Compute the pairwise bond distances between corresponding three-dimensional coordinates.",
+        "input_contract": "A fixture supplies two equally sized coordinate arrays.",
+        "output_contract": "Print one JSON object containing the distances rounded to six decimal places."
+      },
+      "fixture_roles": [
+        {
+          "role": "coordinates",
+          "description": "Two corresponding arrays of three-dimensional coordinates."
+        }
+      ],
+      "required_apis": [
+        "MDAnalysis.lib.distances.calc_bonds"
+      ],
+      "forbidden_apis": [
+        "numpy.linalg.norm"
+      ]
+    }
+  ]
+}

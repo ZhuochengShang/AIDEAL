@@ -1,0 +1,30 @@
+# Current-source independent-bank candidates
+
+This directory records the **public contracts** and redacted validation summary
+for six one-case candidates. Private fixtures, reference programs, wrong-output
+programs, no-target programs, and exact oracle answers remain in the lab
+namespace named by `CONTROL_SUMMARY.json`; they are not audience inputs and are
+not copied into this repository.
+
+| Library | Candidate | Kind | Difficulty | No-provider controls |
+|---|---|---:|---:|---:|
+| RDPro | raster bounds and tile count | puzzle | medium | 3 x 2 clean runs |
+| SedonaDB | SQL polygon area | puzzle | easy | 3 x 2 clean runs |
+| MDAnalysis | corresponding-coordinate distances | micro | easy | 3 x 2 clean runs |
+| tslearn | dynamic time-warping distance | micro | easy | 3 x 2 clean runs |
+| mir_eval | beat F-measure | micro | easy | 3 x 2 clean runs |
+| Thumbnailator | aspect-ratio-preserving fit | puzzle | easy | 3 x 2 clean runs |
+
+For each case, the reference program had to execute, satisfy the private oracle,
+reach every required API, and avoid every forbidden API. The wrong-output
+program had to execute and reach the target while failing the oracle. The
+no-target program had to produce the correct output while failing the required
+API check. All 36 control executions passed these role-specific expectations;
+no model or provider call occurred.
+
+These artifacts are **candidate prerequisites**, not a completed bank. They
+still require human review and freezing before any audience evaluation. One
+additional Thumbnailator candidate expands its current-source authoring pool
+beyond the earlier two-case pilot, but it has not been evaluated by an audience
+model. Failed preparation namespaces from earlier candidate revisions remain
+separate and are never scored.
