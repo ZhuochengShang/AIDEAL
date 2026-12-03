@@ -1,6 +1,6 @@
 # AIDEAL experiment guide
 
-Updated **December 3, 2026, 05:21 PST**. This guide separates completed
+Updated **December 3, 2026, 05:40 PST**. This guide separates completed
 measurements, live jobs, prepared treatments, and development blockers. A live
 prefix is never reported as a result. The operational source of truth is the
 [live experiment tracker](../../evidence/LIVE_EXPERIMENT_TRACKER_2026-11-27.md).
@@ -129,9 +129,9 @@ twice with zero provider calls but the package is not admitted to a live queue.
 | Bank | O | R | A | H | RA | RH | AH | RAH |
 |---|---|---|---|---|---|---|---|---|
 | RDPro Java | Complete | Complete | Complete | Development | Active | Development | Development | Development |
-| RDPro Scala | Complete | Complete | Validated; freeze pending | Development | Validated; freeze pending | Development | Development | Development |
+| RDPro Scala | Complete | Complete | Prepared | Development | Prepared | Development | Development | Development |
 | SedonaDB | Complete | Complete | Development | Development | Development | Development | Development | Development |
-| MDAnalysis | Complete | Complete | Validated; freeze pending | Active | Validated; freeze pending | Active | Merged validation pending | Merged validation pending |
+| MDAnalysis | Complete | Complete | Prepared | Active | Prepared | Active | Prepared | Prepared |
 | tslearn | Queued | Queued | Prepared | Development | Prepared | Development | Development | Development |
 | mir\_eval | Complete | Complete | Queued | Complete | Queued | Queued | Queued | Queued |
 | Thumbnailator | Complete | Complete | Queued | Queued | Queued | Queued | Queued | Queued |
@@ -177,12 +177,18 @@ safe terminal handoff.
 |---|---|---|---|
 | Thumbnailator | 7 aliases in 3 files | A/RA/AH/RAH exact-221 package; merged hint runtime passed forwarding, error, trigger and non-trigger controls | Already queued in v6 after H/RH |
 | tslearn | 1 alias, `get_cached_datasets` | A/RA exact-354 package prepared twice; treatment hash `503d6a28...` | Offline follow-on after tslearn O/R |
-| RDPro Scala | 3 aliases: raster width, height and total tiles | All compile, forwarding, output, propagated-error, installation and smoke checks passed | Freeze A/RA package pending |
-| MDAnalysis | 1 alias, `calculate_range_length` | All six executable checks passed | Freeze A/RA and merged AH/RAH packages pending |
+| RDPro Scala | 3 aliases: raster width, height and total tiles | Exact-261 A/RA package `rdpro-scala-alias-arms-freeze1`; manifest `7526ef80...` | Prepared in the offline follow-on queue |
+| MDAnalysis | 1 alias, `calculate_range_length` | Exact-1,514 A/RA/AH/RAH package `mdanalysis-alias-hint-arms-freeze2`; merged alias+hint controls passed; manifest `5a0d1b81...` | Prepared in the offline follow-on queue |
 
 Proposal counts are not treatment counts. Static salvage found many rebindable
 proposals, but only the aliases above have all required executable receipts.
 Rejected proposals remain evidence and never enter a condition runtime.
+
+The sealed successor queue is
+`/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/offline-alias-follow-on-2026-12-03-v1`
+(manifest SHA `54366316...`). It records `launch_authorized=false`: these arms
+cannot start until the live v6 controller reaches a safe terminal handoff and
+the aggregate provider-stream cap admits them.
 
 ### 4.4 Source-hint, D2, and independent-task readiness
 
