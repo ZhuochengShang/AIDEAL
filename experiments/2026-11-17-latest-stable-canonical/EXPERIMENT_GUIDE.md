@@ -1,6 +1,6 @@
 # AIDEAL experiment guide
 
-Updated **December 10, 2026, PST**. This guide separates completed
+Updated **December 10, 2026, 21:08 PST**. This guide separates completed
 measurements, live jobs, prepared treatments, and development blockers. A live
 prefix is never reported as a result. The operational source of truth is the
 [live experiment tracker](../../evidence/LIVE_EXPERIMENT_TRACKER_2026-11-27.md).
@@ -183,9 +183,12 @@ phase 2:    RDPro Scala A -> RA
 ```
 
 At the snapshot, Thumbnailator A runs as PID `1823552` and tslearn A as PID
-`1823553`. Successful post-fix provider calls and stable result rounds exist in
-both lanes; only two paid streams are active. RDPro Java matched-v3 A completed
-69/69 with cumulative 11/26/33 passes and receipt SHA
+`1823553`. Thumbnailator has 18 returned calls and 18 stable rounds across
+seven terminal API chains. Tslearn has 11 returned calls and 11 stable rounds
+across seven chains, six terminal and one active. Usage is complete, the live
+logs contain no quota, deadline, import, or traceback failure, and only two paid
+streams are active. RDPro Java matched-v3 A completed 69/69 with cumulative
+11/26/33 passes and receipt SHA
 `620399fb6cc9922f5c7a2546fc7072e650664b1f94dad2f6d024b61df6292a6e`.
 The controller opens phase 2 only after both phase-1 lanes reach valid terminal
 receipts. The source-hint request, hint installation, puzzles, and D2 remain

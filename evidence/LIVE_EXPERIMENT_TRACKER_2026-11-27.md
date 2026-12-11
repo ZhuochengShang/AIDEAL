@@ -1,6 +1,6 @@
 # AIDEAL live experiment tracker
 
-Snapshot: **2026-12-10 PST**. This file is an operational status record,
+Snapshot: **2026-12-10 21:08 PST**. This file is an operational status record,
 not a frozen study input and not a paper-results source by itself. Paper tables
 may use a row only after its `completion.json` reports `complete: true`, the
 selected denominator matches the frozen bank, and terminal counts contain no
@@ -151,14 +151,16 @@ The healthy v3 controller then resumed only the untouched work:
 - controller PID: `1823544`
 - active phase-1 children at the snapshot: Thumbnailator A `1823552` and
   tslearn A `1823553`
-- first post-fix evidence: Thumbnailator three successful calls over two APIs,
-  including one pass; tslearn one successful call and one R0 pass
+- stable post-fix evidence: Thumbnailator 18 returned calls and 18 stable
+  rounds across seven terminal API chains; tslearn 11 returned calls and 11
+  stable rounds across seven chains, with six terminal and one active
 - active paid streams: two, below the cap of three
 
 Phase 1 continues Thumbnailator A/RA/AH/RAH and tslearn A/RA. Phase 2 admits
 RDPro Scala A/RA and MDAnalysis A/RA/AH/RAH only after valid phase-1 terminal
 receipts. Source-hint authoring, hint installation, puzzles, and D2 remain
-outside this controller.
+outside this controller. Usage receipts are complete, and the live v3 logs show
+no quota, deadline, import, or traceback failure.
 
 ## Superseded December 3 controller record
 
