@@ -11,33 +11,36 @@ acceptance.
 \centering
 \caption{Recovery added by each repair round under Original and generated
 README D1. Each cell reports newly accepted programs and the corresponding
-percentage point gain over the fixed denominator.}
+percentage point gain over the fixed denominator. Bold marks the larger
+Original--D1 recovery within the same bank and round; it does not identify the
+higher final accuracy or statistical significance.}
 \label{tab:repair-gains}
 \scriptsize
 \setlength{\tabcolsep}{3.0pt}
+\renewcommand{\arraystretch}{1.06}
 \begin{tabular}{@{}llrr@{}}
 \toprule
 Bank & Condition & $R_1$ gain & $R_2$ gain \\
 \midrule
-RDPro Java & Original & +17 (24.6) & +9 (13.0) \\
+RDPro Java & Original & \textbf{+17 (24.6)} & \textbf{+9 (13.0)} \\
             & D1 & +15 (21.7) & +6 (8.7) \\
-\midrule
-RDPro Scala & Original & +19 (7.3) & +9 (3.4) \\
+\addlinespace[1pt]
+RDPro Scala & Original & \textbf{+19 (7.3)} & \textbf{+9 (3.4)} \\
              & D1 & +18 (6.9) & +6 (2.3) \\
-\midrule
+\addlinespace[1pt]
 Thumbnailator & Original & +56 (25.3) & +22 (10.0) \\
-              & D1 & +60 (27.1) & +25 (11.3) \\
-\midrule
+              & D1 & \textbf{+60 (27.1)} & \textbf{+25 (11.3)} \\
+\addlinespace[1pt]
 SedonaDB & Original & +52 (24.0) & +27 (12.4) \\
-         & D1 & +58 (26.7) & +18 (8.3) \\
-\midrule
-mir\_eval & Original & +20 (11.2) & +8 (4.5) \\
+         & D1 & \textbf{+58 (26.7)} & +18 (8.3) \\
+\addlinespace[1pt]
+mir\_eval & Original & \textbf{+20 (11.2)} & \textbf{+8 (4.5)} \\
            & D1 & +17 (9.6) & +3 (1.7) \\
-\midrule
-MDAnalysis & Original & +213 (14.1) & +97 (6.4) \\
-           & D1 & +197 (13.0) & +120 (7.9) \\
-\midrule
-tslearn & Original & +53 (15.0) & +26 (7.3) \\
+\addlinespace[1pt]
+MDAnalysis & Original & \textbf{+213 (14.1)} & +97 (6.4) \\
+           & D1 & +197 (13.0) & \textbf{+120 (7.9)} \\
+\addlinespace[1pt]
+tslearn & Original & \textbf{+53 (15.0)} & \textbf{+26 (7.3)} \\
         & D1 & +50 (14.1) & +17 (4.8) \\
 \bottomrule
 \end{tabular}

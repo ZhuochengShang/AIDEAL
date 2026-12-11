@@ -2,34 +2,37 @@
 \centering
 \caption{Effect of generated README D1 under matched conditions. Each result
 reports accepted programs over selected APIs, followed by the percentage in
-parentheses. The final column gives D1 minus Original in percentage points.}
+parentheses. The final column gives D1 minus Original in percentage points.
+Bold marks the larger observed value within each matched row; it does not
+indicate statistical significance.}
 \label{tab:corrected-native-r0}
 \scriptsize
 \setlength{\tabcolsep}{2.7pt}
+\renewcommand{\arraystretch}{1.06}
 \begin{tabular}{@{}llrrr@{}}
 \toprule
 Bank & Stage & Original & D1 & $\Delta$ pp \\
 \midrule
-RDPro Java & $R_0$ & 11/69 (15.9) & 4/69 (5.8) & $-10.1$ \\
-           & $R_2$ & 37/69 (53.6) & 25/69 (36.2) & $-17.4$ \\
-\midrule
-RDPro Scala & $R_0$ & 22/261 (8.4) & 14/261 (5.4) & $-3.1$ \\
-            & $R_2$ & 50/261 (19.2) & 38/261 (14.6) & $-4.6$ \\
-\midrule
-Thumbnailator & $R_0$ & 74/221 (33.5) & 62/221 (28.1) & $-5.4$ \\
-              & $R_2$ & 152/221 (68.8) & 147/221 (66.5) & $-2.3$ \\
-\midrule
-SedonaDB & $R_0$ & 80/217 (36.9) & 101/217 (46.5) & $+9.7$ \\
-         & $R_2$ & 159/217 (73.3) & 177/217 (81.6) & $+8.3$ \\
-\midrule
-mir\_eval & $R_0$ & 129/178 (72.5) & 136/178 (76.4) & $+3.9$ \\
-          & $R_2$ & 157/178 (88.2) & 156/178 (87.6) & $-0.6$ \\
-\midrule
-MDAnalysis & $R_0$ & 619/1514 (40.9) & 636/1514 (42.0) & $+1.1$ \\
-           & $R_2$ & 929/1514 (61.4) & 953/1514 (62.9) & $+1.6$ \\
-\midrule
-tslearn & $R_0$ & 214/354 (60.5) & 223/354 (63.0) & $+2.5$ \\
-        & $R_2$ & 293/354 (82.8) & 290/354 (81.9) & $-0.8$ \\
+RDPro Java & $R_0$ & \textbf{11/69 (15.9)} & 4/69 (5.8) & $-10.1$ \\
+           & $R_2$ & \textbf{37/69 (53.6)} & 25/69 (36.2) & $-17.4$ \\
+\addlinespace[1pt]
+RDPro Scala & $R_0$ & \textbf{22/261 (8.4)} & 14/261 (5.4) & $-3.1$ \\
+            & $R_2$ & \textbf{50/261 (19.2)} & 38/261 (14.6) & $-4.6$ \\
+\addlinespace[1pt]
+Thumbnailator & $R_0$ & \textbf{74/221 (33.5)} & 62/221 (28.1) & $-5.4$ \\
+              & $R_2$ & \textbf{152/221 (68.8)} & 147/221 (66.5) & $-2.3$ \\
+\addlinespace[1pt]
+SedonaDB & $R_0$ & 80/217 (36.9) & \textbf{101/217 (46.5)} & $+9.7$ \\
+         & $R_2$ & 159/217 (73.3) & \textbf{177/217 (81.6)} & $+8.3$ \\
+\addlinespace[1pt]
+mir\_eval & $R_0$ & 129/178 (72.5) & \textbf{136/178 (76.4)} & $+3.9$ \\
+          & $R_2$ & \textbf{157/178 (88.2)} & 156/178 (87.6) & $-0.6$ \\
+\addlinespace[1pt]
+MDAnalysis & $R_0$ & 619/1514 (40.9) & \textbf{636/1514 (42.0)} & $+1.1$ \\
+           & $R_2$ & 929/1514 (61.4) & \textbf{953/1514 (62.9)} & $+1.6$ \\
+\addlinespace[1pt]
+tslearn & $R_0$ & 214/354 (60.5) & \textbf{223/354 (63.0)} & $+2.5$ \\
+        & $R_2$ & \textbf{293/354 (82.8)} & 290/354 (81.9) & $-0.8$ \\
 \bottomrule
 \end{tabular}
 \par\smallskip

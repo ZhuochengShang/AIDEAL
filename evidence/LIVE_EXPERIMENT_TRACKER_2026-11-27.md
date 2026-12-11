@@ -1,6 +1,6 @@
 # AIDEAL live experiment tracker
 
-Snapshot: **2026-12-10 21:08 PST**. This file is an operational status record,
+Snapshot: **2026-12-10 21:22 PST**. This file is an operational status record,
 not a frozen study input and not a paper-results source by itself. Paper tables
 may use a row only after its `completion.json` reports `complete: true`, the
 selected denominator matches the frozen bank, and terminal counts contain no
@@ -151,9 +151,9 @@ The healthy v3 controller then resumed only the untouched work:
 - controller PID: `1823544`
 - active phase-1 children at the snapshot: Thumbnailator A `1823552` and
   tslearn A `1823553`
-- stable post-fix evidence: Thumbnailator 18 returned calls and 18 stable
-  rounds across seven terminal API chains; tslearn 11 returned calls and 11
-  stable rounds across seven chains, with six terminal and one active
+- stable post-fix evidence: Thumbnailator A has 37 terminal chains out of 221,
+  with cumulative prefix passes of 9/17/25 at R0/R1/R2; tslearn A has 34
+  terminal chains out of 354, with cumulative prefix passes of 19/25/27
 - active paid streams: two, below the cap of three
 
 Phase 1 continues Thumbnailator A/RA/AH/RAH and tslearn A/RA. Phase 2 admits
@@ -161,6 +161,15 @@ RDPro Scala A/RA and MDAnalysis A/RA/AH/RAH only after valid phase-1 terminal
 receipts. Source-hint authoring, hint installation, puzzles, and D2 remain
 outside this controller. Usage receipts are complete, and the live v3 logs show
 no quota, deadline, import, or traceback failure.
+
+The active prefixes above are operational progress, not paper results. Based on
+the observed completed-run throughput, Phase 1 is estimated at 22--43 hours
+from this snapshot. The full 13-job admitted recovery is estimated at 7.5--14
+days; 3--5 days is only an optimistic case if the unusually fast early rate
+persists. The complete paper plan has no defensible exact date because
+unscheduled hint arms, SedonaDB treatments, puzzles, and D2 still require
+development, review, and freezing. A practical planning window is at least
+2--4 weeks, not a promised deadline.
 
 ## Superseded December 3 controller record
 
