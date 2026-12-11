@@ -1,24 +1,28 @@
 # Overleaf claim corrections
 
-Prepared on November 27, 2026. These replacements use only completed,
+Updated on December 10, 2026. These replacements use only completed,
 protocol compatible evidence. They do not modify the live Overleaf project.
 
 ## Live files that require correction
 
 1. `main.tex`, lines around the abstract. Replace the complete
    `abstract` environment with `main_abstract.tex` in this folder.
-2. `introduction.tex`, contribution item around line 122. Replace the item
-   that claims a completed six library, 2,823 target study with
+2. `introduction.tex`, system-positioning paragraphs and the empirical
+   contribution item. Use `introduction_system_claims.tex` and
    `introduction_empirical_contribution.tex` in this folder.
+3. `experiment.tex`, stale subjects, protocol, and five-arm design. Replace
+   those subsections with `experiment_setup_current.tex` and its table inputs,
+   then use `experiment_results.tex` for the current results.
 
 ## Why the current claims are stale
 
-The live abstract and introduction describe a completed comparison across six
-libraries and 2,823 targets. The current verified evidence contains twelve
-completed bank condition rows. They cover Original and D1 for RDPro Java,
-RDPro Scala, Thumbnailator, SedonaDB, and mir\_eval, plus Alias only for RDPro
-Java and Error hints only for mir\_eval. All other libraries and treatment
-conditions remain pending.
+The stale abstract and introduction describe a 2,823-target comparison. The
+current matched Original/D1 evidence covers 2,814 targets across six libraries
+and seven language or interface banks after the qualified-bank corrections.
+Twenty-six condition rows now have complete receipts, but not every pair is a
+valid treatment contrast. RDPro Java alias conditions use a different repair
+prompt protocol from their cited baselines, so their cross-condition comparison
+is limited to $R_0$ pending reconciliation.
 
 Thumbnailator V4 preserves all 221 API IDs and reuses 215 task-compatible v2
 chains per condition. It freshly reruns six inherited APIs whose task metadata
@@ -27,20 +31,20 @@ fresh prompt contains the exact invocation and that no request falls outside
 the six-ID allowlist. V3 remains rejected because its delivered prompt omitted
 the invocation.
 
-The live abstract also claims that D1 improves four of seven language banks.
-That statement comes from the earlier R0 cohort. The current matched R0 through
-R2 evidence shows mixed effects. D1 improves SedonaDB at both reported stages.
-It improves mir\_eval at R0 but trails Original at R2, and it lowers native
-acceptance for the two RDPro banks and Thumbnailator. The replacement abstract
-reports this narrower result and preserves the boundary between native
-acceptance and independent output accuracy.
+The stale abstract also claims that D1 improves four of seven language banks
+without distinguishing the evaluation stage. The current matched evidence is
+mixed. At $R_0$, D1 improves SedonaDB, mir\_eval, MDAnalysis, and tslearn. At
+$R_2$, only the SedonaDB and MDAnalysis gains remain; D1 trails Original in the
+other five banks. The replacement abstract reports this narrower result and
+preserves the boundary between native acceptance and independent output
+accuracy.
 
 ## Related live result files
 
 The same update should install the prepared replacements for
-`experiment_results.tex`, `results_repair.tex`,
+`experiment_setup_current.tex`, `experiment_results.tex`, `results_repair.tex`,
 `tables/corrected_native_r0.tex`, and
-`tables/completed_single_factor.tex`. The result presentation now separates
-the README comparison, completed single-factor ablations, and repair gains.
+`tables/completed_treatments.tex`. The result presentation now separates
+the README comparison, completed treatment conditions, and repair gains.
 Updating the abstract and introduction while leaving the old result section
 would create an internal contradiction.

@@ -1,0 +1,42 @@
+\begin{table*}[t]
+\centering
+\caption{Completed treatment conditions. $O$ and $R$ denote Original and
+generated README D1; $A$ and $H$ denote aliases and embedded hints. Counts are
+cumulative native acceptance. The final column reports the $R_2$ difference
+from the listed baseline when both conditions use the same repair protocol.}
+\label{tab:completed-treatments}
+\scriptsize
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}lllrrrr@{}}
+\toprule
+Bank & Condition & Baseline & $R_0$ & By $R_1$ & By $R_2$ & $\Delta R_2$ pp \\
+\midrule
+RDPro Java & $A$ & $O$ & 11/69 & 26/69 & 33/69 & -- \\
+           & $RA$ & $R$ & 4/69 & 20/69 & 25/69 & -- \\
+\midrule
+Thumbnailator & $H$ & $O$ & 74/221 & 128/221 & 154/221 & $+0.9$ \\
+              & $RH$ & $R$ & 62/221 & 125/221 & 150/221 & $+1.4$ \\
+\midrule
+mir\_eval & $H$ & $O$ & 129/178 & 149/178 & 155/178 & $-1.1$ \\
+          & $A$ & $O$ & 129/178 & 153/178 & 160/178 & $+1.7$ \\
+          & $RH$ & $R$ & 136/178 & 151/178 & 156/178 & $0.0$ \\
+          & $RA$ & $R$ & 136/178 & 151/178 & 154/178 & $-1.1$ \\
+          & $AH$ & $O$ & 129/178 & 153/178 & 160/178 & $+1.7$ \\
+          & $RAH$ & $R$ & 136/178 & 152/178 & 159/178 & $+1.7$ \\
+\midrule
+MDAnalysis & $H$ & $O$ & 619/1514 & 827/1514 & 921/1514 & $-0.5$ \\
+           & $RH$ & $R$ & 634/1514 & 852/1514 & 960/1514 & $+0.5$ \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{0.98\textwidth}
+\scriptsize
+A dash means that the completed RDPro arm uses a different repair-prompt
+protocol from its cited baseline, so only $R_0$ supports a cross-condition
+comparison; it does not denote a missing or zero result. All other differences
+are descriptive matched-condition contrasts. Completion alone does not show
+that the audience exercised an alias or received an embedded hint. Every row
+has zero infrastructure and pending-provider outcomes. MDAnalysis $H$ retains
+one invalid generation in its fixed denominator; the other rows retain none.
+\end{minipage}
+\end{table*}

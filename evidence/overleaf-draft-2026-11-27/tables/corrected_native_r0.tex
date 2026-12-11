@@ -27,6 +27,9 @@ mir\_eval & $R_0$ & 129/178 (72.5) & 136/178 (76.4) & $+3.9$ \\
 \midrule
 MDAnalysis & $R_0$ & 619/1514 (40.9) & 636/1514 (42.0) & $+1.1$ \\
            & $R_2$ & 929/1514 (61.4) & 953/1514 (62.9) & $+1.6$ \\
+\midrule
+tslearn & $R_0$ & 214/354 (60.5) & 223/354 (63.0) & $+2.5$ \\
+        & $R_2$ & 293/354 (82.8) & 290/354 (81.9) & $-0.8$ \\
 \bottomrule
 \end{tabular}
 \par\smallskip
@@ -40,8 +43,9 @@ independent output oracle. The validated RDPro and Thumbnailator follow ups
 reused only receipt-validated compatible chains and reran corrected
 targets; their denominators remained fixed. The Thumbnailator follow up retained
 215 compatible chains and reran six inherited APIs with concrete receiver routes.
-The mir\_eval and MDAnalysis results passed the same completion and integrity
-checks with no infrastructure or pending-provider outcomes. Each MDAnalysis
-condition retained one invalid generation in its fixed denominator.
+The mir\_eval, MDAnalysis, and tslearn results passed the same completion and
+integrity checks with no infrastructure or pending-provider outcomes. Each
+MDAnalysis condition retained one invalid generation in its fixed denominator;
+RDPro Scala Original and SedonaDB Original each retained one as well.
 \end{minipage}
 \end{table}
