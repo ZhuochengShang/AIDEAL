@@ -1,6 +1,6 @@
 # AIDEAL live experiment tracker
 
-Snapshot: **2026-12-03 05:41 PST**. This file is an operational status record,
+Snapshot: **2026-12-10 PST**. This file is an operational status record,
 not a frozen study input and not a paper-results source by itself. Paper tables
 may use a row only after its `completion.json` reports `complete: true`, the
 selected denominator matches the frozen bank, and terminal counts contain no
@@ -17,18 +17,49 @@ independent output oracle.
 |---|---:|---:|---:|---:|---|
 | RDPro Java Original | 69 | 11 | 28 | 37 | Complete; infra 0; provider pending 0 |
 | RDPro Java Generated README D1 | 69 | 4 | 19 | 25 | Complete; infra 0; provider pending 0 |
-| RDPro Java Alias only | 69 | 11 | 26 | 33 | Complete; infra 0; provider pending 0 |
+| RDPro Java Alias only | 69 | 11 | 26 | 33 | Complete under v2 and matched v3; infra 0; provider pending 0 |
+| RDPro Java Generated README + aliases | 69 | 4 | 20 | 25 | Complete; infra 0; provider pending 0; repair protocol differs from the cited D1 baseline |
 | RDPro Scala Original | 261 | 22 | 41 | 50 | Complete; infra 0; provider pending 0; generation invalid 1 |
 | RDPro Scala Generated README D1 | 261 | 14 | 32 | 38 | Complete; infra 0; provider pending 0 |
 | Thumbnailator Original | 221 | 74 | 130 | 152 | V4 validated; infra 0; provider pending 0 |
 | Thumbnailator Generated README D1 | 221 | 62 | 122 | 147 | V4 validated; infra 0; provider pending 0 |
+| Thumbnailator Error hints only | 221 | 74 | 128 | 154 | Complete; infra 0; provider pending 0; no embedded hint emitted |
+| Thumbnailator Generated README + hints | 221 | 62 | 125 | 150 | Complete; infra 0; provider pending 0; no embedded hint emitted |
 | SedonaDB Original | 217 | 80 | 132 | 159 | Complete; infra 0; provider pending 0; generation invalid 1 |
 | SedonaDB Generated README D1 | 217 | 101 | 159 | 177 | Complete; infra 0; provider pending 0 |
 | mir\_eval Original | 178 | 129 | 149 | 157 | Complete; infra 0; provider pending 0 |
 | mir\_eval Generated README D1 | 178 | 136 | 153 | 156 | Complete; infra 0; provider pending 0 |
 | mir\_eval Error hints only | 178 | 129 | 149 | 155 | Complete; infra 0; provider pending 0 |
+| mir\_eval Aliases only | 178 | 129 | 153 | 160 | Complete; infra 0; provider pending 0 |
+| mir\_eval Generated README + aliases | 178 | 136 | 151 | 154 | Complete; infra 0; provider pending 0 |
+| mir\_eval Generated README + hints | 178 | 136 | 151 | 156 | Complete; infra 0; provider pending 0 |
+| mir\_eval Aliases + hints | 178 | 129 | 153 | 160 | Complete; infra 0; provider pending 0 |
+| mir\_eval Generated README + aliases + hints | 178 | 136 | 152 | 159 | Complete; infra 0; provider pending 0 |
 | MDAnalysis Original | 1,514 | 619 | 832 | 929 | Complete; infra 0; provider pending 0; generation invalid 1 |
 | MDAnalysis Generated README D1 | 1,514 | 636 | 833 | 953 | Complete; infra 0; provider pending 0; generation invalid 1 |
+| MDAnalysis Error hints only | 1,514 | 619 | 827 | 921 | Complete; infra 0; provider pending 0; generation invalid 1 |
+| MDAnalysis Generated README + hints | 1,514 | 634 | 852 | 960 | Complete; infra 0; provider pending 0 |
+| tslearn Original | 354 | 214 | 267 | 293 | Complete; infra 0; provider pending 0 |
+| tslearn Generated README D1 | 354 | 223 | 273 | 290 | Complete; infra 0; provider pending 0 |
+
+Newly reconciled completion receipt SHA-256 values are: tslearn O
+`116f6ab0fc1e2b3764f8c7533b61584104cef38540ec1513cf6bdeef6402ef5e`
+and D1 `c3f76af3d2656a0885631b6afc3988d7e09b77db4a7b4414dd0015fa3eb04bab`;
+Thumbnailator H `456377d075a200ab155d02c961a1dc88abd567436aaa494875376af8f2b70727`
+and RH `f3fc64a4ab4bc4374fd9b7be9d853bafd038f59341aeddb1a7523a6666bc470a`;
+MDAnalysis H `a085da080b7dd2ba69dd14d73e602d7b9da477fb592288fd1c917a265dc59c51`
+and RH `ee483b17b51c42458a41c65364437cbfca9fe2f32ad25cb895ff2136e1d8972c`;
+RDPro Java RA `e59e48d6e352930dce17ff188e4cf44e3e606db66dda74cbeb70845a6ab2e053`.
+The matched-v3 RDPro Java A receipt is
+`620399fb6cc9922f5c7a2546fc7072e650664b1f94dad2f6d024b61df6292a6e`;
+it preserves the 11/26/33 counts and completes the A-versus-RA protocol
+reconciliation, but the older O/R baselines still use their frozen protocol.
+The five mir\_eval tail receipts are RH
+`a7e1f58543f7865dcfdc639c14f95ce15732a531fffb72efd17866ac3c26d261`,
+A `f74c0befd4c9cb5d4870860d5f0b19320c65378cebee9f0ac6b13e78fdc930c7`,
+RA `dc8374a2269cf118985fc709d025f451d290fd60e6b7bbee524d760742f633a0`,
+AH `18a069373cc4c97c7fb434a20595fb7fb9cc38b62f87997bcf84ff81917d3db4`,
+and RAH `805fa6dd8950bd9b37145296782f33a247c006dd0f8d955671859e4c3b87ebf4`.
 
 ## Eight-condition coverage
 
@@ -41,13 +72,13 @@ eight initial conditions.
 
 | Bank | O | R | A | H | RA | RH | AH | RAH |
 |---|---|---|---|---|---|---|---|---|
-| RDPro Java | Complete | Complete | Complete | -- | Active | -- | -- | -- |
-| RDPro Scala | Complete | Complete | Prepared offline | -- | Prepared offline | -- | -- | -- |
+| RDPro Java | Complete | Complete | Complete under v2 and matched v3 | -- | Complete under v3 | -- | -- | -- |
+| RDPro Scala | Complete | Complete | Admitted for recovery | -- | Admitted for recovery | -- | -- | -- |
 | SedonaDB | Complete | Complete | -- | -- | -- | -- | -- | -- |
-| MDAnalysis | Complete | Complete | Prepared offline | Active | Prepared offline | Active | Prepared offline | Prepared offline |
-| tslearn | Queued | Queued after O | Prepared offline | -- | Prepared offline | -- | -- | -- |
-| mir\_eval | Complete | Complete | Queued | Complete | Queued | Queued | Queued | Queued |
-| Thumbnailator | Complete | Complete | Queued after H/RH | V4-bound replacement validated and queued | Queued after A | Queued after RDPro Java RA | Queued after RA | Queued after AH |
+| MDAnalysis | Complete | Complete | Admitted for recovery | Complete | Admitted for recovery | Complete | Admitted for recovery | Admitted for recovery |
+| tslearn | Complete | Complete | Admitted for recovery | Development request validated but unsent | Admitted for recovery | -- | -- | -- |
+| mir\_eval | Complete | Complete | Complete | Complete | Complete | Complete | Complete | Complete |
+| Thumbnailator | Complete | Complete | Admitted for recovery | Complete | Admitted for recovery | Complete | Admitted for recovery | Admitted for recovery |
 
 Condition key: O = original documentation; R = generated README D1; A =
 aliases; H = source-embedded error hints; RA = D1 plus aliases; RH = D1 plus
@@ -92,7 +123,48 @@ request falls outside the six-ID allowlist; and the launcher exits successfully.
 The six corrected chains still fail through R2, so aggregate scores are
 unchanged from v2. V4 is admitted; v3 remains diagnostic-only.
 
-## Active canonical Fix-3 recovery
+## December 10 canonical recovery
+
+The December 10 audit confirmed that all earlier worker PIDs were dead, the
+completed receipts above remained intact, and the sealed successors had made
+zero calls. The first fresh preparation was rejected without a model call
+because it mixed Python 3.10 and 3.12 bindings. The admitted recovery package
+was then prepared twice with each job's frozen interpreter, runner, API bank,
+runtime, and policy. Its 13-job admission receipt preserved all old evidence
+and changed only fresh output destinations.
+
+Controller v2 started at 20:55 PST. RDPro Java matched-v3 A resolved immediately
+to a valid 69/69 completion (11/26/33 cumulative passes; SHA
+`620399fb6cc9922f5c7a2546fc7072e650664b1f94dad2f6d024b61df6292a6e`).
+Thumbnailator A and tslearn A stopped on their first API before any provider
+call because the frozen Python 3.12 environment lacked the Gemini adapter.
+Their records contain zero calls and tokens and no stable result receipt.
+
+The recorded environment transition installs exactly
+`langchain-google-genai==4.2.1` and `google-genai==1.67.0`, saves the pre/post
+dependency hashes and install log, passes both imports, and confirms the target
+model through an authenticated model-list request with zero generation calls.
+The healthy v3 controller then resumed only the untouched work:
+
+- state: `.../review_snapshot/operator/recovery-2026-12-10-v3/STATE.json`
+- admission SHA: `3eb18e127e91bee6e321b64abec6b637be634d417e3db4e66abc8ac4f631c2f1`
+- controller PID: `1823544`
+- active phase-1 children at the snapshot: Thumbnailator A `1823552` and
+  tslearn A `1823553`
+- first post-fix evidence: Thumbnailator three successful calls over two APIs,
+  including one pass; tslearn one successful call and one R0 pass
+- active paid streams: two, below the cap of three
+
+Phase 1 continues Thumbnailator A/RA/AH/RAH and tslearn A/RA. Phase 2 admits
+RDPro Scala A/RA and MDAnalysis A/RA/AH/RAH only after valid phase-1 terminal
+receipts. Source-hint authoring, hint installation, puzzles, and D2 remain
+outside this controller.
+
+## Superseded December 3 controller record
+
+The remainder of this section preserves the earlier Fix-3 controller history.
+Its paths and blocked states remain useful audit evidence, but its `active`
+labels describe the December 3 snapshot and must not be used as current status.
 
 The diagnostic-compaction correction is frozen under a new namespace. It
 preserves the blocked Fix-2 outputs, imports a previous round only when its

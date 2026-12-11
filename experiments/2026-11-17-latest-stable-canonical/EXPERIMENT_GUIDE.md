@@ -1,6 +1,6 @@
 # AIDEAL experiment guide
 
-Updated **December 3, 2026, 05:40 PST**. This guide separates completed
+Updated **December 10, 2026, PST**. This guide separates completed
 measurements, live jobs, prepared treatments, and development blockers. A live
 prefix is never reported as a result. The operational source of truth is the
 [live experiment tracker](../../evidence/LIVE_EXPERIMENT_TRACKER_2026-11-27.md).
@@ -94,22 +94,38 @@ repairs. Values are cumulative accepted programs at R0, R1, and R2.
 | RDPro Java | O | 69 | 11 | 28 | 37 |
 | RDPro Java | R | 69 | 4 | 19 | 25 |
 | RDPro Java | A | 69 | 11 | 26 | 33 |
+| RDPro Java | RA | 69 | 4 | 20 | 25 |
 | RDPro Scala | O | 261 | 22 | 41 | 50 |
 | RDPro Scala | R | 261 | 14 | 32 | 38 |
 | SedonaDB | O | 217 | 80 | 132 | 159 |
 | SedonaDB | R | 217 | 101 | 159 | 177 |
 | MDAnalysis | O | 1,514 | 619 | 832 | 929 |
 | MDAnalysis | R | 1,514 | 636 | 833 | 953 |
+| MDAnalysis | H | 1,514 | 619 | 827 | 921 |
+| MDAnalysis | RH | 1,514 | 634 | 852 | 960 |
 | mir\_eval | O | 178 | 129 | 149 | 157 |
 | mir\_eval | R | 178 | 136 | 153 | 156 |
 | mir\_eval | H | 178 | 129 | 149 | 155 |
+| mir\_eval | A | 178 | 129 | 153 | 160 |
+| mir\_eval | RA | 178 | 136 | 151 | 154 |
+| mir\_eval | RH | 178 | 136 | 151 | 156 |
+| mir\_eval | AH | 178 | 129 | 153 | 160 |
+| mir\_eval | RAH | 178 | 136 | 152 | 159 |
 | Thumbnailator | O | 221 | 74 | 130 | 152 |
 | Thumbnailator | R | 221 | 62 | 122 | 147 |
+| Thumbnailator | H | 221 | 74 | 128 | 154 |
+| Thumbnailator | RH | 221 | 62 | 125 | 150 |
+| tslearn | O | 354 | 214 | 267 | 293 |
+| tslearn | R | 354 | 223 | 273 | 290 |
 
-The MDAnalysis R condition completed on December 3 with 636/833/953 passes,
-zero infrastructure failures, zero provider-pending outcomes, and one invalid
-generation retained in the denominator. The paper-ready Original-versus-D1
-table and repair increments are in
+Across the seven Original banks, two repairs recover 628 additional programs,
+or 22.3 percentage points over the fixed 2,814-target denominator. D1 produces
+nine more pooled passes at R2, but the equal-bank mean decreases by 2.3 points;
+the guide therefore reports every bank separately. The completed treatment
+rows are also descriptive: delivery, audience use, and causal effect are
+different checks. Thumbnailator emitted no hint in its H/RH runs, and the
+RDPro Java A/RA repair-round protocols are not yet matched. The paper-ready
+tables and repair increments are in
 [the synchronized draft package](../../evidence/overleaf-draft-2026-11-27/).
 
 These results measure **native acceptance**: the audience writes both the
@@ -128,75 +144,52 @@ twice with zero provider calls but the package is not admitted to a live queue.
 
 | Bank | O | R | A | H | RA | RH | AH | RAH |
 |---|---|---|---|---|---|---|---|---|
-| RDPro Java | Complete | Complete | Complete (v2); v3 reconciliation waiting | Development | Active | Development | Development | Development |
-| RDPro Scala | Complete | Complete | Waiting final successor | Development | Waiting final successor | Development | Development | Development |
+| RDPro Java | Complete | Complete | Complete (v2 and matched v3) | Development | Complete (v3) | Development | Development | Development |
+| RDPro Scala | Complete | Complete | Admitted for recovery | Development | Admitted for recovery | Development | Development | Development |
 | SedonaDB | Complete | Complete | Development | Development | Development | Development | Development | Development |
-| MDAnalysis | Complete | Complete | Waiting final successor | Active | Waiting final successor | Active | Waiting final successor | Waiting final successor |
-| tslearn | Queued | Queued | Waiting successor | Development | Waiting successor | Development | Development | Development |
-| mir\_eval | Complete | Complete | Queued | Complete | Queued | Queued | Queued | Queued |
-| Thumbnailator | Complete | Complete | Queued | Queued | Queued | Queued | Queued | Queued |
+| MDAnalysis | Complete | Complete | Admitted for recovery | Complete | Admitted for recovery | Complete | Admitted for recovery | Admitted for recovery |
+| tslearn | Complete | Complete | Admitted for recovery | Development request validated but unsent | Admitted for recovery | Development | Development | Development |
+| mir\_eval | Complete | Complete | Complete | Complete | Complete | Complete | Complete | Complete |
+| Thumbnailator | Complete | Complete | Admitted for recovery | Complete | Admitted for recovery | Complete | Admitted for recovery | Admitted for recovery |
 
 ### 4.2 Active controller and dependency order
 
-At the guide snapshot, global controller **v6**, PID `2880456`, enforces at
-most three paid provider streams. Its state is:
+The December 10 audit found no active predecessors and preserved every earlier
+completion, blocked state, and zero-call watcher. A new immutable admission
+package schedules the remaining 13 alias-bearing conditions under an aggregate
+cap of three paid streams. The first preparation was rejected without a model
+call because its Python binding differed from the frozen packages. The admitted
+preparation binds each job to its original interpreter, exact API bank, task
+policy, runtime, and runner; only fresh output paths change.
 
-`/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/resume-2026-12-03-parallel-downstream-v6/STATE.json`
+The first admitted controller stopped safely after Thumbnailator and tslearn
+reported a missing Gemini adapter before any provider call. The environment
+transition installs the repository pins `langchain-google-genai==4.2.1` and
+`google-genai==1.67.0`, records pre/post dependency hashes, passes imports, and
+confirms the target model through an authenticated model list with zero
+generation calls.
 
-The three active streams are:
-
-1. RDPro Java RA in the external lane; Thumbnailator RH follows it.
-2. MDAnalysis H, PID `2884793`.
-3. MDAnalysis RH, PID `2884797`.
-
-The controller defers additional work rather than opening a fourth stream.
-Its verified schedule contains 14 jobs:
-
-```text
-MDAnalysis H                                      active
-MDAnalysis RH                                     active
-mir_eval RH -> A -> RA -> AH -> RAH              deferred for capacity
-tslearn O -> R -> Thumbnailator H                 deferred for capacity
-Thumbnailator A -> RA -> AH -> RAH                waits for H and RH
-```
-
-The separate external lane is:
+The healthy replacement is:
 
 ```text
-RDPro Java RA -> Thumbnailator RH
+controller: 1823544
+state:      .../review_snapshot/operator/recovery-2026-12-10-v3/STATE.json
+admission:  3eb18e127e91bee6e321b64abec6b637be634d417e3db4e66abc8ac4f631c2f1
+phase 1:    Thumbnailator A -> RA -> AH -> RAH
+            tslearn A -> RA
+            RDPro Java A (already complete; no paid rerun)
+phase 2:    RDPro Scala A -> RA
+            MDAnalysis A -> RA -> AH -> RAH
 ```
 
-After all admitted controllers and the two earlier successors finish, the final
-zero-call watcher at
-`/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/final-alias-follow-on-2026-12-03-v2`
-runs:
-
-```text
-RDPro Scala A -> RA
-MDAnalysis A -> RA -> AH -> RAH
-```
-
-These are two parallel lanes, sequential within each library. Watcher PID
-`2929111` is currently `waiting_for_all_predecessors` with zero provider calls.
-
-The serial waiter and controllers v1-v5 are superseded evidence. Do not restart
-them. The v6 supervisor owns the live MD process groups, so replacing it while
-they run would risk duplication or termination. Follow-on work must wait for a
-safe terminal handoff.
-
-A sealed zero-call successor waits at
-`/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/tslearn-source-hint-follow-on-2026-12-03-v4`.
-It cannot replace or stop v6. After a verified v6 terminal state, it runs
-tslearn A then RA, sends one reviewed source-hint authoring request, executes
-four paired controls, and stops before hint installation or H evaluation.
-
-RDPro Java Alias-only currently has a complete v2 repair-evaluator result, while
-the active RA arm uses v3 diagnostic compaction. Treat its R0 evidence separately
-and do not pool R1/R2 until the matched v3 A run completes. Its zero-call watcher
-is PID `2915191` in
-`.../review_snapshot/operator/rdpro-java-alias-v3-follow-on-2026-12-03-v1`.
-It waits for verified terminal completion of both v6 and the external lane before
-starting, so it cannot create a fourth paid stream.
+At the snapshot, Thumbnailator A runs as PID `1823552` and tslearn A as PID
+`1823553`. Successful post-fix provider calls and stable result rounds exist in
+both lanes; only two paid streams are active. RDPro Java matched-v3 A completed
+69/69 with cumulative 11/26/33 passes and receipt SHA
+`620399fb6cc9922f5c7a2546fc7072e650664b1f94dad2f6d024b61df6292a6e`.
+The controller opens phase 2 only after both phase-1 lanes reach valid terminal
+receipts. The source-hint request, hint installation, puzzles, and D2 remain
+outside this recovery controller.
 
 ### 4.3 Validated treatments not yet in the live controller
 

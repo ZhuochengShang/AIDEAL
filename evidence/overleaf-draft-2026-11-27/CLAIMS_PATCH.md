@@ -1,18 +1,25 @@
 # Overleaf claim corrections
 
 Updated on December 10, 2026. These replacements use only completed,
-protocol compatible evidence. They do not modify the live Overleaf project.
+protocol-compatible evidence. The corresponding abstract, introduction,
+experiment setup, results, and tables were applied to the live Overleaf project
+and compiled there with zero errors on December 10.
 
-## Live files that require correction
+## Live files synchronized
 
-1. `main.tex`, lines around the abstract. Replace the complete
-   `abstract` environment with `main_abstract.tex` in this folder.
-2. `introduction.tex`, system-positioning paragraphs and the empirical
-   contribution item. Use `introduction_system_claims.tex` and
-   `introduction_empirical_contribution.tex` in this folder.
-3. `experiment.tex`, stale subjects, protocol, and five-arm design. Replace
-   those subsections with `experiment_setup_current.tex` and its table inputs,
-   then use `experiment_results.tex` for the current results.
+1. `main.tex`: current abstract installed.
+2. `introduction.tex`: system positioning and empirical contributions updated;
+   the long model identifier was rewritten as prose to avoid an overfull line.
+3. `experiment.tex`: current subjects, protocol, eight-condition design, and
+   evidence boundaries installed.
+4. `experiment_results.tex`, `results_repair.tex`, and the current table inputs:
+   completed Original/D1 and treatment results installed.
+5. `relatedwork.tex`: the callable-interface comparison now states precisely
+   that AIDEAL changes shipped aliases and native diagnostic guidance.
+
+The live build reports zero LaTeX errors. Its remaining warnings are pre-existing
+ACM image-description, bibliography-metadata, and underfull-box warnings; the
+new introduction overfull warning was removed.
 
 ## Why the current claims are stale
 
