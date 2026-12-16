@@ -2,6 +2,8 @@
 
 **December 16 results.** [Open the CSV index for the six libraries](../../evidence/paper-results-2026-12-16/library-results/README.md) for each program attempt, new and cumulative passes at each repair, treatment comparisons, time, and tokens. [Read the current results](../../evidence/paper-results-2026-12-16/README.md) or [open the paper](https://www.overleaf.com/project/6994c3a9272624262d5bba44). The December 10 progress figures below are an earlier snapshot.
 
+For SedonaDB, the [branch and execution guide](../../evidence/recovery-2026-12-16-sedonadb/README.md) shows the verified Mac evaluator, the lab paths, two completed documentation baselines and the six source-treatment branches. The timing control uses a saved SQL program to distinguish native execution time from model request time.
+
 Updated **December 10, 2026, 21:08 PST**. This guide separates completed
 measurements, live jobs, prepared treatments, and development blockers. A live
 prefix is never reported as a result. The operational source of truth is the
