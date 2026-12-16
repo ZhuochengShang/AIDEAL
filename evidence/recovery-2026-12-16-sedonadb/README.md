@@ -84,6 +84,10 @@ git --git-dir="$repo" diff --stat "$study/original" "$study/combined"
 
 The experiment runs on its own source checkouts. The public Original snapshot matches the entire upstream source tree at `751453f04cd6e09842adf3073b2b3dac7d1777bc`, including four submodule pins. The source commit and the upstream commit have different history.
 
+## What a corrected call changes in a saved program
+
+On the rebuilt baseline, five saved first attempts reproduced their original exit status, output and terminal diagnostic. In the original `RS_Tile` program, supplying a fill value with padding disabled raised the native exception. We replayed two manual edits from the proposed hint. Enabling padding and omitting the fill value each let the SQL call return one tile. Both programs then failed their separate assertion, `Expected 4 tiles, got 1`. Correcting the expected count exposed a further error when the program tried to access an `x` field. Clearing the observed exception alone therefore did not make this program pass. The controls used zero model calls. [Saved programs, edits and results](SAVED_PROGRAMS_BASELINE.json) · [Replay script](replay_saved_programs.py)
+
 ## Find the live results on the lab
 
 The study runs under `review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/` on the lab. The original native builder writes to `isolated-wheel-builds/`. The [post-build driver](resume_built_wheels.py) uses a separate `validated-isolated-wheels/` directory. It reuses the compiled wheels after checking the completed build record. The new validator checks the separate Cargo directories recorded by the builder, verifies both releases' Python helper bytes, and runs the alias and hint controls before audience evaluation.
