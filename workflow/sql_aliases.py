@@ -311,7 +311,8 @@ def _all_registered_names(origin_path) -> list[str]:
 
 def prepare_alias_authoring(origin_path, source_root, development_failures, output, *,
                             expected_revision, model="gemini-3.1-flash-lite",
-                            max_output_tokens=4096, temperature=0) -> dict:
+                            max_output_tokens=4096, temperature=0,
+                            development_failures_path=None) -> dict:
     """Freeze one unsent, source-bound SQL-alias authoring request.
 
     ``development_failures`` is deliberately supplied by the caller so this
@@ -329,6 +330,21 @@ def prepare_alias_authoring(origin_path, source_root, development_failures, outp
         origin_path, source_root, expected_revision=expected_revision)
     if not isinstance(development_failures, list):
         raise ValueError("Development failures must be an explicit list")
+    failure_ref = None
+    if development_failures_path is not None:
+        raw_failure_path = Path(development_failures_path).expanduser()
+        if raw_failure_path.is_symlink():
+            raise ValueError("Development failures must be a regular file")
+        failure_path = raw_failure_path.resolve(strict=True)
+        if not failure_path.is_file():
+            raise ValueError("Development failures must be a regular file")
+        try:
+            recorded_failures = json.loads(failure_path.read_text())
+        except json.JSONDecodeError as exc:
+            raise ValueError("Development-failure evidence is not valid JSON") from exc
+        if recorded_failures != development_failures:
+            raise ValueError("Development-failure evidence differs from the model request")
+        failure_ref = bind(failure_path)
     registered = _all_registered_names(origin_path)
     request = alias_authoring_request(targets, development_failures=development_failures)
     request.update({"model": model, "max_output_tokens": max_output_tokens,
@@ -347,7 +363,7 @@ def prepare_alias_authoring(origin_path, source_root, development_failures, outp
     with ownership(output):
         request_path = output / "REQUEST.json"
         atomic_json(request_path, seal_record(request))
-        readiness = seal_record({
+        readiness = {
             "schema": READINESS_SCHEMA, "status": "ready_for_review",
             "source_root": str(source_root), "source_revision": expected_revision,
             "origin": origin_ref,
@@ -358,7 +374,11 @@ def prepare_alias_authoring(origin_path, source_root, development_failures, outp
             "held_out_content_included": False,
             "artifacts": [bind(request_path), origin_ref, *source_refs,
                           bind(Path(__file__).resolve(strict=True))],
-        })
+        }
+        if failure_ref is not None:
+            readiness["development_failures"] = failure_ref
+            readiness["artifacts"].append(failure_ref)
+        readiness = seal_record(readiness)
         atomic_json(output / "READINESS.json", readiness)
     return {"readiness": str(output / "READINESS.json"),
             "eligible_targets": len(targets), "provider_calls": 0}
@@ -382,6 +402,13 @@ def verify_alias_authoring(path) -> dict:
             or request.get("sha256") != digest(
                 {k: v for k, v in request.items() if k != "sha256"})):
         raise ValueError("Changed SQL-alias request")
+    failure_ref = value.get("development_failures")
+    if failure_ref is not None:
+        if not verify_artifact(failure_ref):
+            raise ValueError("Changed SQL-alias development failures")
+        failures = load(failure_ref["path"])
+        if failures != request.get("user", {}).get("development_failures"):
+            raise ValueError("SQL-alias request differs from its development failures")
     targets = load_registration_origins(
         value["origin"]["path"], value["source_root"],
         expected_revision=value["source_revision"])

@@ -106,13 +106,20 @@ class SqlAliasTreatmentTests(unittest.TestCase):
 
     def test_frozen_request_provider_result_and_local_candidate_are_auditable(self):
         readiness_root = self.root / 'readiness'
+        failures = [
+            {'api_id': 'sql:ST_Area', 'diagnostic': 'Unknown function st_surfacearea'}
+        ]
+        failure_path = self.root / 'development-failures.json'
+        failure_path.write_text(json.dumps(failures))
         prepared = prepare_alias_authoring(
-            self.audit, self.source,
-            [{'api_id': 'sql:ST_Area', 'diagnostic': 'Unknown function st_surfacearea'}],
-            readiness_root, expected_revision='a' * 40)
+            self.audit, self.source, failures, readiness_root,
+            expected_revision='a' * 40,
+            development_failures_path=failure_path)
         readiness = verify_alias_authoring(prepared['readiness'])
         self.assertEqual(1, readiness['eligible_targets'])
         self.assertEqual(0, readiness['provider_calls'])
+        self.assertEqual(failure_path.resolve(),
+                         Path(readiness['development_failures']['path']))
 
         provider = self.root / 'provider.py'
         response = self.response()
@@ -138,6 +145,22 @@ class SqlAliasTreatmentTests(unittest.TestCase):
         edited = self.root / 'candidate/source/rust/st_area.rs'
         self.assertIn('with_aliases', edited.read_text())
         self.assertEqual(self.text, (self.source / 'rust/st_area.rs').read_text())
+
+    def test_failure_evidence_must_match_and_remain_unchanged(self):
+        failures = [{'api_id': 'sql:ST_Area', 'diagnostic': 'failed'}]
+        path = self.root / 'failures.json'
+        path.write_text(json.dumps(failures))
+        with self.assertRaisesRegex(ValueError, 'differs from the model request'):
+            prepare_alias_authoring(
+                self.audit, self.source, [], self.root / 'mismatch',
+                expected_revision='a' * 40, development_failures_path=path)
+
+        prepared = prepare_alias_authoring(
+            self.audit, self.source, failures, self.root / 'bound-readiness',
+            expected_revision='a' * 40, development_failures_path=path)
+        path.write_text('[]\n')
+        with self.assertRaisesRegex(ValueError, 'Changed or unsafe'):
+            verify_alias_authoring(prepared['readiness'])
 
     def test_empty_alias_response_is_recorded_without_creating_a_treatment(self):
         prepared = prepare_alias_authoring(
