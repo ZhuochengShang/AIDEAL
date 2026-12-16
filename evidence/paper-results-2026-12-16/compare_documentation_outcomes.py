@@ -2,6 +2,7 @@
 
 Run with the lab study root as the argument. The CSV on stdout is derived
 from the completion files named and hashed in NATIVE_RESULT_SOURCES.csv.
+Use --treatments to compare pairs differing by one alias or hint factor.
 """
 import argparse
 from collections import Counter, defaultdict
@@ -39,31 +40,51 @@ def first_success(study, source):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("study", type=Path)
+    parser.add_argument("--treatments", action="store_true",
+                        help="Compare adding an alias or a hint to the same document")
     args = parser.parse_args()
     banks = defaultdict(dict)
     manifest = Path(__file__).with_name("NATIVE_RESULT_SOURCES.csv")
     with manifest.open(newline="") as src:
         for row in csv.DictReader(src):
             arm = row["condition"]
-            if arm in {"O", "R"}:
+            if args.treatments or arm in {"O", "R"}:
                 bank = banks[row["bank"]]
                 if arm in bank:
                     raise ValueError(f"Duplicate condition for {row['bank']}")
                 bank[arm] = first_success(args.study, row)
-    records = []
-    for name, arms in banks.items():
-        original, d1 = arms["O"], arms["R"]
-        if original.keys() != d1.keys():
-            raise ValueError(f"Target sets differ for {name}")
-        for r in range(3):
-            paired = Counter((original[t] <= r, d1[t] <= r) for t in original)
-            gained, lost = paired[False, True], paired[True, False]
-            records.append((name, f"R{r}", len(original), paired[True, True],
-                            gained, lost, paired[False, False], gained - lost))
     writer = csv.writer(sys.stdout, lineterminator="\n")
-    writer.writerow(("bank", "cumulative_round", "targets", "both_pass", "only_d1_pass",
-                     "only_original_pass", "neither_pass", "net_d1_passes"))
-    writer.writerows(records)
+    if args.treatments:
+        pairs = [("O", "A"), ("R", "RA"), ("H", "AH"), ("RH", "RAH"),
+                 ("O", "H"), ("R", "RH"), ("A", "AH"), ("RA", "RAH")]
+        writer.writerow(("bank", "without_factor", "with_factor", "added_factor",
+                         "repair_policy", "cumulative_round", "targets", "both_pass",
+                         "only_with_factor_pass", "only_without_factor_pass",
+                         "neither_pass", "net_additional_passes"))
+    else:
+        pairs = [("O", "R")]
+        writer.writerow(("bank", "cumulative_round", "targets", "both_pass", "only_d1_pass",
+                         "only_original_pass", "neither_pass", "net_d1_passes"))
+    for name, arms in banks.items():
+        for before, after in pairs:
+            if before not in arms or after not in arms:
+                continue
+            left, right = arms[before], arms[after]
+            if left.keys() != right.keys():
+                raise ValueError(f"Target sets differ for {name} {before}/{after}")
+            prefix = [name]
+            if args.treatments:
+                # The two RDPro alias studies used a different repair policy
+                # from their O/R baselines, as marked in the paper's table.
+                policy = ("different" if name in {"RDPro Java", "RDPro Scala"}
+                          and (before, after) in {("O", "A"), ("R", "RA")} else "matched")
+                added, = set(after).difference(before)
+                prefix += [before, after, added, policy]
+            for r in range(3):
+                paired = Counter((left[t] <= r, right[t] <= r) for t in left)
+                gained, lost = paired[False, True], paired[True, False]
+                writer.writerow((*prefix, f"R{r}", len(left), paired[True, True],
+                                 gained, lost, paired[False, False], gained - lost))
 
 
 if __name__ == "__main__":

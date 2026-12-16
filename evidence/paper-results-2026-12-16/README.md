@@ -48,7 +48,7 @@ We paired every Original trial with the D1 trial for the same API and counted wh
 
 ## What the comparison measures
 
-Each target contributes one Gemini 3.1 Flash-Lite trial per condition. The model writes both the program and its assertion. The native runner checks target use and execution. An independent microbenchmark instead supplies an input and checks the output against a separately specified answer. The six-library bank currently has 13 microbenchmark candidates covering 12 distinct targets and six puzzle candidates with passing controls. The only reported independent audience pilot covers two Thumbnailator tasks.
+Each target contributes one Gemini 3.1 Flash-Lite trial per condition. The model writes both the program and its assertion. The native runner checks target use and execution. An independent microbenchmark supplies an input and checks the output against a separately specified answer. The only reported independent audience pilot covers two Thumbnailator tasks. The current candidate counts and controls appear under cluster progress below.
 
 | Library or language | Selected APIs | Original, after two repairs | Generated README, after two repairs | Difference in accepted targets |
 |---|---:|---:|---:|---:|
@@ -65,6 +65,17 @@ Across the 2,814 targets, program repair recovered 628 initially unsuccessful pr
 The SedonaDB traces show both mechanisms. A documented raster loader helped the agent reach its target on the first attempt. A whitespace assumption in another generated example caused the agent to reject the correct geometry. A separate Original test followed the documented behavior for a line passed to ST_Y, yet the pinned library raised an exception. Each case identifies a concrete source of failure. None alone explains every difference in a bank. [Matched SQL counts and traces](../recovery-2026-12-16-sedonadb/PAIRED_DOCUMENTATION.json) · [Original diagnostic replay](../recovery-2026-12-16-sedonadb/ORIGINAL_TRIGGER_REPLAY.json)
 
 For aliases and hints, the native treatment table indicates which repair policies match. In Thumbnailator, no completed hint condition emitted the added message. In mir_eval, the message about matching interval and pitch counts was observed, and two treatment combinations recovered that case where their paired baselines failed. Both observations matter when interpreting differences from a single trial per target. [Full condition table](tables/completed_single_factor.tex) · [Code, public inputs, expected outputs, puzzles and treatment examples for all six libraries](https://github.com/ZhuochengShang/AIDEAL/blob/codex/sedonadb-sql-treatments/evidence/independent_bank_candidates/2026-12-16-parallel/LIBRARY_EXAMPLES.md)
+
+Pairing each target across conditions shows how gains and losses offset each other. The counts below are cumulative through R2. Each pair uses the same documentation and differs in whether one resource is enabled.
+
+| Comparison | Passed only with the resource | Passed only without it | Net change | What the recorded runs show |
+|---|---:|---:|---:|---|
+| Thumbnailator, add hints to Original | 10 | 8 | +2 | No embedded hint appeared in any of the four hint-enabled conditions. |
+| MDAnalysis, add hints to D1 | 81 | 74 | +7 | The hint appeared twice. Both corresponding D1 trials recovered in the same rounds. |
+| tslearn, add aliases to D1 | 9 | 9 | 0 | Eighteen targets changed outcome even though the totals were identical. |
+| mir_eval, add aliases to Original | 7 | 4 | +3 | More targets gained a pass than lost one in this run. These paired counts do not measure alias use. |
+
+[Download the 24 available single-factor comparisons at all three rounds](PAIRED_TREATMENT_OUTCOMES.csv). Run the linked comparison script with `--treatments` to reproduce the file. Four RDPro comparisons carry a different-repair-policy flag. All rows report one trial per target and condition.
 
 The completed RDPro Scala run with D1 and aliases accepted 14 programs initially, 33 after the first repair and 40 after the second, out of 261. Its repair policy differs from that of the D1-only baseline. Table 5 marks this result with a dagger.
 
