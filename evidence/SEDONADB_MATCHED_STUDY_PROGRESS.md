@@ -1,6 +1,6 @@
 # SedonaDB experiment
 
-Status at **December 15, 2026, 10:28 p.m. Pacific**. The 217-target SQL bank has completed the Original and generated README (D1) comparisons with Gemini 3.1 Flash-Lite. In each condition the audience wrote a SQL example and a check. It could revise a failing program twice. The score counts programs accepted by the native runner.
+Status at **December 15, 2026, 10:44 p.m. Pacific**. The 217-target SQL bank has completed the Original and generated README (D1) comparisons with Gemini 3.1 Flash-Lite. In each condition the audience wrote a SQL example and a check. It could revise a failing program twice. The score counts programs accepted by the native runner.
 
 | Condition | First attempt | After one repair | After two repairs | Audience calls | Recorded work | Token cost at study rates |
 |---|---:|---:|---:|---:|---:|---:|
@@ -71,10 +71,10 @@ Relative to `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonic
 | Exact alias and hint requests, within the study directory | `alias-readiness/REQUEST.json`, `checked-diagnostics/hint-readiness/requests/batch-000{1,2}.json` |
 | Authoring status and calls | `checked-diagnostics/authoring-controller/STATE.json` |
 | Original runtime and feature evidence | `s2-matched/original-runtime.json` |
-| Active downstream evaluation plan | `checked-diagnostics/s2-geos-matched-repair-policy/evaluation-plan.json` |
-| Future admission, execution and verified report | `checked-diagnostics/s2-geos-matched-repair-policy/admission/`, `checked-diagnostics/s2-geos-matched-repair-policy/evaluation-results/`, `checked-diagnostics/s2-geos-matched-repair-policy/final-report/` |
+| Active downstream evaluation plan | `reference-sql-controls/s2-geos-matched-repair-policy/evaluation-plan.json` |
+| Future admission, execution and verified report | `reference-sql-controls/s2-geos-matched-repair-policy/admission/`, `reference-sql-controls/s2-geos-matched-repair-policy/evaluation-results/`, `reference-sql-controls/s2-geos-matched-repair-policy/final-report/` |
 
-Authoring, admission, evaluation and reporting use release `bae4aea`. Its audience instructions match the baseline repair audit. The independent Original wheel is still built by the existing single builder. The two November completion file hashes are `cb7d8b88f3b56b2fe48b07e9a9c169ef82b12abd50d2f708e67e1d0e87a599fc` and `f0a226e0bd81eb4158a28b738c21822f7489dca9e3e69b6b8c31ad7d13104ecc`, respectively.
+Authoring uses release `bae4aea`. The downstream admission and evaluation plan uses release `4bd9225`. The audience instructions match the baseline repair audit. The independent Original wheel is still built by the existing single builder. The two November completion file hashes are `cb7d8b88f3b56b2fe48b07e9a9c169ef82b12abd50d2f708e67e1d0e87a599fc` and `f0a226e0bd81eb4158a28b738c21822f7489dca9e3e69b6b8c31ad7d13104ecc`, respectively.
 
 ## Subsequent lab build check, December 16 UTC
 
@@ -95,8 +95,25 @@ The November baseline launcher replaced an obsolete instruction forbidding repai
 
 For each of the 830 requests we checked the target, model, output allowance and study instruction. For all 396 repairs, the prior program and diagnostic produced the same feedback bytes as the saved request. The audit recorded zero differences and used zero provider calls. Its scope is the set of observed baseline failures. A new alias or hint can produce a different program or diagnostic. [Audit record](recovery-2026-12-16-sedonadb/BASELINE_FEEDBACK_AUDIT.json)
 
-The independent Original wheel build and the authoring queue operate in parallel. The active evaluation namespace is `checked-diagnostics/s2-geos-matched-repair-policy/`. The build and the admission checks use separate wheels, installations and output directories. Progress on compilation, software tests and prompt replay contributes no audience passes to the six pending conditions.
+The independent Original wheel build and the authoring queue operate in parallel. The active evaluation namespace is `reference-sql-controls/s2-geos-matched-repair-policy/`. The build and the admission checks use separate wheels, installations and output directories. Progress on compilation, software tests and prompt replay contributes no audience passes to the six pending conditions.
 
-The corrected resource reader counts unusable model replies only when the saved provider usage reconciles with the attempt. It rejects inconsistent token counts and any execution attributed to a rejected reply. The SedonaDB regression suite passed on Mac and lab (86 tests plus seven subtests), and replay used no model calls. The verified release will generate the final report at `checked-diagnostics/s2-geos-matched-repair-policy/final-report/` from the completed condition receipts.
+The earlier resource-reader audit counted unusable model replies only when the saved provider usage reconciles with the attempt. It rejects inconsistent token counts and any execution attributed to a rejected reply. The SedonaDB regression suite passed on Mac and lab (86 tests plus seven subtests), and replay used no model calls. The current pipeline will generate the final report at `reference-sql-controls/s2-geos-matched-repair-policy/final-report/` from the completed condition receipts.
 
 The lab reproduced the three supported source matches from the 137 original failures without calling Gemini. The combined source-authoring and SedonaDB tests passed on Mac and lab (104 tests and seven subtests). The corrected pipeline waits for a provider slot for resource authoring and for the existing source build before native validation.
+
+
+## What we checked before running a new condition
+
+The historical Original and D1 initial attempts both failed for each of the three hint targets. We used separately labeled reference SQL to test a valid call and a different misuse for each function. All six calls gave the expected value or native exception on the measured Original wheel. We also replayed all three original failing programs. For `rs_ensureloaded`, the program caught the SQL exception and repeated it inside a Python assertion. The control runner records both the final assertion and its visible underlying SQL error. These checks consumed zero model tokens and contributed zero audience trials. [Six reference calls](https://github.com/ZhuochengShang/AIDEAL/blob/4bd9225/studies/sedonadb/evidence/hint_control_replay.json) · [Three original failures](recovery-2026-12-16-sedonadb/ORIGINAL_TRIGGER_REPLAY.json)
+
+| Hint site | Valid reference output | Different misuse checked on the same function |
+|---|---|---|
+| `rs_ensureloaded` | The loaded example raster has width 64 | Supplying no raster argument gives the zero-argument diagnostic |
+| `ST_Y` | A point at (−3, 17.5) returns 17.5 | Supplying a second argument gives a SQL signature error |
+| `RS_Tile` | Splitting the example into 32 × 16 tiles yields four tiles | Specifying zero tile width gives a dimension error |
+
+The ST_Y reference in the pinned release promises NULL for a non-point geometry. The saved audience program checked that claim with a line string. Both the original execution and its independent replay raised `Expected POINT`, which also appears in the Rust implementation and its unit test. This documents a disagreement between the published API contract and runtime behavior. The effect of adding a hint requires a separate audience run. [Pinned reference](https://github.com/apache/sedona-db/blob/751453f04cd6e09842adf3073b2b3dac7d1777bc/docs/reference/sql/st_y.qmd) · [Pinned implementation](https://github.com/apache/sedona-db/blob/751453f04cd6e09842adf3073b2b3dac7d1777bc/rust/sedona-functions/src/st_xyzm.rs#L206)
+
+For 123 of the 152 alias-authoring targets, the lab reproduced a non-null result from a published one-expression SQL example and a native error on invalid arguments. The remaining 29 lacked a qualifying pair under this procedure. The report lists their target IDs. Once an alias is proposed, the paired checker compares the alias with its original function on the actual treatment wheel. These 123 reference pairs contribute no accepted aliases or evaluation passes. [Reference SQL, result fingerprints, errors and uncovered targets](https://github.com/ZhuochengShang/AIDEAL/blob/4bd9225/studies/sedonadb/evidence/alias_reference_replay.json)
+
+On December 16 UTC, the SedonaDB and source-authoring suites passed on both Mac and lab (108 tests plus seven subtests). The local full suite run started on the preceding control revision completed with 893 tests and 444 subtests passing. The lab verified the final alias reference file against the native replay. The detached downstream checker reports that it is waiting for authoring and admission.
