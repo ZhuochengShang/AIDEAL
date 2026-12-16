@@ -4,7 +4,7 @@ This study asks whether the same audience model can use more of SedonaDB 0.5.0's
 
 ## Results and source branches
 
-The two documentation baselines have complete audience evidence. The other six branches contain the proposed source changes. The first of four native builds has passed its baseline comparison. It matches the measured installation on all 219 registered scalar names, seven aggregate names, configured features and eight execution checks. These registry counts describe the installed runtime. The audience denominator remains 217 selected APIs. The two frozen alias-control cases also produced identical baseline outputs and diagnostics. The alias-only version is compiling. [Current baseline checks](CURRENT_BASELINE.json)
+The two documentation baselines have complete audience results. Two of the four native builds have finished. Original matches the measured installation on 219 registered scalar names, seven aggregate names, configured features and eight execution checks. The alias build passed the paired SQL controls for both new names and the positive and negative tests in the actual audience scaffold. The hint build is compiling. The six fresh audience conditions begin after the four runtimes pass their shared admission checks. [Baseline comparison](CURRENT_BASELINE.json) · [Native alias checks](ALIAS_BINARY_CONTROLS.json) · [Audience scaffold results](AUDIENCE_ALIAS_CREDIT_ALIAS.json)
 
 Empty measurement cells mean pending. Each column of pass counts is cumulative over the same 217 targets.
 
@@ -12,9 +12,9 @@ Empty measurement cells mean pending. Each column of pass counts is cumulative o
 |---|---|---|---:|---:|---:|
 | [original](https://github.com/ZhuochengShang/AIDEAL-SedonaDB/tree/study/2026-12-16-gemini-3.1-flash-lite/original) | Original | None | 80 | 132 | 159 |
 | [readme-only](https://github.com/ZhuochengShang/AIDEAL-SedonaDB/tree/study/2026-12-16-gemini-3.1-flash-lite/readme-only) | Generated | None | 101 | 159 | 177 |
-| alias-only | Original | Two aliases | — | — | — |
+| [alias-only](https://github.com/ZhuochengShang/AIDEAL-SedonaDB/tree/study/2026-12-16-gemini-3.1-flash-lite/alias-only) | Original | Two aliases | — | — | — |
 | error-hints-only | Original | Embedded hint | — | — | — |
-| readme-alias | Generated | Two aliases | — | — | — |
+| [readme-alias](https://github.com/ZhuochengShang/AIDEAL-SedonaDB/tree/study/2026-12-16-gemini-3.1-flash-lite/readme-alias) | Generated | Two aliases | — | — | — |
 | readme-error-hints | Generated | Embedded hint | — | — | — |
 | alias-error-hints | Original | Both | — | — | — |
 | combined | Generated | Both | — | — | — |
@@ -60,7 +60,7 @@ For the per-API loop, open [the shared repair runner](https://github.com/Zhuoche
 
 For local inspection these three matching files are also together under `AIDEAL_WORKSPACE/03_Experiments/2026-11-17-latest-stable-canonical/review/recovery-2026-12-16-sedonadb/operator/`. From that directory, `python3 matched_treatment_repairs.py --help` imports the SedonaDB adapter and the exact shared loop without a provider call. Their corresponding lab review folder is `review_snapshot/review/recovery-2026-12-16-sedonadb/operator/`. A measured run uses the frozen cluster plan, fixtures and verified native builds.
 
-All eight refs on the Mac and the lab start with `study/2026-12-16-gemini-3.1-flash-lite/`. The GitHub links above point to the two measured baselines. [Every source commit and tree](SOURCE_BRANCHES.json) · [Comparison with the staged native source](SOURCE_TREE_COMPARISON.json)
+All eight refs on the Mac and the lab start with `study/2026-12-16-gemini-3.1-flash-lite/`. The GitHub links above open the two measured baselines and the two checked alias versions. [Every source commit and tree](SOURCE_BRANCHES.json) · [Comparison with the staged native source](SOURCE_TREE_COMPARISON.json)
 
 On the Mac the existing library clone is at `/Users/clockorangezoe/Documents/phd_projects/code/geoAI/AIDEAL_workflow/.local/library_publications/sedonadb`. To inspect the changes without switching any checkout:
 
@@ -88,7 +88,9 @@ The experiment runs on its own source checkouts. The public Original snapshot ma
 
 On the rebuilt baseline, five saved first attempts reproduced their original exit status, output and terminal diagnostic. In the original `RS_Tile` program, supplying a fill value with padding disabled raised the native exception. We replayed two manual edits from the proposed hint. Enabling padding and omitting the fill value each let the SQL call return one tile. Both programs then failed their separate assertion, `Expected 4 tiles, got 1`. Correcting the expected count exposed a further error when the program tried to access an `x` field. Clearing the observed exception alone therefore did not make this program pass. The controls used zero model calls. [Saved programs, edits and results](SAVED_PROGRAMS_BASELINE.json) · [Replay script](replay_saved_programs.py)
 
-The frozen audience scaffold awards credit only after a query calls and materializes the requested operation. On the rebuilt baseline, the canonical raster loader returned width 64. Both proposed names raised the expected unknown-function error. A fourth query returned 64 and printed the expected witness while mentioning the two aliases in a string and a comment. The evaluator correctly rejected it for missing the requested operation. The same four checks run on each treatment build. The scaffold’s completion marker records successful target verification. Identifying which spelling a program used requires the program and its execution evidence. [Four baseline checks](AUDIENCE_ALIAS_CREDIT_BASELINE.json) · [Run the audience-scaffold checks](check_audience_alias_credit.py)
+The frozen audience scaffold awards credit only after a query calls and materializes the requested operation. On the rebuilt baseline, the canonical raster loader returned width 64. Both proposed names raised the expected unknown-function error. A fourth query returned 64 and printed the expected witness while mentioning the two aliases in a string and a comment. The evaluator correctly rejected it for missing the requested operation. On the alias build, the evaluator accepted the canonical loader and each alias. It again rejected the text-only query. [Alias build checks](AUDIENCE_ALIAS_CREDIT_ALIAS.json) The scaffold’s completion marker records successful target verification. Identifying which spelling a program used requires the program and its execution evidence. [Four baseline checks](AUDIENCE_ALIAS_CREDIT_BASELINE.json) · [Run the audience-scaffold checks](check_audience_alias_credit.py)
+
+Replaying five saved programs on the alias build produced the same two passes and three failures as Original. In the `RS_DimSize` failure, registering `RS_FromGeoTiff` changed the engine diagnostic to the next missing function, `ST_ReadRaster`, inside the loader argument. That program still failed before checking the raster dimensions. The audience will write fresh programs in the comparison. [Matched replay results](SAVED_PROGRAMS_ALIAS.json)
 
 ## Find the live results on the lab
 
