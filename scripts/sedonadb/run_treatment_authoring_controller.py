@@ -198,11 +198,13 @@ def load_plan(path: Path, expected_sha256: str) -> dict:
 
 def verify_release(plan: dict) -> tuple[Path, Path, Path]:
     release = Path(plan["release_root"]).resolve(strict=True)
-    python = Path(plan["python"]).resolve(strict=True)
+    # Invoking the symlink target can drop the venv's installed provider SDK.
+    # Keep the exact entry point that launched this controller for its child.
+    python = Path(plan["python"])
     key_file = Path(plan["key_file"]).resolve(strict=True)
     if not release.is_dir() or not python.is_file() or not key_file.is_file():
         raise ValueError("Pinned release, Python, and key file must exist")
-    if Path(sys.executable).resolve() != python:
+    if not python.is_absolute() or Path(sys.executable) != python:
         raise ValueError("Launch the controller with the pinned Python interpreter")
     for relative, expected in plan["release_files"].items():
         raw = release / relative

@@ -101,6 +101,20 @@ class SedonaTreatmentAuthoringControllerTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Changed release file"):
                 controller.verify_release(value)
 
+    def test_provider_keeps_virtual_environment_invocation(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            _, plan, _ = self.plan(root)
+            entrypoint = root / "venv" / "bin" / "python"
+            entrypoint.parent.mkdir(parents=True)
+            entrypoint.symlink_to(sys.executable)
+            plan["python"] = str(entrypoint)
+            with patch.object(sys, "executable", str(entrypoint)):
+                _, provider_python, _ = controller.verify_release(plan)
+                self.assertEqual(provider_python, entrypoint)
+            with self.assertRaisesRegex(ValueError, "pinned Python"):
+                controller.verify_release(plan)
+
     def test_changed_bound_request_is_rejected_before_call(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -231,7 +245,7 @@ class SedonaTreatmentAuthoringControllerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             plan_path, value, digest = self.plan(root, hints=1)
-            command = [str(Path(sys.executable).resolve()),
+            command = [sys.executable,
                        str(Path(value["release_root"]).resolve()
                            / "workflow/model_adapter.py")]
             calls = []
