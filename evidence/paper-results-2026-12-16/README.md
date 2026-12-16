@@ -87,6 +87,8 @@ On SedonaDB, the same missing loader name appeared in 58 of 217 initial programs
 
 ## Cluster progress at 11:52 p.m. Pacific on December 15
 
+The table below records the December 15 snapshot. The [SedonaDB study guide](../recovery-2026-12-16-sedonadb/README.md) identifies the eight source branches prepared on December 16, links the measured baselines, and lists the live build checks and audience result paths.
+
 | Library | Completed configurations out of eight per bank | Current work |
 |---|---|---|
 | RDPro | Java 4/8 and Scala 4/8 | Both alias and D1 plus alias comparisons finished. Neither bank has an admitted embedded hint. |
