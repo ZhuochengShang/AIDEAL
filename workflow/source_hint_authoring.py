@@ -84,7 +84,9 @@ def _manifest(path):
         "failure_preview", "failure_ledger", "runtime_source_roots",
         "held_out_case_ids", "held_out_api_ids", "authoring",
     }
-    if not isinstance(value, dict) or set(value) != required or value["schema_version"] != 1:
+    optional = {"registered_sql_origin"}
+    if (not isinstance(value, dict) or not required <= set(value)
+            or set(value) - required - optional or value["schema_version"] != 1):
         raise ValueError("Expected source-hint authoring manifest schema_version 1")
     if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", str(value["library_id"])) is None:
         raise ValueError("Unsafe library_id")
@@ -337,6 +339,209 @@ def _jvm_message_site(text, relative, line, frame_owner):
     }
 
 
+def _rust_lexical_tokens(text):
+    """Return code-aware Rust comments, characters, and standard strings.
+
+    A regular expression cannot safely tokenize Rust here: a quote in a line
+    comment can otherwise pair with a later error literal and hide executable
+    source.  This small scanner recognizes only the lexical forms needed for
+    the message proof and rejects unsupported or unterminated forms.
+    """
+    tokens, index, size = [], 0, len(text)
+
+    def add(kind, start, end):
+        tokens.append({"kind": kind, "start": start, "end": end,
+                       "text": text[start:end]})
+
+    while index < size:
+        if text.startswith("//", index):
+            end = text.find("\n", index + 2)
+            end = size if end < 0 else end
+            add("comment", index, end)
+            index = end
+            continue
+        if text.startswith("/*", index):
+            end = text.find("*/", index + 2)
+            nested = text.find("/*", index + 2, end if end >= 0 else size)
+            if end < 0 or nested >= 0:
+                raise ValueError("Nested or unterminated Rust block comment is unsupported")
+            end += 2
+            add("comment", index, end)
+            index = end
+            continue
+        raw = re.match(r"(?:br|r)#+?\"|(?:br|r)\"", text[index:])
+        if raw is not None:
+            raise ValueError("Rust raw strings require a dedicated lexer")
+        byte = text.startswith('b"', index)
+        if text[index] == '"' or byte:
+            start = index
+            index += 2 if byte else 1
+            while index < size:
+                if text[index] == "\\":
+                    index += 2
+                    continue
+                if text[index] == '"':
+                    index += 1
+                    add("byte_string" if byte else "string", start, index)
+                    break
+                index += 1
+            else:
+                raise ValueError("Unterminated Rust string literal")
+            continue
+        # Treat only a complete one-codepoint character as a literal.  An
+        # apostrophe without the immediate closing quote is a Rust lifetime.
+        char_start = index + 1 if text.startswith("b'", index) else index
+        if char_start < size and text[char_start] == "'":
+            cursor = char_start + 1
+            cursor += 2 if cursor < size and text[cursor] == "\\" else 1
+            if cursor < size and text[cursor] == "'":
+                end = cursor + 1
+                add("character", index, end)
+                index = end
+                continue
+        index += 1
+    return tokens
+
+
+def _masked_rust(text):
+    """Hide ordinary Rust comments and literals while preserving offsets.
+
+    Raw strings and nested block comments are deliberately rejected.  They are
+    valid Rust, but accepting them without a full lexer would make the
+    message-only byte proof ambiguous.
+    """
+    tokens = _rust_lexical_tokens(text)
+    pieces, cursor = [], 0
+    for token in tokens:
+        pieces.extend((text[cursor:token["start"]],
+                       re.sub(r"[^\n]", " ", token["text"])))
+        cursor = token["end"]
+    pieces.append(text[cursor:])
+    return "".join(pieces)
+
+
+def _rust_declaration(text, relative, line, frame_owner=None):
+    """Bind a Rust source location to one enclosing braced function."""
+    masked = _masked_rust(text)
+    lines = text.splitlines(keepends=True)
+    if not 1 <= line <= len(lines):
+        raise ValueError("Rust frame line is outside the source file")
+    target = sum(len(part) for part in lines[:line - 1])
+    expected = None
+    if frame_owner:
+        expected = frame_owner.rsplit("::", 1)[-1]
+        expected = expected.split("<", 1)[0]
+        if expected in {"{{closure}}", "{{async}}", ""}:
+            expected = None
+    pattern = re.compile(
+        r"(?:^|[;{}])\s*(?:pub(?:\([^)]*\))?\s+)?(?:const\s+)?"
+        r"(?:async\s+)?(?:unsafe\s+)?(?:extern\s+\"[^\"]+\"\s+)?"
+        r"fn\s+([A-Za-z_]\w*)\b[^;{}]*\{", re.M)
+    candidates = []
+    for match in pattern.finditer(masked):
+        name = match[1]
+        if expected is not None and name != expected:
+            continue
+        brace = masked.find("{", match.start(), match.end())
+        try:
+            end = _balanced_end(masked, brace, "{", "}")
+        except ValueError:
+            continue
+        if brace < target <= end:
+            declaration_line = text.count("\n", 0, match.start()) + 1
+            candidates.append((name, declaration_line, brace, end))
+    candidates = list(dict.fromkeys(candidates))
+    if not candidates:
+        raise ValueError("Rust frame does not identify one braced function")
+    # Rust permits an item function inside another function.  A source-only
+    # attribution has no backtrace owner, so select the unique innermost
+    # declaration containing the error site.  When an owner was supplied, the
+    # name filter above still requires exactly one matching declaration.
+    if expected is None:
+        inner_brace = max(row[2] for row in candidates)
+        candidates = [row for row in candidates if row[2] == inner_brace]
+    if len(candidates) != 1:
+        raise ValueError("Rust frame does not identify one braced function")
+    name, declaration_line, _, _ = candidates[0]
+    return name, declaration_line, f"{relative}:{declaration_line}:{name}"
+
+
+_RUST_ERROR_MACROS = (
+    "exec_err", "plan_err", "internal_err", "not_impl_err",
+    "exec_datafusion_err", "plan_datafusion_err", "sedona_internal_err",
+    "sedona_internal_datafusion_err",
+)
+
+
+def _rust_invocations(text):
+    """Yield supported Rust error expressions and their first format literal."""
+    tokens = _rust_lexical_tokens(text)
+    masked = _masked_rust(text)
+    names = "|".join(map(re.escape, _RUST_ERROR_MACROS))
+    patterns = [
+        ("rust_error_macro", re.compile(rf"\b(?:{names})!\s*\(")),
+        ("rust_datafusion_error", re.compile(
+            r"\bDataFusionError::(?:Execution|Plan|Configuration|Internal|NotImplemented)\s*\(")),
+    ]
+    for form, pattern in patterns:
+        for match in pattern.finditer(masked):
+            opening = masked.find("(", match.start(), match.end())
+            try:
+                closing = _balanced_end(masked, opening)
+            except ValueError:
+                continue
+            body_start = opening + 1
+            body_end = closing
+            token = next((token for token in tokens
+                          if body_start <= token["start"] and token["end"] <= body_end
+                          and token["kind"] in {"string", "byte_string"}), None)
+            if token is None:
+                continue
+            # A supported error macro takes the format literal as its first
+            # argument.  This excludes strings nested in an arbitrary helper
+            # call and strings that appear only inside comments.
+            prefix = masked[body_start:token["start"]].strip()
+            if form == "rust_error_macro" and prefix:
+                continue
+            # For direct DataFusion variants, accept either a direct literal or
+            # a format!(literal, ...) expression.  Arbitrary constructors fail.
+            if (form == "rust_datafusion_error" and prefix
+                    and re.fullmatch(r"format\s*!\s*\(", prefix) is None):
+                continue
+            yield {
+                "form": form, "start": match.start(), "end": closing + 1,
+                "message_start": token["start"], "message_end": token["end"],
+                "message_expression": token["text"],
+            }
+
+
+def _rust_message_site(text, relative, line, frame_owner=None):
+    """Locate one standard Rust format literal at a proven error expression."""
+    name, declaration_line, function_id = _rust_declaration(
+        text, relative, line, frame_owner)
+    lines = text.splitlines(keepends=True)
+    target = sum(len(part) for part in lines[:line - 1])
+    target_end = target + len(lines[line - 1])
+    matches = [row for row in _rust_invocations(text)
+               if row["start"] < target_end and target < row["end"]]
+    if len(matches) != 1:
+        raise ValueError("Rust frame is not one supported existing error expression")
+    row = matches[0]
+    expression = row["message_expression"]
+    if expression.startswith('b"'):
+        raise ValueError("Byte-string diagnostics are unsupported")
+    if MARKER in expression:
+        raise ValueError("Rust diagnostic is already annotated")
+    return {
+        "function_id": function_id, "declaration_line": declaration_line,
+        "error_line": line, "message_kind": "rust_format_literal",
+        "message_start": row["message_start"], "message_end": row["message_end"],
+        "message_expression": expression,
+        "exception_statement": text[row["start"]:row["end"]].strip(),
+        "frame_method": name, "rust_error_form": row["form"],
+    }
+
+
 def _map_python(path, root, mappings):
     """Map a traceback path to pinned source, requiring complete byte equality."""
     resolved = Path(path).resolve(strict=True)
@@ -369,15 +574,61 @@ def _map_jvm(filename, owner, root):
     return candidates[0].resolve(strict=True)
 
 
+def _map_rust(location, root):
+    """Map an exact Rust backtrace path into the pinned tracked checkout."""
+    path = Path(location)
+    if path.is_absolute():
+        resolved = path.resolve(strict=True)
+        if resolved.is_relative_to(root) and resolved.suffix == ".rs":
+            return resolved
+        raise ValueError("Rust frame is outside the pinned source root")
+    normalized = Path(str(path).removeprefix("./"))
+    if normalized.is_absolute() or ".." in normalized.parts or normalized.suffix != ".rs":
+        raise ValueError("Unsafe Rust frame path")
+    exact = (root / normalized).resolve()
+    candidates = []
+    if exact.is_file() and exact.is_relative_to(root):
+        candidates.append(exact)
+    if not candidates:
+        tracked = _git(root, "ls-files", "--", f"*{normalized.name}").splitlines()
+        candidates = [(root / item).resolve() for item in tracked
+                      if item == normalized.as_posix()
+                      or item.endswith("/" + normalized.as_posix())]
+    candidates = list(dict.fromkeys(candidates))
+    if len(candidates) != 1:
+        raise ValueError("Rust frame source file is absent or ambiguous")
+    return candidates[0]
+
+
 def _source_frames(diagnostic):
-    """Return ordered Python and JVM runtime frames from the public diagnostic."""
+    """Return ordered Python, JVM, and explicit Rust runtime frames."""
     frames = []
     for match in re.finditer(
             r'^\s*File "([^"]+)", line (\d+), in ([\w<>]+)\s*$', diagnostic, re.M):
         frames.append((match.start(), "python", match[1], int(match[2]), match[3]))
     for match in re.finditer(r"^\s*at ([\w.$]+)\(([^():]+):(\d+)\)\s*$", diagnostic, re.M):
         frames.append((match.start(), "jvm", match[2], int(match[3]), match[1]))
-    return sorted(frames)
+    # Common Rust backtrace form: an owner line followed by `at path.rs:L:C`.
+    for match in re.finditer(
+            r"^\s*\d+:\s+([^\n]+)\n\s+at\s+(.+?\.rs):(\d+)(?::\d+)?\s*$",
+            diagnostic, re.M):
+        frames.append((match.start(), "rust", match[2], int(match[3]), match[1].strip()))
+    # Also accept an explicitly recorded single-line Rust source frame.
+    for match in re.finditer(
+            r"^\s*at\s+(.+?\.rs):(\d+)(?::\d+)?(?:\s+in\s+([\w:<>]+))?\s*$",
+            diagnostic, re.M):
+        frames.append((match.start(), "rust", match[1], int(match[2]), match[3] or ""))
+    # The single-line Rust pattern also matches the second line of the common
+    # two-line backtrace form.  Keep one source location and prefer the record
+    # that carries its function owner.
+    unique = {}
+    for frame in sorted(frames):
+        position, language, location, line, owner = frame
+        key = language, location, line
+        previous = unique.get(key)
+        if previous is None or (owner and not previous[4]):
+            unique[key] = (position, language, location, line, owner)
+    return sorted(unique.values())
 
 
 def _window(text, declaration_line, error_line):
@@ -489,11 +740,16 @@ def _attribute_case(row, preview_paths, root, mappings, held_cases, held_apis):
                 relative = source.relative_to(root).as_posix()
                 text = source.read_text()
                 site = _python_message_site(text, relative, line, frame_owner)
-            else:
+            elif language == "jvm":
                 source = _map_jvm(location, frame_owner, root)
                 relative = source.relative_to(root).as_posix()
                 text = source.read_text()
                 site = _jvm_message_site(text, relative, line, frame_owner)
+            else:
+                source = _map_rust(location, root)
+                relative = source.relative_to(root).as_posix()
+                text = source.read_text()
+                site = _rust_message_site(text, relative, line, frame_owner)
             window, window_start, window_end = _window(
                 text, site["declaration_line"], site["error_line"])
             diag, diag_ranges = _diagnostic_excerpt(diagnostic, position)
@@ -553,6 +809,14 @@ def _replacement(site, suffix):
     if site["message_kind"] in {
             "python_fstring", "python_format_string", "scala_interpolated"}:
         return f"({expression}) + {json.dumps(suffix)}"
+    if site["message_kind"] == "rust_format_literal":
+        if not re.fullmatch(r'"(?:\\.|[^"\\\n])*"', expression):
+            raise ValueError("Rust diagnostic must remain one standard string literal")
+        # Rust error macros treat the first literal as a format string.  Escape
+        # braces in constant guidance so they cannot become format arguments.
+        escaped = (suffix.replace("\\", "\\\\").replace('"', '\\"')
+                   .replace("{", "{{").replace("}", "}}"))
+        return expression[:-1] + escaped + '"'
     raise ValueError("Unsupported message expression kind")
 
 
@@ -611,6 +875,182 @@ def _case_for_prompt(case):
         "failed_program_excerpt", "failed_program_excerpt_range",
         "failed_program_sha256", "executed_program_sha256", "oracle_status",
         "message_edit_proof")}
+
+
+def _rust_template_matches(token, message):
+    """Match one emitted diagnostic to a standard Rust format literal."""
+    if not re.fullmatch(r'"(?:\\.|[^"\\\n])*"', token):
+        return False
+    try:
+        template = json.loads(token)
+    except json.JSONDecodeError:
+        return False
+    pattern, index = [], 0
+    while index < len(template):
+        if template.startswith("{{", index):
+            pattern.append(re.escape("{")); index += 2; continue
+        if template.startswith("}}", index):
+            pattern.append(re.escape("}")); index += 2; continue
+        if template[index] == "{":
+            end = template.find("}", index + 1)
+            if end < 0:
+                return False
+            pattern.append(r".*?"); index = end + 1; continue
+        pattern.append(re.escape(template[index])); index += 1
+    return re.fullmatch("".join(pattern), message, re.S) is not None
+
+
+def _sedona_error_message(diagnostic):
+    """Extract one public Sedona error message; assertions are not hint sites."""
+    matches = re.findall(r"(?:^|\n)sedonadb\._lib\.SedonaError:\s*([^\n]+)", diagnostic)
+    if len(matches) != 1 or not matches[0].strip():
+        raise ValueError("registered_sql_failure_lacks_one_sedona_error_message")
+    return matches[0].strip()
+
+
+def _rust_site_for_message(text, relative, message):
+    """Find exactly one supported Rust error literal that emitted `message`."""
+    matches = []
+    for row in _rust_invocations(text):
+        if not _rust_template_matches(row["message_expression"], message):
+            continue
+        line = text.count("\n", 0, row["start"]) + 1
+        try:
+            site = _rust_message_site(text, relative, line)
+        except ValueError:
+            continue
+        if (site["message_start"], site["message_end"]) == (
+                row["message_start"], row["message_end"]):
+            matches.append(site)
+    if len(matches) != 1:
+        raise ValueError("registered_sql_error_message_not_unique_in_bound_source")
+    return matches[0]
+
+
+def _registered_sql_origin(path, root, revision):
+    """Open a source-bound registered-SQL origin audit without trusting docs."""
+    path = Path(path).resolve(strict=True)
+    value = load(path)
+    if (not isinstance(value, dict) or value.get("schema") != 2
+            or value.get("kind") != "registered_sql_origin_audit"
+            or value.get("source_commit") != revision
+            or not isinstance(value.get("records"), list)):
+        raise ValueError("Registered SQL origin audit does not bind this source revision")
+    records, refs = {}, [bind(path)]
+    for row in value["records"]:
+        if not isinstance(row, dict):
+            raise ValueError("Registered SQL origin audit has a malformed record")
+        api_id = row.get("api_id")
+        if not isinstance(api_id, str) or api_id in records:
+            raise ValueError("Registered SQL origin audit has invalid API identities")
+        bindings = row.get("source_registration_bindings")
+        if row.get("selection_status") == "selected" and (
+                not isinstance(bindings, list) or not bindings):
+            raise ValueError("Selected SQL API lacks source registration binding")
+        for binding in bindings or []:
+            if not isinstance(binding, dict):
+                raise ValueError("Registered SQL origin audit has a malformed binding")
+            relative = Path(binding.get("defining_file", ""))
+            source = (root / relative).resolve(strict=True)
+            if (relative.is_absolute() or ".." in relative.parts
+                    or not source.is_relative_to(root) or source.suffix != ".rs"
+                    or bind(source)["sha256"] != binding.get("source_sha256")):
+                raise ValueError("Registered SQL source binding changed or escaped root")
+            refs.append(bind(source))
+        records[api_id] = row
+    return path, records, list({ref["path"]: ref for ref in refs}.values())
+
+
+def _registered_sql_attempt(row, origin, root, revision, held_cases, held_apis):
+    """Attribute one ledger failure using exact attempt and Rust-origin evidence."""
+    api_id = row.get("api_id")
+    if api_id in held_apis:
+        raise ValueError("held_out")
+    attempts = row.get("attempts")
+    if (row.get("status") != "fail" or not isinstance(attempts, list)
+            or len(attempts) != 1):
+        raise ValueError("registered_sql_failure_lacks_one_bound_attempt")
+    directory = Path(attempts[0]).resolve(strict=True)
+    files = {
+        "provider_request": directory / "request.json",
+        "provider_process": directory / "provider.json",
+        "response": directory / "response.txt",
+        "execution_process": directory / "execution.json",
+        "stdout": directory / "stdout.txt", "stderr": directory / "stderr.txt",
+        "executed_program": directory / "ApiTest.py",
+    }
+    if not all(path.is_file() for path in files.values()):
+        raise ValueError("registered_sql_failure_attempt_is_incomplete")
+    # Every file consulted below remains hash-bound in the readiness receipt,
+    # including the provider status used to prove that this was a returned R0
+    # answer rather than an infrastructure failure.
+    evidence = {key: bind(path) for key, path in files.items()}
+    request = load(files["provider_request"])
+    provider = load(files["provider_process"])
+    process = load(files["execution_process"])
+    case_id = "registered-sql-" + digest([api_id, str(directory)])[:24]
+    if case_id in held_cases:
+        raise ValueError("held_out")
+    if (request.get("api") != api_id or request.get("round") != 0
+            or provider.get("status") != "returned"
+            or type(process.get("exit_code")) is not int
+            or process["exit_code"] in (0, 124)):
+        raise ValueError("registered_sql_failure_is_not_returned_original_r0_runtime")
+    target = _target(request, api_id)
+    # Older registered-SQL requests bind the API identity and selection receipt
+    # but do not repeat the source commit.  The origin audit supplies that exact
+    # commit binding.  If a newer request does carry a commit, it must agree.
+    if target.get("source_commit") not in (None, revision):
+        raise ValueError("registered_sql_request_targets_different_source_revision")
+    stdout = files["stdout"].read_text()
+    stderr = files["stderr"].read_text()
+    diagnostic = stdout + "\n" + stderr
+    recorded = row.get("diagnostic")
+    if not isinstance(recorded, str) or not recorded or recorded not in diagnostic:
+        raise ValueError("registered_sql_ledger_diagnostic_differs_from_attempt")
+    message = _sedona_error_message(diagnostic)
+    sources = []
+    for binding in origin.get("source_registration_bindings") or []:
+        relative = Path(binding["defining_file"])
+        source = (root / relative).resolve(strict=True)
+        text = source.read_text()
+        try:
+            site = _rust_site_for_message(text, relative.as_posix(), message)
+        except ValueError:
+            continue
+        sources.append((source, text, site))
+    if len(sources) != 1:
+        raise ValueError("registered_sql_failure_lacks_unique_bound_rust_error_site")
+    source, text, site = sources[0]
+    relative = source.relative_to(root).as_posix()
+    window, window_start, window_end = _window(
+        text, site["declaration_line"], site["error_line"])
+    diag, diag_ranges = _diagnostic_excerpt(diagnostic, 0)
+    code = files["response"].read_text()
+    program, program_start, program_end = _program_excerpt(code, target)
+    executed = files["executed_program"].read_text()
+    return {
+        "case_id": case_id, "requested_target": target,
+        "failing_function": {
+            "function_id": site["function_id"], "path": relative,
+            "declaration_line": site["declaration_line"],
+            "error_line": site["error_line"],
+        },
+        "exception_site": {key: site[key] for key in (
+            "message_kind", "message_start", "message_end",
+            "message_expression", "exception_statement")},
+        "source_window": window, "source_window_start_line": window_start,
+        "source_window_end_line": window_end,
+        "diagnostic_excerpt": diag, "diagnostic_excerpt_ranges": diag_ranges,
+        "diagnostic_sha256": bytes_sha256(diagnostic.encode()),
+        "failed_program_excerpt": program,
+        "failed_program_excerpt_range": [program_start, program_end],
+        "failed_program_sha256": bytes_sha256(code.encode()),
+        "executed_program_sha256": bytes_sha256(executed.encode()),
+        "oracle_status": "not_independently_recorded", "source": bind(source),
+        "evidence": evidence,
+        "message_edit_proof": _message_edit_proof(text, relative, site),
+    }
 
 
 def _request(settings, library_id, number, cases, system):
@@ -678,10 +1118,35 @@ def _build(manifest_path):
                 or not isinstance(value.get("scope"), str)):
             raise ValueError("Failure ledger lacks explicit records and development scope")
         artifacts.append(bind(ledger))
-        rejected.extend({"case_id": None, "api_id": row.get("api_id"),
-                         "reason": "registered_sql_failure_lacks_bound_source_function"}
-                        for row in value["records"])
-        intake_summary["registered_sql_failure_lacks_bound_source_function"] = len(value["records"])
+        origin_path = manifest.get("registered_sql_origin")
+        if origin_path is None:
+            rejected.extend({"case_id": None, "api_id": row.get("api_id"),
+                             "reason": "registered_sql_failure_lacks_bound_source_function"}
+                            for row in value["records"])
+            intake_summary["registered_sql_failure_lacks_bound_source_function"] = len(value["records"])
+        else:
+            _, origins, origin_refs = _registered_sql_origin(
+                origin_path, root, manifest["source_revision"])
+            artifacts.extend(origin_refs)
+            for row in value["records"]:
+                api_id = row.get("api_id")
+                try:
+                    origin = origins.get(api_id)
+                    if origin is None or origin.get("selection_status") != "selected":
+                        raise ValueError("registered_sql_api_lacks_selected_origin")
+                    candidate = _registered_sql_attempt(
+                        row, origin, root, manifest["source_revision"],
+                        set(manifest["held_out_case_ids"]),
+                        set(manifest["held_out_api_ids"]))
+                    candidates.append(candidate)
+                    artifacts.extend(candidate["evidence"].values())
+                    artifacts.append(candidate["source"])
+                    intake_summary["registered_sql_unique_rust_error_site"] += 1
+                except (ValueError, SyntaxError, OSError) as exc:
+                    reason = str(exc)
+                    rejected.append({"case_id": None, "api_id": api_id,
+                                     "reason": reason})
+                    intake_summary[reason.split(":", 1)[0]] += 1
     if len({case["case_id"] for case in candidates}) != len(candidates):
         raise ValueError("Attributed development cases overlap")
     candidates.sort(key=lambda row: row["case_id"])

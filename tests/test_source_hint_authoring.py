@@ -9,9 +9,10 @@ import unittest
 
 from workflow.ablation import bind, digest, load, seal_record
 from workflow.source_hint_controls import (
-    validate_source_hint_controls, verify_source_hint_controls)
+    _open_proposal, validate_source_hint_controls, verify_source_hint_controls)
 from workflow.source_hint_authoring import (
-    _jvm_message_site, _python_message_site, prepare_source_hint_authoring,
+    _jvm_message_site, _python_message_site, _rust_message_site, _source_frames,
+    prepare_source_hint_authoring,
     prepare_source_hint_candidate, render_message_only_patch,
     run_source_hint_authoring_request, validate_authoring_response,
     verify_source_hint_authoring)
@@ -337,6 +338,93 @@ print(json.dumps(p))
         self.assertTrue(proof["source_bytes_outside_message_unchanged"])
         compile(edited, "pkg/check.py", "exec")
 
+    def test_rust_format_macro_has_single_literal_message_proof(self):
+        text = '''pub fn validate(value: i32) -> datafusion_common::Result<()> {
+    if value <= 0 {
+        return exec_err!("Value {} must be positive", value);
+    }
+    Ok(())
+}
+'''
+        site = _rust_message_site(
+            text, "rust/pkg/src/lib.rs", 3, "pkg::validate")
+        self.assertEqual(site["message_kind"], "rust_format_literal")
+        self.assertEqual(site["rust_error_form"], "rust_error_macro")
+        candidate = {"exception_site": {key: site[key] for key in (
+            "message_kind", "message_start", "message_end",
+            "message_expression", "exception_statement")}}
+        edited, proof = render_message_only_patch(
+            text, "rust/pkg/src/lib.rs", candidate, "positive_value",
+            'Pass a value greater than zero; do not use {unknown}.')
+        start, end = proof["changed_span"]
+        self.assertEqual(text[:start], edited[:start])
+        self.assertEqual(text[end:], edited[start + len(proof["replacement"]):])
+        self.assertIn("[AIDEAL fix:positive_value]", edited)
+        self.assertIn("{{unknown}}", edited)
+        self.assertEqual(edited.count("value);"), 1)
+
+    def test_rust_datafusion_format_literal_is_supported_but_raw_is_not(self):
+        text = '''fn parse(value: &str) -> DataFusionError {
+    DataFusionError::Execution(format!("Bad value: {}", value))
+}
+'''
+        site = _rust_message_site(text, "src/parse.rs", 2, "parse")
+        self.assertEqual(site["rust_error_form"], "rust_datafusion_error")
+        raw = '''fn parse() -> DataFusionError {
+    DataFusionError::Execution(format!(r#"bad"#))
+}
+'''
+        with self.assertRaisesRegex(ValueError, "raw strings"):
+            _rust_message_site(raw, "src/parse.rs", 2, "parse")
+
+    def test_rust_backtrace_frame_is_parsed_without_guessing(self):
+        diagnostic = (
+            "  3: sedona_expr::validate\n"
+            "     at rust/sedona-expr/src/lib.rs:42:9\n")
+        frames = _source_frames(diagnostic)
+        self.assertEqual(frames, [(0, "rust", "rust/sedona-expr/src/lib.rs",
+                                   42, "sedona_expr::validate")])
+
+    def test_rust_non_error_expression_fails_closed(self):
+        text = '''fn validate(value: i32) -> Result<(), String> {
+    if value <= 0 { return Err(format!("bad {}", value)); }
+    Ok(())
+}
+'''
+        with self.assertRaisesRegex(ValueError, "supported existing error"):
+            _rust_message_site(text, "src/lib.rs", 2, "validate")
+
+        nested = '''fn validate(value: i32) -> datafusion_common::Result<()> {
+    if value <= 0 { return exec_err!(make_message("bad", value)); }
+    Ok(())
+}
+'''
+        with self.assertRaisesRegex(ValueError, "supported existing error"):
+            _rust_message_site(nested, "src/lib.rs", 2, "validate")
+
+    def test_rust_comments_do_not_supply_the_error_literal(self):
+        text = '''fn validate(value: i32) -> datafusion_common::Result<()> {
+    // Return the input column's metadata, including `"extension"` markers.
+    // A quote in prose must not consume the later executable string.
+    return plan_err!(
+        // "This comment is not the emitted diagnostic"
+        "actual diagnostic: {}", value);
+}
+'''
+        site = _rust_message_site(text, "src/lib.rs", 4, "validate")
+        self.assertEqual(site["message_expression"], '"actual diagnostic: {}"')
+
+    def test_rust_source_only_attribution_selects_innermost_function(self):
+        text = '''fn outer(value: i32) -> datafusion_common::Result<()> {
+    fn inner(value: i32) -> datafusion_common::Result<()> {
+        return exec_err!("inner diagnostic: {}", value);
+    }
+    inner(value)
+}
+'''
+        site = _rust_message_site(text, "src/lib.rs", 3)
+        self.assertTrue(site["function_id"].endswith(":inner"))
+
     def test_registered_sql_ledger_blocks_without_fabricated_attribution(self):
         ledger = self.root / "ledger.json"
         self.write(ledger, {"scope": "Original R0 development failures",
@@ -346,6 +434,102 @@ print(json.dumps(p))
         self.assertEqual(receipt["status"], "blocked_no_authorable_source_failure")
         self.assertEqual(receipt["estimated_provider_calls"], 0)
         self.assertEqual(receipt["counts"]["attributed_cases"], 0)
+
+    def test_registered_sql_ledger_uses_unique_source_bound_rust_error(self):
+        rust = self.source_root / "rust/pkg/src/lib.rs"
+        rust.parent.mkdir(parents=True)
+        rust.write_text('''pub fn validate_raster(actual: &str) -> datafusion_common::Result<()> {
+    if actual != "Raster" {
+        return plan_err!("RS_Test expects a Raster (Struct) argument, got {}", actual);
+    }
+    Ok(())
+}
+''')
+        _run(self.source_root, "add", ".")
+        _run(self.source_root, "commit", "-m", "Add registered SQL fixture")
+        self.revision = _run(self.source_root, "rev-parse", "HEAD")
+        target = {
+            "api_id": "sql:rs_test", "qualified_name": "rs_test", "owner": "",
+            "signature": "rs_test(raster)", "parameters": [{"name": "raster"}],
+            "preferred_public_path": "rs_test",
+        }
+        target["target_fingerprint"] = digest(target)
+        self.write(self.attempt / "request.json", {
+            "api": target["api_id"], "round": 0, "system": "audience",
+            "user": "use rs_test", "requested_target_declaration": target,
+        })
+        self.write(self.attempt / "provider.json", {"status": "returned"})
+        self.write(self.attempt / "execution.json", {"exit_code": 1})
+        diagnostic = ("sedonadb._lib.SedonaError: RS_Test expects a Raster "
+                      "(Struct) argument, got Utf8")
+        (self.attempt / "stdout.txt").write_text("")
+        (self.attempt / "stderr.txt").write_text(diagnostic + "\n")
+        (self.attempt / "response.txt").write_text(
+            'sd.sql("SELECT rs_test(\'x\')").to_arrow_table()\n')
+        (self.attempt / "ApiTest.py").write_text(
+            'sd.sql("SELECT rs_test(\'x\')").to_arrow_table()\n')
+        ledger = self.root / "sql-ledger.json"
+        self.write(ledger, {
+            "scope": "Original R0 development failures",
+            "records": [{"api_id": "sql:rs_test", "status": "fail",
+                         "category": "unknown", "diagnostic": diagnostic,
+                         "attempts": [str(self.attempt)]}],
+        })
+        origin = self.root / "registration-origin.json"
+        self.write(origin, {
+            "schema": 2, "kind": "registered_sql_origin_audit",
+            "source_commit": self.revision, "records": [{
+                "api_id": "sql:rs_test", "selection_status": "selected",
+                "source_registration_bindings": [{
+                    "defining_file": "rust/pkg/src/lib.rs",
+                    "source_sha256": bind(rust)["sha256"],
+                }],
+            }],
+        })
+        self.write_manifest(
+            failure_preview=None, failure_ledger=str(ledger),
+            registered_sql_origin=str(origin), source_revision=self.revision)
+        receipt = load(self.package()["receipt"])
+        self.assertEqual(receipt["status"], "ready_for_human_review_before_provider")
+        self.assertEqual(receipt["counts"]["attributed_cases"], 1)
+        self.assertEqual(receipt["counts"]["rejected_cases"], 0)
+        case = receipt["candidates"][0]
+        self.assertEqual(case["requested_target"]["api_id"], "sql:rs_test")
+        self.assertIn("provider_process", case["evidence"])
+        self.assertEqual(case["exception_site"]["message_kind"],
+                         "rust_format_literal")
+        self.assertEqual(case["failing_function"]["path"],
+                         "rust/pkg/src/lib.rs")
+        response = {
+            "schema_version": 1, "proposals": [{
+                "case_id": case["case_id"], "decision": "propose",
+                "requirement_id": "raster_argument",
+                "violated_requirement": "The argument must be a Raster struct.",
+                "action": "Pass a Raster expression instead of a string path.",
+                "source_quote": "if actual != \"Raster\"",
+                "corrected_program": 'sd.sql("SELECT rs_test(raster_col)")',
+            }],
+        }
+        provider = self.root / "rust-provider.py"
+        provider.write_text(
+            "import json,sys\njson.load(sys.stdin)\nprint(json.dumps(" +
+            repr({"code": json.dumps(response), "finish_reason": "STOP",
+                  "completion_metadata_expected": True}) + "))\n")
+        authoring = run_source_hint_authoring_request(
+            self.root / "package/READINESS.json",
+            receipt["request_previews"][0]["path"],
+            [sys.executable, str(provider)], self.root / "rust-authoring", 30)
+        self.assertEqual(authoring["status"],
+                         "response_validated_source_unchanged")
+        prepared = prepare_source_hint_candidate(
+            self.root / "package/READINESS.json",
+            self.root / "rust-authoring/AUTHORING.json",
+            self.root / "rust-candidate")
+        _, proposal = _open_proposal(prepared["proposal"])
+        edited = Path(proposal["sources"][0]["candidate"]["path"]).read_text()
+        self.assertIn("[AIDEAL fix:raster_argument]", edited)
+        self.assertIn('plan_err!("RS_Test expects', edited)
+        self.assertEqual(rust.read_text().count("[AIDEAL fix:"), 0)
 
 
 if __name__ == "__main__":

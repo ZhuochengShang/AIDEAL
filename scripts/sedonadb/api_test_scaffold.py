@@ -13,6 +13,8 @@ def main():
     raise AssertionError("Audience snippet was not inserted")
     # TODO API_TEST_END
     _tracked_connection.verify()
+    print("__AIDEAL_TREATMENT__ " + json.dumps(
+        _tracked_connection.treatment_evidence(), sort_keys=True))
     print("__DONE__")
 
 
