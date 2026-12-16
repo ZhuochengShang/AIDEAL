@@ -21,7 +21,10 @@ from scripts.sedonadb.build_treatment_runtimes import (
     bind as runtime_bind,
 )
 from scripts.sedonadb.validate_alias_runtimes import verify_alias_static_evidence
-from scripts.sedonadb.validate_alias_runtimes import calculate_checks
+from scripts.sedonadb.validate_alias_runtimes import calculate_checks, open_build
+from scripts.sedonadb.prepare_hint_controls import verified_entrypoint_helpers
+from scripts.sedonadb.run_treatment_evaluation_controller import verify_binding
+from scripts.sedonadb import run_treatment_admission as admission
 from scripts.sedonadb.python_entrypoint import (
     describe_python_entrypoint,
     python_entrypoint_path,
@@ -35,6 +38,80 @@ class SedonaTreatmentBuildTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
+
+    def test_helper_identity_survives_a_release_move(self):
+        built = self.root / "old-helper.py"
+        current = self.root / "new-helper.py"
+        built.write_text("# fixed verifier")
+        current.write_bytes(built.read_bytes())
+        ref = runtime_bind(built)
+        self.assertEqual([full_bind(built)], verified_entrypoint_helpers(ref, built))
+        self.assertEqual([full_bind(current), full_bind(built)],
+                         verified_entrypoint_helpers(ref, current))
+        current.write_text("# changed")
+        with self.assertRaises(ValueError):
+            verified_entrypoint_helpers(ref, current)
+        built.write_text("# changed")
+        with self.assertRaises(ValueError):
+            verified_entrypoint_helpers(ref, current)
+
+    def test_admission_reads_a_build_with_isolated_targets(self):
+        factors = ["hint"]
+        source = self.root / "source"
+        source.mkdir()
+        site = self.root / "site"
+        site.mkdir()
+        payload = site / "package.txt"
+        payload.write_text("wheel fixture")
+        hint = runtime_bind(payload)
+        tree = runtime_builder.write_tree_manifest(site, self.root / "tree.json")
+        runtime = {"wheel": hint, "extension": hint, "preflight": hint,
+                   "site_packages_tree_manifest": tree, "site_packages": str(site.resolve()),
+                   "site_packages_tree_sha256": runtime_builder.tree_digest(site)}
+        inputs = {"schema": "aideal.sedonadb_treatment_build_inputs.v2",
+                  "source_revision": "rev", "available_factors": factors,
+                  "baseline_policy": "compile_from_pinned_worktree",
+                  "hint_proposal": hint, "python": describe_python_entrypoint(Path(sys.executable)),
+                  "python_entrypoint_helper": hint}
+        build = {"schema": "aideal.sedonadb_treatment_build.v1", "status": "built_unvalidated",
+                 "source_revision": "rev", "available_factors": factors, "hint_proposal": hint,
+                 "hint_treatment_sha256": "test", "commands": {"baseline": "one", "hint": "two"},
+                 "runtimes": dict.fromkeys(("baseline", "hint"), runtime),
+                 "sources": dict.fromkeys(("baseline", "hint"),
+                                          {"root": str(source), "modified_files": {}})}
+        record = self.root / "BUILD.json"
+        inputs_path = self.root / "INPUTS.json"
+        for policy, valid in ((runtime_builder.build_cache_policy(self.root), True),
+                              (runtime_builder.build_cache_policy(self.root / "different"), False),
+                              ({"kind": "shared_cargo_target_sequential_builds"}, False)):
+            with self.subTest(policy=policy), patch(
+                    "scripts.sedonadb.validate_alias_runtimes._git",
+                    side_effect=lambda root, command, *args: "rev" if command == "rev-parse" else ""):
+                save(inputs_path, seal_record({**inputs, "build_cache_policy": policy}))
+                save(record, seal_record({**build, "inputs": runtime_bind(inputs_path)}))
+                if valid:
+                    self.assertEqual(factors, open_build(record)["available_factors"])
+                else:
+                    with self.assertRaisesRegex(ValueError, "isolated Cargo"):
+                        open_build(record)
+
+    def test_admission_emits_controller_compatible_runtime_reference(self):
+        record = self.root / "build.json"
+        alias = self.root / "alias.json"
+        alias.write_text("{}")
+        def run_step(argv, output):
+            if "--selected-manifest" in argv:
+                runtime = self.root / "admission/RUNTIMES.json"
+                runtime.parent.mkdir()
+                runtime.write_text("{}")
+        with patch.object(admission, "open_build", return_value={
+                "available_factors": ["alias"], "alias_candidate": runtime_bind(alias)}), \
+                patch.object(admission, "run", side_effect=run_step), patch("builtins.print"):
+            admission.validate_built_treatments(record, Path(sys.executable), alias, None,
+                                                alias, alias, self.root)
+        value = json.loads((self.root / "COMPLETE.json").read_text())
+        self.assertEqual(runtime_bind(self.root / "admission/RUNTIMES.json"),
+                         verify_binding(value["runtimes"]))
 
     def test_disjoint_alias_and_hint_source_edits_merge(self):
         baseline = "fn target() {\n    call();\n    plan_err!(\"bad\")\n}\n"

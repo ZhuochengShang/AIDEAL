@@ -283,6 +283,16 @@ def stage_worktree(baseline_root: Path, destination: Path, revision: str,
             "modified_files": {name: sha(destination / name) for name in sorted(expected)}}
 
 
+def build_cache_policy(output: Path) -> dict:
+    """Identity shared by the wheel builder and the native admission check."""
+    return {
+        "kind": "separate_targets_and_intermediates_per_variant",
+        "root": str((output / "cargo-target").resolve()),
+        "wheel_outputs_isolated": True,
+        "site_packages_isolated": True,
+    }
+
+
 def build_runtime(source: Path, variant: str, output: Path, maturin: Path,
                   python: dict, preflight: Path, expected_registry: Path,
                   target_root: Path) -> dict:
@@ -414,12 +424,7 @@ def main() -> int:
         "expected_registry": bind(args.expected_registry),
         "runtime_helper": bind(args.runtime_helper),
         "runtime_launcher": bind(args.runtime_launcher),
-        "build_cache_policy": {
-            "kind": "separate_targets_and_intermediates_per_variant",
-            "root": str((output / "cargo-target").resolve()),
-            "wheel_outputs_isolated": True,
-            "site_packages_isolated": True,
-        },
+        "build_cache_policy": build_cache_policy(output),
         "baseline_policy": "compile_from_pinned_worktree",
         "provider_calls": 0, "evaluation_trials": 0,
     }

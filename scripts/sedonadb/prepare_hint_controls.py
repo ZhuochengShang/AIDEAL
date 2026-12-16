@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 
 from workflow.ablation import bind, digest, load, verify_artifact
-from scripts.sedonadb.build_treatment_runtimes import tree_digest
+from scripts.sedonadb.build_treatment_runtimes import bind as bind_build_file, tree_digest
 from scripts.sedonadb.python_entrypoint import (
     describe_python_entrypoint,
     python_entrypoint_artifacts,
@@ -23,6 +23,15 @@ def atomic_json(path: Path, value) -> None:
     temporary = path.with_suffix(path.suffix + ".tmp")
     temporary.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
     os.replace(temporary, path)
+
+
+def verified_entrypoint_helpers(build_ref: dict, current_path: Path) -> list[dict]:
+    """Bind both copies when validation moves to a release with the same verifier."""
+    built_path = Path(build_ref["path"])
+    current = bind(current_path)
+    if bind_build_file(built_path) != build_ref or current["sha256"] != build_ref["sha256"]:
+        raise ValueError("Python entrypoint verifier differs from the treatment build")
+    return [current] if current["path"] == str(built_path) else [current, bind(built_path)]
 
 
 def main() -> int:
@@ -45,9 +54,8 @@ def main() -> int:
     python = describe_python_entrypoint(args.python)
     if python != build_inputs["python"]:
         raise ValueError("Hint-control Python differs from the treatment build")
-    python_helper = bind(Path(__file__).with_name("python_entrypoint.py"))
-    if python_helper != build_inputs["python_entrypoint_helper"]:
-        raise ValueError("Python entrypoint verifier differs from the treatment build")
+    helpers = verified_entrypoint_helpers(build_inputs["python_entrypoint_helper"],
+                                          Path(__file__).with_name("python_entrypoint.py"))
     proposal = load(args.proposal.resolve(strict=True))
     if (proposal.get("schema_version") != 2 or proposal.get("status") != "unvalidated"
             or proposal.get("sha256") != build["hint_treatment_sha256"]
@@ -72,7 +80,7 @@ def main() -> int:
     candidate_sources = {row["path"]: row["candidate"] for row in proposal["sources"]}
     common_artifacts = [
         bind(args.build), bind(args.proposal), bind(args.independent_controls),
-        *python_entrypoint_artifacts(python), python_helper,
+        *python_entrypoint_artifacts(python), *helpers,
         bind(args.adapter.resolve(strict=True)),
         bind(args.runtime_helper.resolve(strict=True)), bind(args.scaffold.resolve(strict=True)),
     ]

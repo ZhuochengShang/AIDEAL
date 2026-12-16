@@ -25,6 +25,8 @@ from workflow.execution import atomic_json, ownership
 from workflow.source_hint_authoring import prepare_source_hint_candidate
 from workflow.source_hint_controls import _open_proposal, validate_source_hint_controls
 from workflow.sql_aliases import prepare_alias_candidate
+from scripts.sedonadb.build_treatment_runtimes import bind as bind_runtime_file
+from scripts.sedonadb.validate_alias_runtimes import open_build
 from scripts.sedonadb.prepare_treatment_controls import prepare_alias, prepare_hints
 
 
@@ -274,15 +276,30 @@ def main() -> int:
     if hint_available:
         build_argv.extend(["--hint-proposal", hint_proposal])
     run(build_argv, output / "steps/01-build.json")
-    build = build_root / "BUILD.json"
+    return validate_built_treatments(
+        build_root / "BUILD.json", args.python, alias_plan, independent,
+        ledger_path, args.selected_manifest, output)
 
+
+def validate_built_treatments(build: Path, python: Path, alias_plan: Path | None,
+                              independent: Path | None, ledger_path: Path,
+                              selected_manifest: Path, output: Path) -> int:
+    """Run the same admission checks for freshly built and resumed sealed wheels."""
+    scripts = Path(__file__).resolve().parent
+    build_record = open_build(build)
+    alias_available = "alias" in build_record["available_factors"]
+    hint_available = "hint" in build_record["available_factors"]
+    if alias_available != bool(alias_plan) or hint_available != bool(independent):
+        raise ValueError("Control plans must cover exactly the built treatment factors")
+    alias_candidate = Path(build_record["alias_candidate"]["path"]) if alias_available else None
+    hint_proposal = Path(build_record["hint_proposal"]["path"]) if hint_available else None
     alias_validation_root = None
     if alias_available:
         alias_validation_root = output / "validation/alias"
         run([
-            args.python, scripts / "validate_alias_runtimes.py",
+            python, scripts / "validate_alias_runtimes.py",
             "--build", build, "--alias-candidate", alias_candidate,
-            "--plan", alias_plan, "--python", args.python,
+            "--plan", alias_plan, "--python", python,
             "--worker", scripts / "alias_control_worker.py",
             "--output", alias_validation_root,
         ], output / "steps/02-alias-validation.json")
@@ -292,10 +309,10 @@ def main() -> int:
     if hint_available:
         hint_plans_root = output / "controls/hint-plans"
         run([
-            args.python, scripts / "prepare_hint_controls.py",
+            python, scripts / "prepare_hint_controls.py",
             "--build", build, "--proposal", hint_proposal,
             "--independent-controls", independent,
-            "--python", args.python,
+            "--python", python,
             "--adapter", scripts / "treatment_control_adapter.py",
             "--runtime-helper", scripts / "sedona_runtime.py",
             "--scaffold", scripts / "treatment_control_scaffold.py",
@@ -318,8 +335,8 @@ def main() -> int:
 
     admission_root = output / "admission"
     admission_argv = [
-        args.python, scripts / "admit_treatment_runtimes.py",
-        "--build", build, "--selected-manifest", args.selected_manifest,
+        python, scripts / "admit_treatment_runtimes.py",
+        "--build", build, "--selected-manifest", selected_manifest,
         "--development-ledger", ledger_path,
         "--output", admission_root,
     ]
@@ -342,8 +359,8 @@ def main() -> int:
     final = seal_record({
         "schema": "aideal.sedonadb_treatment_admission_driver.v1",
         "status": "validated_not_evaluated",
-        "runtimes": bind(admission_root / "RUNTIMES.json"),
-        "available_factors": factor_status["available_factors"],
+        "runtimes": bind_runtime_file(admission_root / "RUNTIMES.json"),
+        "available_factors": build_record["available_factors"],
         "alias_candidate": (bind(alias_candidate) if alias_candidate else None),
         "hint_proposal": (bind(hint_proposal) if hint_proposal else None),
         "provider_calls_by_this_driver": 0, "evaluation_trials": 0,

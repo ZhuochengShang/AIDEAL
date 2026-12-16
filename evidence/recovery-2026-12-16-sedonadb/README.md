@@ -82,16 +82,17 @@ The experiment runs on its own source checkouts. The public Original snapshot ma
 
 ## Find the live results on the lab
 
-Under `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/isolated-wheel-builds/`:
+The study runs under `review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/` on the lab. The original native builder writes to `isolated-wheel-builds/`. The [post-build driver](resume_built_wheels.py) uses a separate `validated-isolated-wheels/` directory. It reuses the compiled wheels after checking the completed build record. The new validator checks the separate Cargo directories recorded by the builder, verifies both releases' Python helper bytes, and runs the alias and hint controls before audience evaluation.
 
-| What to inspect | Relative path |
+| What to inspect | Path under `native-caller-screen/` |
 |---|---|
-| Frozen evaluation plan and selected API manifest reference | `evaluation-plan.json` |
-| Build, install, and preflight evidence for each native version | `admission/build/` |
-| Decision after alias and hint runtime controls | `admission/COMPLETE.json` or `admission/STOPPED.json` |
-| Original wheel comparison with the measured release | `BASELINE_COMPARISON.json` |
-| Audience progress after admission | `evaluation-controller/STATE.json` |
-| Task prompt, program, diagnostic and repair history | `evaluation-results/<condition>/apis/<task>/round_*/` |
-| Checked gains, tokens and time by condition and round | `final-report/condition_rounds.csv` after completion |
+| Build, install and preflight for each native version | `isolated-wheel-builds/admission/build/` |
+| New plan, inherited evidence and current stage | `validated-isolated-wheels/evaluation-plan.json`, `HANDOFF.json`, `STATE.json` in the same directory |
+| SQL controls and admission decision | `validated-isolated-wheels/admission/validation/` and `admission/COMPLETE.json` |
+| Rebuilt baseline comparison | `validated-isolated-wheels/BASELINE_COMPARISON.json` |
+| Audience progress | `validated-isolated-wheels/evaluation-controller/STATE.json` |
+| Prompt, program, error and repairs | `validated-isolated-wheels/evaluation-results/<condition>/apis/<task>/round_*/` |
+| Completed scores, tokens and time | `validated-isolated-wheels/final-report/condition_rounds.csv` |
+| Failure of the post-build driver | `validated-isolated-wheels/STOPPED.json` |
 
 The separate third-repair follow-up continues from checked failures in the two original documentation conditions. Its results and costs belong to its own [study folder](../repair-depth-followup-2026-12-16/README.md).

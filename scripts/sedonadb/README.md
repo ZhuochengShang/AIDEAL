@@ -100,8 +100,7 @@ trigger, corrected, valid, and same-API/different-diagnostic programs on baselin
 and candidate runtimes. Combined admission replays both sets. If only one factor
 is usable, only its two conditions (`A`/`D1+A` or `H`/`D1+H`) are admitted.
 
-Builds share the sequential Cargo cache `cargo-target/shared`; source worktrees,
-wheels, installed trees, commands, and receipts remain isolated and hash-bound.
+Each source version builds under its own `cargo-target/<variant>` directory, including Cargo intermediates. This prevents a packaged wheel from changing dependencies used by the next build. Admission checks this layout and verifies each installed tree against its recorded hashes.
 Admission always compiles the baseline from its clean pinned worktree. An
 external wheel or smoke build is never reused as the admitted baseline.
 

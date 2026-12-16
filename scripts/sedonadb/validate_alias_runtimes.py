@@ -11,7 +11,7 @@ import subprocess
 import time
 
 from workflow.ablation import digest, load, verify_artifact
-from scripts.sedonadb.build_treatment_runtimes import bind, sha, tree_digest, _git
+from scripts.sedonadb.build_treatment_runtimes import bind, build_cache_policy, sha, tree_digest, _git
 from scripts.sedonadb.python_entrypoint import (
     describe_python_entrypoint,
     python_entrypoint_path,
@@ -93,15 +93,8 @@ def open_build(path: Path) -> dict:
     verify_python_entrypoint(inputs.get("python"))
     if not verify_artifact(inputs.get("python_entrypoint_helper", {})):
         raise ValueError("Python entrypoint verifier changed after treatment build")
-    cache = inputs.get("build_cache_policy", {})
-    expected_cache = str((path.parent / "cargo-target/shared").resolve())
-    if cache != {
-            "kind": "shared_cargo_target_sequential_builds",
-            "path": expected_cache,
-            "wheel_outputs_isolated": True,
-            "site_packages_isolated": True,
-    }:
-        raise ValueError("SedonaDB build does not bind the shared Cargo cache policy")
+    if inputs.get("build_cache_policy") != build_cache_policy(path.parent):
+        raise ValueError("SedonaDB build must bind isolated Cargo directories for each variant")
     if (("alias" in factors) != bool(value.get("alias_candidate"))
             or ("alias" in factors) != bool(value.get("alias_map"))
             or ("alias" in factors) != bool(value.get("alias_interfaces"))
