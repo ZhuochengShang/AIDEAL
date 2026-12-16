@@ -29,7 +29,7 @@ from source discovery and does not change the denominator.
 
 \input{tables/experiment_repositories}
 
-We cross two documentation versions with four library settings, yielding the eight conditions in Table~\ref{tab:current-condition-design}. An alias gives an existing operation another callable name. An embedded hint adds guidance to an existing exception. Each table column holds the documentation fixed, so moving down the column changes only which source features are enabled. Reading across a row compares documentation versions with the same source features.
+Table~\ref{tab:current-condition-design} lists the five primary conditions. Original supplies the published documentation and unchanged source. The next three conditions each add one resource. Combined uses the generated README, executable aliases, and guidance embedded in exception messages. Three additional conditions each omit one resource from Combined. Comparing Combined with README + aliases isolates the addition of hints. Comparing it with README + hints isolates aliases. Comparing it with aliases + hints isolates the generated README. Each comparison uses the same API targets.
 
 \input{tables/ablation_design}
 

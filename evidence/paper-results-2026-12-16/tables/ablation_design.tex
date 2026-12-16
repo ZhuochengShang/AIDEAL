@@ -1,16 +1,24 @@
 \begin{table}[t]
 \centering
-\caption{Eight conditions in the main experiment}
+\caption{Library conditions and their resources}
 \label{tab:current-condition-design}
 \footnotesize
-\begin{tabular}{@{}ll@{}}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llcc@{}}
 \toprule
-Original documentation & Generated README \\
+Condition & README & Aliases & Error hints \\
 \midrule
-No source change & No source change \\
-Aliases only & Aliases only \\
-Embedded hints only & Embedded hints only \\
-Aliases and hints & Aliases and hints \\
+\multicolumn{4}{@{}l}{\emph{Five primary conditions}} \\
+Original & Original & No & No \\
+README only & Generated & No & No \\
+Aliases only & Original & Yes & No \\
+Error hints only & Original & No & Yes \\
+Combined & Generated & Yes & Yes \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Three paired ablations}} \\
+README + aliases & Generated & Yes & No \\
+README + hints & Generated & No & Yes \\
+Aliases + hints & Original & Yes & Yes \\
 \bottomrule
 \end{tabular}
 \end{table}
