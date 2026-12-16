@@ -1,0 +1,34 @@
+{
+  "public_case": {
+    "id": "sedonadb_st_length_bound_input",
+    "kind": "micro",
+    "difficulty": "easy",
+    "task": {
+      "goal": "Compute the total planar length of an open polyline passing through the supplied vertices in order.",
+      "input_contract": "JSON object with xy, an array of ordered integer [x,y] coordinates in a planar coordinate system.",
+      "output_contract": "Print a JSON object with value equal to the length in coordinate units rounded to six decimal places."
+    },
+    "fixture_roles": [
+      {
+        "role": "input",
+        "description": "JSON object with xy, an array of ordered integer [x,y] coordinates in a planar coordinate system."
+      }
+    ],
+    "required_apis": [
+      "ST_Length"
+    ],
+    "forbidden_apis": []
+  },
+  "source_revision": "751453f04cd6e09842adf3073b2b3dac7d1777bc",
+  "control_runs": [
+    {
+      "sha256": "db63dd30a91bba2cda01543c21c483744bf14d71998d9cd3a342c9fef9072315",
+      "controls": 3
+    },
+    {
+      "sha256": "e33568a870a437a2e65d7c467a1a26fd9876dece0eacbd7569ab68322323f1ba",
+      "controls": 3
+    }
+  ],
+  "covered_by_earlier_candidate": false
+}

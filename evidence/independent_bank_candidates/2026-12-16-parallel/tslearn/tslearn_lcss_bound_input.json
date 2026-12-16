@@ -1,0 +1,34 @@
+{
+  "public_case": {
+    "id": "tslearn_lcss_bound_input",
+    "kind": "micro",
+    "difficulty": "easy",
+    "task": {
+      "goal": "Measure the longest common subsequence similarity of two time series, treating only equal observations as matches.",
+      "input_contract": "JSON with a and b, two nonempty arrays of scalar readings in time order. Set the match tolerance to zero.",
+      "output_contract": "Print a JSON object with value equal to the matched subsequence length divided by the length of the shorter series."
+    },
+    "fixture_roles": [
+      {
+        "role": "input",
+        "description": "JSON with a and b, two nonempty arrays of scalar readings in time order. Set the match tolerance to zero."
+      }
+    ],
+    "required_apis": [
+      "tslearn.metrics.dtw_variants.lcss"
+    ],
+    "forbidden_apis": []
+  },
+  "source_revision": "f6072f237313d610413359ecc899cdb9038f4b7e",
+  "control_runs": [
+    {
+      "sha256": "ae0bde6725228145944183059d08cc58935a9ccb3c58b611d930d06563196845",
+      "controls": 3
+    },
+    {
+      "sha256": "e7ec9cf4bdf853c33289b73a8de723a41f625f0e4302297099a7667f55b04f89",
+      "controls": 3
+    }
+  ],
+  "covered_by_earlier_candidate": false
+}
