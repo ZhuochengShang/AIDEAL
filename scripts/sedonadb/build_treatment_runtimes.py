@@ -38,6 +38,8 @@ from scripts.sedonadb.python_entrypoint import (
 
 REVISION = re.compile(r"[0-9a-f]{40}\Z")
 ALL_VARIANTS = ("baseline", "alias", "hint", "combined")
+# The configured 217-API bank uses the official 0.5.0 wheel with S2 enabled.
+MEASURED_FEATURES = ("s2geography",)
 
 
 def enabled_variants(alias_enabled: bool, hint_enabled: bool) -> tuple[str, ...]:
@@ -289,7 +291,8 @@ def build_runtime(source: Path, variant: str, output: Path, maturin: Path,
     python_path = python_entrypoint_path(python)
     env["PYO3_PYTHON"] = str(resolved_python_path(python))
     verify_python_entrypoint(python)
-    built = run([maturin, "build", "--release", "--locked", "--out", wheel_root],
+    built = run([maturin, "build", "--release", "--locked",
+                 "--features", ",".join(MEASURED_FEATURES), "--out", wheel_root],
                 cwd=source / "python/sedonadb", env=env, timeout=14400)
     verify_python_entrypoint(python)
     wheels = sorted(wheel_root.glob("*.whl"))
@@ -307,6 +310,8 @@ def build_runtime(source: Path, variant: str, output: Path, maturin: Path,
                    "--expected-registry", expected_registry], env=check_env, timeout=600)
     verify_python_entrypoint(python)
     identity = load(runtime_identity)
+    if sorted(identity.get("features") or []) != sorted(MEASURED_FEATURES):
+        raise ValueError("Built SedonaDB features differ from the measured 0.5.0 wheel")
     extension = Path(identity.get("extension", {}).get("path", "")).resolve(strict=True)
     if not identity.get("ready") or not extension.is_relative_to(site_root.resolve()):
         raise ValueError("SedonaDB preflight did not select the isolated treatment wheel")
@@ -389,6 +394,7 @@ def main() -> int:
         "alias_candidate": (bind(args.alias_candidate) if alias_enabled else None),
         "hint_proposal": (bind(args.hint_proposal) if hint_enabled else None),
         "maturin": bind(args.maturin), "python": python,
+        "measured_features": list(MEASURED_FEATURES),
         "python_entrypoint_helper": bind(Path(__file__).with_name("python_entrypoint.py")),
         "preflight": bind(args.preflight),
         "expected_registry": bind(args.expected_registry),

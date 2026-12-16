@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import venv
 
 from workflow.ablation import bind as full_bind, save, seal_record
@@ -136,6 +137,23 @@ class SedonaTreatmentBuildTests(unittest.TestCase):
             'env["PYO3_PYTHON"] = str(resolved_python_path(python))', source)
         self.assertIn('[python_path, "-m", "pip"', source)
         self.assertIn('[python_path, preflight', source)
+
+    def test_wheel_build_requests_s2_and_rejects_missing_feature(self):
+        helper = self.root / "preflight.py"
+        helper.touch()
+        def probe(argv, **kwargs):
+            if argv[1] == "build":
+                self.assertEqual(argv[argv.index("--features") + 1], "s2geography")
+                (argv[argv.index("--out") + 1] / "test.whl").touch()
+            elif argv[1] == helper:
+                argv[argv.index("--output") + 1].write_text('{"features": []}')
+            return {}
+        with patch.object(runtime_builder, "run", side_effect=probe):
+            with self.assertRaisesRegex(ValueError, "features differ"):
+                runtime_builder.build_runtime(
+                    self.root, "baseline", self.root, self.root / "maturin",
+                    describe_python_entrypoint(Path(sys.executable)),
+                    helper, self.root / "registry", self.root / "cache")
 
     def test_symlinked_venv_entrypoint_preserves_prefix_and_fails_closed(self):
         base = self.root / "base-env"
