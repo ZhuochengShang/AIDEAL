@@ -94,7 +94,7 @@ The table below records the December 16 snapshot. The [SedonaDB study guide](../
 | Library | Completed configurations out of eight per bank | Current work |
 |---|---|---|
 | RDPro | Java 4/8 and Scala 4/8 | Both alias and D1 plus alias comparisons finished. Neither bank has an admitted embedded hint. |
-| SedonaDB | 2/8 | All four source versions were staged. All four native builds passed admission. Six new conditions are frozen and queued. |
+| SedonaDB | 2/8 | All four source versions were staged. All four native builds passed admission. The alias-only audience is running. Five other frozen conditions follow. |
 | MDAnalysis | 5/8 | Generated README plus aliases passed 946/1,514 after two repairs. Aliases with original documentation and the combined condition are ongoing. |
 | tslearn | 4/8 | The proposed hint failed validation. The four configurations requiring a hint remain unavailable. |
 | mir_eval | 8/8 | All native configurations complete. |

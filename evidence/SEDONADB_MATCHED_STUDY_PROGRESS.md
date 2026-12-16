@@ -1,6 +1,6 @@
 # SedonaDB experiment
 
-All four SedonaDB builds passed admission. All eight branches match on the Mac, cluster and GitHub. The two documentation conditions have complete results on 217 SQL targets. The launcher froze the six alias and hint conditions and entered the cluster queue after all 32 software checks passed. [Study branches, validation and audience progress](recovery-2026-12-16-sedonadb/README.md)
+All four SedonaDB builds passed admission. All eight branches match on the Mac, cluster and GitHub. The two documentation conditions have complete results on 217 SQL targets. All 32 packaged SedonaDB software checks passed. The first of six new conditions, aliases with original documentation, is running. Its [first complete three-attempt trace](recovery-2026-12-16-sedonadb/FIRST_LIVE_ALIAS_CHAIN.json) records the SQL diagnostics, requests and responses. [Study branches, validation and audience progress](recovery-2026-12-16-sedonadb/README.md)
 
 ## Measured audience results
 
