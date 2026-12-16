@@ -19,6 +19,8 @@ The cluster study folder is `/home/zshan011/apps/aideal/studies/2026-11-17-lates
 
 [Source runs](../paper-results-2026-12-16/NATIVE_RESULT_SOURCES.csv) · [Follow-up runner](third_repair.py)
 
+Five of seven banks have completed both documents. Their third repairs recovered 98 of 484 checked failures (20.2%), adding 4.7 percentage points across the same 2,078 scheduled trials. RDPro Scala and MDAnalysis remain in progress. [Per-bank counts, tokens, and cost](VERIFIED_PROGRESS.csv) · [Paper table](../paper-results-2026-12-16/tables/third_repair.tex)
+
 ## Inspect the live comparison
 
 On the lab host, change to the follow-up folder above and run the command below. It prints one CSV row per bank and documentation condition. Final gain, recovery percentage and cumulative acceptance appear only for completed groups. Token cost uses the recorded study rates of $0.25 per million input tokens and $1.50 per million output tokens.

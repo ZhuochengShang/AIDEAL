@@ -2,9 +2,9 @@
 
 **[Open the Excel-compatible results for each library](library-results/README.md).** Start with the by-round file for new and cumulative passes, the condition comparison for changes in percentage points, or the API attempt file for individual failures, tokens and times.
 
-[Open the paper in Overleaf](https://www.overleaf.com/project/6994c3a9272624262d5bba44). This snapshot includes the compiled study tables, results discussion, repair analysis and conclusion. Table 5 compares native acceptance. Table 6 describes the independent tasks and library treatments. Table 7 pairs Original and generated documentation for each API bank. It gives initial and cumulative acceptance over the full bank, new passes over attempted repairs at each round, and mean input tokens, output tokens and seconds per scheduled API. [Rebuild Table 7 from the verified round CSV](render_repair_table.py).
+[Open the paper in Overleaf](https://www.overleaf.com/project/6994c3a9272624262d5bba44). This snapshot includes the compiled study tables, results discussion, repair analysis and conclusion. Table 5 compares native acceptance. Table 6 describes the independent tasks and library treatments. Table 7 pairs Original and generated documentation for each API bank. It gives initial and cumulative acceptance over the full bank, new passes over attempted repairs at each round, and mean input tokens, output tokens and seconds per scheduled API. Table 8 reports new passes from a separate third repair on the remaining checked failures. [Third-repair measurements](../repair-depth-followup-2026-12-16/VERIFIED_PROGRESS.csv) · [Rebuild Table 7 from the verified round CSV](render_repair_table.py).
 
-[Download the 34 verified results](NATIVE_RESULT_SOURCES.csv). Each row identifies one completed library, language and condition. It includes the API count, cumulative passes at each round, and the study-relative path and SHA-256 digests for the completion record and its launch. The lab study root is `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical`. All 34 completion records reconcile with the selected targets and have zero pending provider or infrastructure outcomes.
+[Download the 35 verified results](CURRENT_RESULT_SOURCES.csv). Each row identifies one completed library, language and condition. It includes the API count, cumulative passes at each round, and the study-relative path and SHA-256 digests for the completion record and its launch. The lab study root is `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical`. All 35 completion records reconcile with the selected targets and have zero pending provider or infrastructure outcomes. The separate third-repair launcher uses the [frozen 34-condition index](NATIVE_RESULT_SOURCES.csv) to select its original and generated README cohorts.
 
 O uses original documentation. R uses the generated README. A adds aliases, H adds source-embedded hints, and combinations enable their named resources. The Table 5 footnote identifies RDPro comparisons with different repair policies. R0 is the initial program. R1 and R2 include earlier successes and up to one or two repairs, respectively.
 
@@ -19,14 +19,14 @@ These runs check programs and assertions written by the audience model. [Runnabl
 
 ## Time and token use
 
-The 34 completed configurations contain 24,805 attributed audience calls, 100,471,170 input tokens and 6,815,547 output tokens. Their recorded attempt times sum to 48.76 hours. At the study rates of $0.25 and $1.50 per million input and output tokens, respectively, these attempts account for $35.34. Imported attempts count toward the conditions that used them. Billing for additional retries, selectively rerun jobs and resource development requires separate records.
+The 35 completed configurations contain 27,874 attributed audience calls, 110,587,152 input tokens and 7,686,345 output tokens. Their recorded attempt times sum to 53.72 hours. At the study rates of $0.25 and $1.50 per million input and output tokens, respectively, these attempts account for $39.18. Imported attempts count toward the conditions that used them. Billing for additional retries, selectively rerun jobs and resource development requires separate records.
 
 | Bank | Completed configurations | Audience calls | Input tokens | Output tokens | Recorded hours | Attributed cost |
 |---|---:|---:|---:|---:|---:|---:|
 | RDPro Java | 4 | 705 | 2,107,701 | 171,385 | 3.24 | $0.78 |
 | RDPro Scala | 4 | 2,909 | 9,493,554 | 853,786 | 11.44 | $3.65 |
 | SedonaDB | 2 | 830 | 4,111,932 | 258,556 | 0.68 | $1.42 |
-| MDAnalysis | 4 | 12,315 | 58,191,914 | 3,345,675 | 19.55 | $19.57 |
+| MDAnalysis | 5 | 15,384 | 68,307,896 | 4,216,473 | 24.50 | $23.40 |
 | tslearn | 4 | 2,290 | 10,420,919 | 699,552 | 7.90 | $3.65 |
 | mir_eval | 8 | 2,001 | 5,651,645 | 542,559 | 2.37 | $2.23 |
 | Thumbnailator | 8 | 3,755 | 10,493,505 | 944,034 | 3.58 | $4.04 |
@@ -87,17 +87,17 @@ On SedonaDB, the same missing loader name appeared in 58 of 217 initial programs
 
 ## Cluster progress at 11:52 p.m. Pacific on December 15
 
-The table below records the December 15 snapshot. The [SedonaDB study guide](../recovery-2026-12-16-sedonadb/README.md) identifies the eight source branches prepared on December 16, links the measured baselines, and lists the live build checks and audience result paths.
+The table below records the December 16 snapshot. The [SedonaDB study guide](../recovery-2026-12-16-sedonadb/README.md) identifies the eight source branches prepared on December 16, links the measured baselines, and lists the live build checks and audience result paths.
 
 | Library | Completed configurations out of eight per bank | Current work |
 |---|---|---|
 | RDPro | Java 4/8 and Scala 4/8 | Both alias and D1 plus alias comparisons finished. Neither bank has an admitted embedded hint. |
-| SedonaDB | 2/8 | All four source versions were staged. The corrected locked release build is compiling its baseline. The six new audience runs depend on paired runtime checks for two aliases and one hint. |
-| MDAnalysis | 4/8 | Two workers run concurrently. Alias has recorded outcomes for 1,140/1,514 targets and D1 plus alias 1,214/1,514. |
+| SedonaDB | 2/8 | All four source versions were staged. All four native builds passed admission. Six new conditions are frozen and queued. |
+| MDAnalysis | 5/8 | Generated README plus aliases passed 946/1,514 after two repairs. Aliases with original documentation and the combined condition are ongoing. |
 | tslearn | 4/8 | The proposed hint failed validation. The four configurations requiring a hint remain unavailable. |
 | mir_eval | 8/8 | All native configurations complete. |
 | Thumbnailator | 8/8 | All native configurations complete. |
 
-The 34 complete configurations cover 12,418 API/condition runs. Partial jobs are excluded from the percentages. The native ablation, independent task bank and later revised README (D2) are separate parts of the study. D2 has no fresh six-library comparison to report.
+The 35 complete configurations cover 13,932 API/condition runs. Partial jobs are excluded from the percentages. The native ablation, independent task bank and later revised README (D2) are separate parts of the study. D2 has no fresh six-library comparison to report.
 
 The independent candidate bank has 17 microbenchmarks for 16 distinct API targets and six puzzles. Four SedonaDB cases passed 24 additional controls in 11.79 seconds on two workers. They await review. [Public task definitions and control receipts](https://github.com/ZhuochengShang/AIDEAL/blob/2df5a13/evidence/independent_bank_candidates/2026-12-16-parallel/sedonadb/FOUR_GEOMETRY_CASES.json)

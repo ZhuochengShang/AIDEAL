@@ -126,6 +126,18 @@ class SedonaTreatmentBaseDerivationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unexpected Original/D1 differences"):
             derive(self.original, self.generated, self.split, self.root / "derived")
 
+    def test_accepts_verified_sizes_in_workflow_split_and_rejects_wrong_size(self):
+        split = json.loads(self.split.read_text())
+        del split["sha256"]
+        for ref in [split["selected_manifest"], *split["results"]]:
+            ref["bytes"] = Path(ref["path"]).stat().st_size
+        write_json(self.split, {**split, "sha256": json_digest(split)})
+        derive(self.original, self.generated, self.split, self.root / "derived")
+        split["results"][0]["bytes"] += 1
+        write_json(self.split, {**split, "sha256": json_digest(split)})
+        with self.assertRaisesRegex(ValueError, "missing or changed"):
+            derive(self.original, self.generated, self.split, self.root / "invalid")
+
     def test_rejects_a_changed_reference(self):
         self.original_completion.write_text("changed")
         with self.assertRaisesRegex(ValueError, "missing or changed"):

@@ -1,6 +1,6 @@
 # SedonaDB experiment
 
-The two documentation conditions are complete for all 217 SQL targets. The six conditions that add aliases, an embedded hint, or both are awaiting admission. As of December 16 at 3:10 a.m. Pacific, the original, alias and hint builds had passed their runtime checks. The combined build was compiling. [Current source branches, execution controls and cluster paths](recovery-2026-12-16-sedonadb/README.md)
+All four SedonaDB builds passed admission. All eight branches match on the Mac, cluster and GitHub. The two documentation conditions have complete results on 217 SQL targets. The launcher froze the six alias and hint conditions and entered the cluster queue after all 32 software checks passed. [Study branches, validation and audience progress](recovery-2026-12-16-sedonadb/README.md)
 
 ## Measured audience results
 

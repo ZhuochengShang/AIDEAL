@@ -19,6 +19,7 @@ from pathlib import Path
 
 from scripts.sedonadb.freeze_treatment_conditions import (
     selected_ids,
+    verify_artifact_binding,
     verify_matched_base_specs,
 )
 
@@ -111,12 +112,13 @@ def verified_split(path: Path, selected_ref: dict[str, str]) -> dict:
             or value.get("sha256") != json_digest(
                 {key: item for key, item in value.items() if key != "sha256"})):
         raise ValueError("Changed or unsupported SedonaDB development split")
-    verify_binding(value["selected_manifest"])
+    # Workflow receipts can include the file size alongside the content hash.
+    verify_artifact_binding(value["selected_manifest"])
     if (selected_ids(Path(value["selected_manifest"]["path"]))
             != selected_ids(Path(selected_ref["path"]))):
         raise ValueError("Development split and source specs use different API banks")
     for ref in value["results"]:
-        verify_binding(ref)
+        verify_artifact_binding(ref)
     return value
 
 

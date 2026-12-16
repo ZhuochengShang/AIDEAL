@@ -1,7 +1,7 @@
 """Pair native Original and D1 outcomes by exact API and repair round.
 
 Run with the lab study root as the argument. The CSV on stdout is derived
-from the completion files named and hashed in NATIVE_RESULT_SOURCES.csv.
+from the completion files named and hashed in CURRENT_RESULT_SOURCES.csv.
 Use --treatments to compare pairs differing by one alias or hint factor.
 """
 import argparse
@@ -44,7 +44,7 @@ def main():
                         help="Compare adding an alias or a hint to the same document")
     args = parser.parse_args()
     banks = defaultdict(dict)
-    manifest = Path(__file__).with_name("NATIVE_RESULT_SOURCES.csv")
+    manifest = Path(__file__).with_name("CURRENT_RESULT_SOURCES.csv")
     with manifest.open(newline="") as src:
         for row in csv.DictReader(src):
             arm = row["condition"]

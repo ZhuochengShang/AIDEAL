@@ -22,7 +22,7 @@ def main():
     parser.add_argument("study", type=Path)
     parser.add_argument("--api", help="Print only this qualified API target")
     args = parser.parse_args()
-    manifest = Path(__file__).with_name("NATIVE_RESULT_SOURCES.csv")
+    manifest = Path(__file__).with_name("CURRENT_RESULT_SOURCES.csv")
     writer = csv.writer(sys.stdout, lineterminator="\n")
     writer.writerow(("bank", "condition", "round", "attempted_targets", "new_passes",
                      "model_calls", "input_tokens", "output_tokens", "recorded_seconds",

@@ -4,7 +4,7 @@ This study asks whether the same audience model can use more of SedonaDB 0.5.0's
 
 ## Results and source branches
 
-The two documentation baselines have complete audience results. Three of the four native builds have finished. Original matches the measured installation on 219 registered scalar names, seven aggregate names, configured features and eight execution checks. The alias build passed the paired SQL controls for both new names and the positive and negative tests in the actual audience scaffold. The hint build passed the triggering, corrected, valid and unrelated error checks. The combined build is compiling. The six fresh audience conditions begin after the four runtimes pass their shared admission checks. [Baseline comparison](CURRENT_BASELINE.json) · [Native alias checks](ALIAS_BINARY_CONTROLS.json) · [Audience scaffold results](AUDIENCE_ALIAS_CREDIT_ALIAS.json)
+All four library builds passed the shared admission checks. The rebuilt baseline matched the original installation. Both alias-enabled builds exposed two additional SQL names. Both hint-enabled builds emitted the padding guidance at the specified native exception. All four builds registered the 217 selected SQL targets and passed eight operator checks. The six fresh conditions are frozen. The first launcher stopped before generation because it expected a two-field file receipt and encountered an optional byte count. The corrected launcher verifies both the checksum and any recorded byte count, and uses the admitted installations. [Admission receipt](ADMITTED_RUNTIMES.json) · [Fixture checks](RUNTIME_FIXTURES.json) · [Continuation](resume_after_admission.py)
 
 Empty measurement cells mean pending. Each column of pass counts is cumulative over the same 217 targets.
 
@@ -16,8 +16,8 @@ Empty measurement cells mean pending. Each column of pass counts is cumulative o
 | [error-hints-only](https://github.com/ZhuochengShang/AIDEAL-SedonaDB/tree/study/2026-12-16-gemini-3.1-flash-lite/error-hints-only) | Original | Embedded hint | — | — | — |
 | [readme-alias](https://github.com/ZhuochengShang/AIDEAL-SedonaDB/tree/study/2026-12-16-gemini-3.1-flash-lite/readme-alias) | Generated | Two aliases | — | — | — |
 | [readme-error-hints](https://github.com/ZhuochengShang/AIDEAL-SedonaDB/tree/study/2026-12-16-gemini-3.1-flash-lite/readme-error-hints) | Generated | Embedded hint | — | — | — |
-| alias-error-hints | Original | Both | — | — | — |
-| combined | Generated | Both | — | — | — |
+| [alias-error-hints](https://github.com/ZhuochengShang/AIDEAL-SedonaDB/tree/study/2026-12-16-gemini-3.1-flash-lite/alias-error-hints) | Original | Both | — | — | — |
+| [combined](https://github.com/ZhuochengShang/AIDEAL-SedonaDB/tree/study/2026-12-16-gemini-3.1-flash-lite/combined) | Generated | Both | — | — | — |
 
 In the baselines the generated README raised final acceptance from 73.3% to 81.6%. Matched outcomes show that 34 targets passed only with the generated README and 16 only with the original. This is one trial per target and document. [Target comparisons](PAIRED_DOCUMENTATION.json) · [Per-API, per-round outcomes and resources](BASELINE_PER_API_ROUND.csv)
 
@@ -46,7 +46,7 @@ The alias controls also ran on the measured installation and an independent rebu
 
 The hint-only build passed all four paired development checks across eight executions. The original build emitted the padding error. The hint build appended both remedies to that error. Corrected and valid programs returned the same results on both builds. An invalid tile width still produced the same separate error. Replaying the saved audience program also produced the full guidance. On the hint-only build, the two proposed alias names remained unavailable. On the alias-only build, the padding failure retained its original message. [Paired hint controls](HINT_BINARY_CONTROLS.json) · [Saved program on the hint build](SAVED_PROGRAMS_HINT.json) · [Hint-only alias tests](AUDIENCE_ALIAS_CREDIT_HINT.json) · [Alias-only hint tests](ALIAS_HINT_NEGATIVE_CONTROL.json)
 
-The fixture check opens the two raster files named in the measured configuration. On the measured installation and the newly built Original, alias-only and hint-only versions, SQL returned widths of 514 for `cea.tif` and 10 for `test4.tiff`, matching an independent raster reader. Each version registered all 217 selected SQL names and passed the same eight operator checks. The alias build added exactly two scalar names. The hint build had the same registry as Original. [Installation and fixture receipts](RUNTIME_FIXTURES.json) · [Reproduce the check](check_runtime_fixtures.py)
+The fixture check opens the two raster files named in the measured configuration. On the measured installation and all four newly built versions, SQL returned widths of 514 for `cea.tif` and 10 for `test4.tiff`, matching an independent raster reader. Each version registered all 217 selected SQL names and passed the same eight operator checks. Both alias-enabled builds added exactly two scalar names. The hint-only build had the same registry as Original. [Installation and fixture receipts](RUNTIME_FIXTURES.json) · [Reproduce the check](check_runtime_fixtures.py)
 
 ## Inspect the source without disturbing a run
 
@@ -64,7 +64,7 @@ For the per-API loop, open [the shared repair runner](https://github.com/Zhuoche
 
 For local inspection these three matching files are also together under `AIDEAL_WORKSPACE/03_Experiments/2026-11-17-latest-stable-canonical/review/recovery-2026-12-16-sedonadb/operator/`. From that directory, `python3 matched_treatment_repairs.py --help` imports the SedonaDB adapter and the exact shared loop without a provider call. Their corresponding lab review folder is `review_snapshot/review/recovery-2026-12-16-sedonadb/operator/`. A measured run uses the frozen cluster plan, fixtures and verified native builds.
 
-All eight refs on the Mac and the lab start with `study/2026-12-16-gemini-3.1-flash-lite/`. The GitHub links above open the two measured baselines, two checked alias versions and two checked hint versions. [Every source commit and tree](SOURCE_BRANCHES.json) · [Comparison with the staged native source](SOURCE_TREE_COMPARISON.json)
+All eight refs on the Mac and the lab start with `study/2026-12-16-gemini-3.1-flash-lite/`. All eight GitHub branches match the corresponding Mac and cluster commits, including both versions with aliases and the embedded hint together. [Every source commit and tree](SOURCE_BRANCHES.json) · [Comparison with the staged native source](SOURCE_TREE_COMPARISON.json)
 
 On the Mac the existing library clone is at `/Users/clockorangezoe/Documents/phd_projects/code/geoAI/AIDEAL_workflow/.local/library_publications/sedonadb`. To inspect the changes without switching any checkout:
 
@@ -100,19 +100,19 @@ Replaying five saved programs on the alias build produced the same two passes an
 
 ## Find the live results on the lab
 
-The study runs under `review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/` on the lab. The original native builder writes to `isolated-wheel-builds/`. The [post-build driver](resume_built_wheels.py) uses a separate `validated-isolated-wheels/` directory. It reuses the compiled wheels after checking the completed build record. The new validator checks the separate Cargo directories recorded by the builder, verifies both releases' Python helper bytes, and runs the alias and hint controls before audience evaluation.
+The study runs under `review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/` on the lab. The original native builder writes to `isolated-wheel-builds/`. The [post-build driver](resume_built_wheels.py) uses a separate `validated-isolated-wheels/` directory. It reuses the compiled wheels after checking the completed build record. The new validator checks the separate Cargo directories recorded by the builder, verifies both releases' Python helper bytes, and runs the alias and hint controls. The fresh audience uses the corrected release in `/home/zshan011/apps/aideal/releases/2026-12-16-sedonadb-receipt-sizes/` and writes under `admitted-treatment-evaluation/`. Its matching Mac copy is `AIDEAL_WORKSPACE/01_Runtime/SedonaDB_0.5.0_receipt_sizes_2026-12-16/`. All 32 packaged SedonaDB tests passed on this release.
 
 | What to inspect | Path under `native-caller-screen/` |
 |---|---|
 | Build, install and preflight for each native version | `isolated-wheel-builds/admission/build/` |
-| New plan, inherited evidence and current stage | `validated-isolated-wheels/evaluation-plan.json`, `HANDOFF.json`, `STATE.json` in the same directory |
+| Fresh evaluation plan and prior admission | `admitted-treatment-evaluation/evaluation-plan.json` and `admitted-treatment-evaluation/HANDOFF.json` |
 | SQL controls and admission decision | `validated-isolated-wheels/admission/validation/` and `admission/COMPLETE.json` |
 | Rebuilt baseline comparison | `validated-isolated-wheels/BASELINE_COMPARISON.json` |
-| Audience progress | `validated-isolated-wheels/evaluation-controller/STATE.json` |
-| Prompt, program, error and repairs | `validated-isolated-wheels/evaluation-results/<condition>/apis/<task>/round_*/` |
-| Completed scores, tokens and time | `validated-isolated-wheels/final-report/condition_rounds.csv` |
+| Audience progress | `admitted-treatment-evaluation/evaluation-controller/STATE.json` |
+| Prompt, program, error and repairs | `admitted-treatment-evaluation/evaluation-results/<condition>/apis/<task>/round_*/` |
+| Completed scores, tokens and time | `admitted-treatment-evaluation/final-report/condition_rounds.csv` |
 | Failure of the post-build driver | `validated-isolated-wheels/STOPPED.json` |
 
-The hint analysis follows the error from the engine to the next repair request. For each condition it counts native exceptions carrying the exact installed message, subsequent attempts that received it, and passes on those attempts. A message emitted on the last repair has no subsequent attempt. A quoted copy in a later diagnostic receives its own count. The audit found zero instances of the installed guidance in the two documentation baselines across 830 requests and 829 native executions. The ordinary padding error did reach the original audience once. The [audit](audit_treatment_hint_delivery.py) reads finished run evidence and makes zero model calls. Its output is `hint-delivery/hint_delivery.csv` alongside the validated run and a JSON file identifying each observed event.
+The hint analysis follows the error from the engine to the next repair request. For each condition it counts native exceptions carrying the exact installed message, subsequent attempts that received it, and passes on those attempts. A message emitted on the last repair has no subsequent attempt. A quoted copy in a later diagnostic receives its own count. The audit found zero instances of the installed guidance in the two documentation baselines across 830 requests and 829 native executions. The ordinary padding error did reach the original audience once. The [audit](audit_treatment_hint_delivery.py) reads finished run evidence and makes zero model calls. Its output is `admitted-treatment-evaluation/hint-delivery/hint_delivery.csv` and a JSON file identifying each observed event.
 
 The separate third-repair follow-up continues from checked failures in the two documentation conditions. One completed example shows what native recovery can mean. With Original documentation, the first three programs for `RS_DimSize` failed while loading a raster. The third repair switched to `RS_Example()`, observed dimensions of 64 by 32, and verified that the raster and its first band had equal widths. The generated README program had passed on the first try using the supplied 10 by 10 file. The two programs passed their own assertions on different inputs. This follow-up adds one observed Original recovery and used 7,670 input tokens and 436 output tokens for that repair. [Five recorded attempts](RS_DIMSIZE_THIRD_REPAIR.json) · [Separate study design and totals](../repair-depth-followup-2026-12-16/README.md)

@@ -11,3 +11,10 @@ SedonaDB shows how a higher initial acceptance rate can leave fewer programs to 
 In tslearn, the initial ranking reversed. The generated README led by nine passes on the first try (223 versus 214 of 354). The two repairs recovered 67 programs with the generated README and 79 with the original, leaving the original three passes ahead (293 versus 290). This reversal illustrates why we report initial acceptance, recovery among attempted repairs, and final acceptance separately.
 
 Across all APIs, the generated README reduced mean input from 10.73 to 6.44 thousand tokens per API. Mean output rose from 0.54 to 0.58 thousand tokens, and mean time rose from 14.5 to 14.8 seconds. The reduction in input volume did not translate into a reduction in elapsed work per API.
+
+\paragraph{Does a third repair still help?}
+Table~\ref{tab:third-repair} follows programs with a checked failure after the second repair. Fixed/tried counts newly accepted programs among those eligible. Gain measures the increase in acceptance across all scheduled APIs in that bank and documentation condition, in percentage points (pp). Dashes mark unfinished runs.
+
+\input{tables/third_repair}
+
+Five banks have completed this follow-up under both documents. Across their 2,078 original trials, the first, second and third repairs added 398, 161 and 98 passes, respectively (19.2, 7.7 and 4.7 percentage points). The third repair recovered 98 of 484 eligible failures (20.2\%). Its benefit varied by bank and document. With the generated README, it added 18 passes for Thumbnailator but only two for mir\_eval. Two repairs capture much of the observed recovery on these banks, although a third still yields measurable gains. RDPro Scala and MDAnalysis remain open.

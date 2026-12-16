@@ -190,7 +190,7 @@ def collect(study, records):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--study", type=Path, required=True, help="Cluster root containing the completions")
-    parser.add_argument("--manifest", type=Path, default=Path(__file__).with_name("NATIVE_RESULT_SOURCES.csv"))
+    parser.add_argument("--manifest", type=Path, default=Path(__file__).with_name("CURRENT_RESULT_SOURCES.csv"))
     parser.add_argument("--output", type=Path, required=True, help="Destination for comparisons/ and attempts/")
     args = parser.parse_args()
     with args.manifest.open(newline="") as f:
