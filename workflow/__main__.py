@@ -49,6 +49,22 @@ def main():
     p.add_argument('--condition', choices=CONDITIONS)
     p.add_argument('--max-units', type=int, help='Bound work this invocation without changing the denominator')
     p.add_argument('--retry-provider', action='store_true', help='Explicitly allow another bounded batch of transport attempts; preserve all prior calls')
+    p = sub.add_parser('freeze-d2', help='Validate a development/held-out split and freeze revised D2 documents without model calls')
+    p.add_argument('--contract', required=True, help='Completed hash-bound D2 split contract JSON')
+    p.add_argument('--output', required=True, help='New versioned freeze directory; it must not already exist')
+    p = sub.add_parser('verify-d2', help='Verify a frozen D2 receipt and every bound input')
+    p.add_argument('--frozen', required=True, help='Path to the D2 frozen.json receipt')
+    p = sub.add_parser('validate-independent-bank', help='Run reference, wrong-output, and no-target controls without a model call')
+    p.add_argument('--manifest', required=True, help='Candidate manifest with separate public and private banks')
+    p.add_argument('--output', required=True, help='New evidence directory; it must not already exist')
+    p = sub.add_parser('freeze-independent-bank', help='Freeze a twice-validated independent bank after human review')
+    p.add_argument('--manifest', required=True)
+    p.add_argument('--validation', required=True, action='append',
+                   help='Passed VALIDATION.json; supply at least two in reviewed order')
+    p.add_argument('--review', required=True, help='Human review receipt bound to the validations')
+    p.add_argument('--output', required=True, help='New freeze directory; it must not already exist')
+    p = sub.add_parser('verify-independent-bank', help='Verify a frozen independent-bank receipt and its bound inputs')
+    p.add_argument('--frozen', required=True)
     args = parser.parse_args()
 
     # Development subcommands register a handler with the parser.
@@ -74,6 +90,28 @@ def main():
     elif args.command == 'run-evaluation':
         from .evaluation_readme import run_evaluation
         result = run_evaluation(args.study, args.output, args.condition, args.max_units, args.retry_provider)
+    elif args.command == 'freeze-d2':
+        from .d2_freeze import freeze_d2
+        result = freeze_d2(args.contract, args.output)
+    elif args.command == 'verify-d2':
+        from .d2_freeze import open_d2_freeze
+        frozen = open_d2_freeze(args.frozen)
+        result = {'verified': True, 'freeze_sha256': frozen['freeze_sha256'],
+                  'library': frozen['library'], 'd2_documents': frozen['d2_documents'],
+                  'development_cases': len(frozen['development']['case_ids']),
+                  'held_out_cases': len(frozen['held_out']['case_ids'])}
+    elif args.command == 'validate-independent-bank':
+        from .independent_bank import validate_independent_bank
+        result = validate_independent_bank(args.manifest, args.output)
+    elif args.command == 'freeze-independent-bank':
+        from .independent_bank import freeze_independent_bank
+        result = freeze_independent_bank(args.manifest, args.validation, args.review, args.output)
+    elif args.command == 'verify-independent-bank':
+        from .independent_bank import open_independent_freeze
+        frozen = open_independent_freeze(args.frozen)
+        result = {'verified': True, 'freeze_sha256': frozen['freeze_sha256'],
+                  'library': frozen['library'], 'source_revision': frozen['source_revision'],
+                  'provider_calls': frozen['provider_calls']}
     elif args.command == 'attach':
         from .worktrees import attach
         result = attach(args.repo, args.config, args.output)
@@ -90,6 +128,8 @@ def main():
                 'entrypoint': 'attach --repo PATH --config YAML --output PATH',
                 'evaluation_tasks': ['microtests', 'puzzles'],
                 'readme_evaluation': 'freeze-evaluation then run-evaluation; requires configured oracle/model adapters',
+                'd2_development': 'freeze-d2 then verify-d2; fresh evaluation uses design=d2_followup and the frozen receipt',
+                'independent_banks': 'validate-independent-bank twice, review, freeze-independent-bank, then verify-independent-bank',
                 'treatment_development': 'preview-library, propose-library, bundle-proposals, install-treatments',
                 'native_hint_development': 'preview-native-hints, propose-native-hints, validate-native-hints, install-native-hints',
                 'compatibility_commands': 'Earlier treatment commands remain callable; see docs/TREATMENT_WORKFLOW.md',

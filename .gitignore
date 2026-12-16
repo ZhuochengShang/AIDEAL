@@ -1,0 +1,38 @@
+# Local caches and build products
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+build/
+dist/
+node_modules/
+target/
+*.class
+.DS_Store
+
+# Local credentials and machine-specific configuration
+.env
+.env.*
+!.env.example
+credentials.json
+*service-account*.json
+*.pem
+*.key
+configs/*.local.*
+
+# Runtime evidence belongs in the configured study/workspace, not this checkout
+.local/
+.runs/
+.aideal_exec/
+outputs/
+runs/
+attachments/
+*.log
+
+# Rebuild these review artifacts with scripts/build_code_map.py
+docs/CODE_MAP.html
+docs/FUNCTION_INDEX.md
+docs/function_map.json

@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "visibility": "public",
+  "library": "RDPro",
+  "source_revision": "547f7f912131a8032f6b5d26991415a5faf05cef",
+  "cases": [
+    {
+      "id": "rdpro_raster_bounds_and_tiles_01",
+      "kind": "puzzle",
+      "difficulty": "medium",
+      "task": {
+        "goal": "Use raster metadata to classify the provided pixel locations and report the grid's total tile count.",
+        "input_contract": "A fixture supplies inclusive lower bounds, exclusive upper bounds, tile dimensions, and two pixel locations.",
+        "output_contract": "Print one JSON object containing two in-range booleans and one integer tile count."
+      },
+      "fixture_roles": [
+        {
+          "role": "grid_spec",
+          "description": "Raster bounds, tile dimensions, and two query pixels."
+        }
+      ],
+      "required_apis": [
+        "edu.ucr.cs.bdlab.beast.geolite.RasterMetadata.isPixelInRange",
+        "edu.ucr.cs.bdlab.beast.geolite.RasterMetadata.numTiles"
+      ],
+      "forbidden_apis": [
+        "AIDEALAliases.pixelInRange",
+        "AIDEALAliases.totalTiles"
+      ]
+    }
+  ]
+}

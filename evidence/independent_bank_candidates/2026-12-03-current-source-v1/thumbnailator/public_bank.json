@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "visibility": "public",
+  "library": "Thumbnailator",
+  "source_revision": "c9d99613878bbbf1f4d9369585b4cb5352c3b474",
+  "cases": [
+    {
+      "id": "thumbnailator_fit_dimensions_02",
+      "kind": "puzzle",
+      "difficulty": "easy",
+      "task": {
+        "goal": "Resize an in-memory image to fit inside the supplied bounding box while preserving aspect ratio, then report the result dimensions.",
+        "input_contract": "A fixture supplies the source width and height and the maximum output width and height.",
+        "output_contract": "Print one JSON object containing the output width and height."
+      },
+      "fixture_roles": [
+        {
+          "role": "dimensions",
+          "description": "Source image dimensions and maximum output dimensions."
+        }
+      ],
+      "required_apis": [
+        "net.coobird.thumbnailator.Thumbnails.of",
+        "net.coobird.thumbnailator.Thumbnails.Builder.size"
+      ],
+      "forbidden_apis": [
+        "java.awt.Image.getScaledInstance"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,156 @@
+{
+  "scope": "Early alias-only native SQL control before combined build and formal admission",
+  "baseline_evidence": {
+    "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/baseline-alias-control-replay/CURRENT_BASELINE.json",
+    "sha256": "4cc0f2e5951e98c61db40bc5d2b8a061403cea0d6b3e55401549021696677c29"
+  },
+  "proposal": {
+    "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/isolated-wheel-builds/admission/candidates/alias/CANDIDATE.json",
+    "sha256": "82a3221a9dd219d2ffb2b6b91875e09da3547a522612b4b4186b79680eb1ca4b"
+  },
+  "plan": {
+    "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/isolated-wheel-builds/admission/controls/alias/alias-plan.json",
+    "sha256": "8b353f1498b287944507cdc87e04f0bca9aad68cdf182a3d53fb210c73c9a1a1"
+  },
+  "native_wheel": {
+    "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/isolated-wheel-builds/admission/build/wheels/alias/sedonadb-0.5.0-cp310-cp310-manylinux_2_28_x86_64.whl",
+    "sha256": "a7f640a7f99120be5e6dc75f35b17425982468e8ed3ec29ce8de1e1edbf0c479"
+  },
+  "preflight": {
+    "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/isolated-wheel-builds/admission/build/preflight/alias.json",
+    "sha256": "89157dc3e30b35ab33bde87df8751485880a8eb36f92c5f5064416f327add8b8"
+  },
+  "site_manifest": {
+    "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/isolated-wheel-builds/admission/build/runtime-identity/alias-tree.json",
+    "sha256": "e7cfc09ba3fe5f194915dd1ed370ac5b3bda95cf2d17eb0c9682740fdc91ffb2"
+  },
+  "worker": {
+    "path": "/home/zshan011/apps/aideal/releases/2026-12-16-sedonadb-validation-6176ed0/scripts/sedonadb/alias_control_worker.py",
+    "sha256": "5a9673a7cbe0f6e1e30b39320800889626f4378bea5724ff580f930f22048cf6"
+  },
+  "native_checks": [
+    {
+      "runtime": "alias",
+      "target_function": "sql:RS_FromGDALRaster",
+      "alias": "rs_fromgeotiff",
+      "forwarding": true,
+      "output_equal": true,
+      "error_equal": true,
+      "smoke": true,
+      "canonical_unchanged_from_baseline": true,
+      "unrelated_unchanged": true,
+      "valid": true
+    },
+    {
+      "runtime": "alias",
+      "target_function": "sql:RS_FromGDALRaster",
+      "alias": "st_fromgeoraster",
+      "forwarding": true,
+      "output_equal": true,
+      "error_equal": true,
+      "smoke": true,
+      "canonical_unchanged_from_baseline": true,
+      "unrelated_unchanged": true,
+      "valid": true
+    }
+  ],
+  "execution": {
+    "payload": {
+      "cases": [
+        {
+          "alias": "rs_fromgeotiff",
+          "alias_error": {
+            "message": "rs_fromgdalraster(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments",
+            "ok": false,
+            "type": "sedonadb._lib.SedonaError"
+          },
+          "alias_output": {
+            "ok": true,
+            "row_count": 1,
+            "rows_sha256": "7ae84a2f8b8f9a70691dbedd5f1d2aac6474c85a8f6040f69be4e4ed08527d98",
+            "schema": "observed_value: int64 not null"
+          },
+          "canonical_error": {
+            "message": "rs_fromgdalraster(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments",
+            "ok": false,
+            "type": "sedonadb._lib.SedonaError"
+          },
+          "canonical_output": {
+            "ok": true,
+            "row_count": 1,
+            "rows_sha256": "7ae84a2f8b8f9a70691dbedd5f1d2aac6474c85a8f6040f69be4e4ed08527d98",
+            "schema": "observed_value: int64 not null"
+          },
+          "error_equal": true,
+          "output_equal": true,
+          "smoke": true,
+          "source_forwarding": true,
+          "target_function": "sql:RS_FromGDALRaster",
+          "unrelated": {
+            "ok": true,
+            "row_count": 1,
+            "rows_sha256": "2a5cbc17c05a83d888eabae9f7b45229e3c8e096d4346b8bc1558dd3dd9a0e59",
+            "schema": "polygons: list<item: struct<geom: struct<item: extension<geoarrow.wkb<WkbType>>, crs: string_view> not null, v (... 23 chars omitted)\n  child 0, item: struct<geom: struct<item: extension<geoarrow.wkb<WkbType>>, crs: string_view> not null, value: doubl (... 11 chars omitted)\n      child 0, geom: struct<item: extension<geoarrow.wkb<WkbType>>, crs: string_view> not null\n          child 0, item: extension<geoarrow.wkb<WkbType>>\n          child 1, crs: string_view\n      child 1, value: double not null"
+          }
+        },
+        {
+          "alias": "st_fromgeoraster",
+          "alias_error": {
+            "message": "rs_fromgdalraster(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments",
+            "ok": false,
+            "type": "sedonadb._lib.SedonaError"
+          },
+          "alias_output": {
+            "ok": true,
+            "row_count": 1,
+            "rows_sha256": "7ae84a2f8b8f9a70691dbedd5f1d2aac6474c85a8f6040f69be4e4ed08527d98",
+            "schema": "observed_value: int64 not null"
+          },
+          "canonical_error": {
+            "message": "rs_fromgdalraster(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments",
+            "ok": false,
+            "type": "sedonadb._lib.SedonaError"
+          },
+          "canonical_output": {
+            "ok": true,
+            "row_count": 1,
+            "rows_sha256": "7ae84a2f8b8f9a70691dbedd5f1d2aac6474c85a8f6040f69be4e4ed08527d98",
+            "schema": "observed_value: int64 not null"
+          },
+          "error_equal": true,
+          "output_equal": true,
+          "smoke": true,
+          "source_forwarding": true,
+          "target_function": "sql:RS_FromGDALRaster",
+          "unrelated": {
+            "ok": true,
+            "row_count": 1,
+            "rows_sha256": "2a5cbc17c05a83d888eabae9f7b45229e3c8e096d4346b8bc1558dd3dd9a0e59",
+            "schema": "polygons: list<item: struct<geom: struct<item: extension<geoarrow.wkb<WkbType>>, crs: string_view> not null, v (... 23 chars omitted)\n  child 0, item: struct<geom: struct<item: extension<geoarrow.wkb<WkbType>>, crs: string_view> not null, value: doubl (... 11 chars omitted)\n      child 0, geom: struct<item: extension<geoarrow.wkb<WkbType>>, crs: string_view> not null\n          child 0, item: extension<geoarrow.wkb<WkbType>>\n          child 1, crs: string_view\n      child 1, value: double not null"
+          }
+        }
+      ],
+      "mode": "treatment",
+      "schema": "aideal.sedonadb_alias_control_payload.v1"
+    },
+    "request": {
+      "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/baseline-alias-control-replay/early-alias/request.json",
+      "sha256": "4fadcaec5796c072c1413722bcd5dcfc24f6ae00da3d51271aae3b5af7ec9a7e"
+    },
+    "process": {
+      "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/baseline-alias-control-replay/early-alias/process.json",
+      "sha256": "c255d1567c0be1cd9aa788a421d7e24ec983b9210999996ed023073ec5ee39e2"
+    },
+    "stdout": {
+      "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/baseline-alias-control-replay/early-alias/stdout.txt",
+      "sha256": "25ae7abe05b611543900393f9ce230abe6e96a11c3ad9b9778ca9dd69a716681"
+    },
+    "stderr": {
+      "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/baseline-alias-control-replay/early-alias/stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "all_passed": true,
+  "model_calls": 0,
+  "evaluation_trials": 0
+}

@@ -1,0 +1,43 @@
+{
+  "records": [
+    {
+      "target": "sql:rs_ensureloaded",
+      "case": "registered-sql-179cd4ea212d9ea0bc8dbcd6",
+      "receipt_sha256": "478f32ec9c06b36940d788adf4e5f790f39d134d85cb75dabc9d458b6ba25332",
+      "decision": "propose",
+      "action": "Pass a valid Raster object instead of a string path to the RS_EnsureLoaded function.",
+      "caller_sha256": "58ccd15d3cb1e42ea7d812930a3b2077a8e41e5c60d5027677e74f1605de8a22",
+      "status": "fail",
+      "stdout": "",
+      "diagnostic": [
+        "ModuleNotFoundError: No module named 'sedona'"
+      ]
+    },
+    {
+      "target": "sql:ST_Y",
+      "case": "registered-sql-bde47100061451419f77ba22",
+      "receipt_sha256": "478f32ec9c06b36940d788adf4e5f790f39d134d85cb75dabc9d458b6ba25332",
+      "decision": "propose",
+      "action": "Ensure the input geometry is a POINT type; ST_Y does not support LINESTRING or other non-point geometries.",
+      "caller_sha256": "fe93277b4ba979b8329df320aa4a64d8cbefa1359f24a59ef4c2b19e59c869f6",
+      "status": "fail",
+      "stdout": "",
+      "diagnostic": [
+        "ModuleNotFoundError: No module named 'sedona'"
+      ]
+    },
+    {
+      "target": "sql:RS_Tile",
+      "case": "registered-sql-c267805f08e4713be0c3c387",
+      "receipt_sha256": "20e920ce171b5f42a3d5460f0f1564ae85859c6738351ebf5f967b8fc4b29116",
+      "decision": "propose",
+      "action": "Set pad_with_no_data to true or remove the no_data_value argument.",
+      "caller_sha256": "043d0f3ffbb04469d2be4d797cd3e16a698667a3ff23795520f97abc01d9c339",
+      "status": "pass",
+      "stdout": "__CHECK__ sql:RS_Tile num_tiles=1",
+      "diagnostic": []
+    }
+  ],
+  "model_calls_this_check": 0,
+  "audience_trials": 0
+}

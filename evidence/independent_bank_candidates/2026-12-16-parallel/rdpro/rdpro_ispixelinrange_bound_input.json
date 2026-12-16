@@ -1,0 +1,34 @@
+{
+  "public_case": {
+    "id": "rdpro_ispixelinrange_bound_input",
+    "kind": "micro",
+    "difficulty": "easy",
+    "task": {
+      "goal": "Count how many queried pixel positions belong to a raster with a nonzero grid origin.",
+      "input_contract": "Whitespace-separated integers. First x1 y1 x2 y2 (inclusive lower, exclusive upper bounds), then x y pairs to end of file. Tiles are 4 by 4 with identity grid transform and SRID 0.",
+      "output_contract": "Print a JSON object with value equal to the number of in-bounds pairs."
+    },
+    "fixture_roles": [
+      {
+        "role": "input",
+        "description": "Whitespace-separated integers. First x1 y1 x2 y2 (inclusive lower, exclusive upper bounds), then x y pairs to end of file. Tiles are 4 by 4 with identity grid transform and SRID 0."
+      }
+    ],
+    "required_apis": [
+      "edu.ucr.cs.bdlab.beast.geolite.RasterMetadata.isPixelInRange"
+    ],
+    "forbidden_apis": []
+  },
+  "source_revision": "547f7f912131a8032f6b5d26991415a5faf05cef",
+  "control_runs": [
+    {
+      "sha256": "79887fb5835c82e4a0ae9952d6068c162016af5391793d4272b58e985fe00702",
+      "controls": 3
+    },
+    {
+      "sha256": "4ae7c01d45bc95870ce1a5a7c52e838bd1b1fae416a7542c07a1240e3115c7f4",
+      "controls": 3
+    }
+  ],
+  "covered_by_earlier_candidate": false
+}

@@ -1,0 +1,34 @@
+{
+  "public_case": {
+    "id": "mdanalysis_calc_bonds_bound_input",
+    "kind": "micro",
+    "difficulty": "easy",
+    "task": {
+      "goal": "Measure the length of each bond in the supplied coordinate pairs without periodic boundaries.",
+      "input_contract": "JSON with left and right arrays of Cartesian xyz coordinates, in angstroms. Pair rows by index.",
+      "output_contract": "Print a JSON object with value equal to the ordered list of Euclidean bond lengths, in angstroms."
+    },
+    "fixture_roles": [
+      {
+        "role": "input",
+        "description": "JSON with left and right arrays of Cartesian xyz coordinates, in angstroms. Pair rows by index."
+      }
+    ],
+    "required_apis": [
+      "MDAnalysis.lib.distances.calc_bonds"
+    ],
+    "forbidden_apis": []
+  },
+  "source_revision": "ace84dde1363e32aa94cd3f29a42c2f590bd0575",
+  "control_runs": [
+    {
+      "sha256": "2b8dd6cb67b19766a5ebf35c096134ecf64f3f9f422ee1cf391f6b9aa8c4268f",
+      "controls": 3
+    },
+    {
+      "sha256": "79cb39b666c677225cc5a18c6dcca4c5267bac966dc1e478c1457b0ae161bc46",
+      "controls": 3
+    }
+  ],
+  "covered_by_earlier_candidate": true
+}

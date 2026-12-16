@@ -1,0 +1,31 @@
+\begin{table}[!htbp]
+\centering
+\caption{Experiment stages and resource conditions}
+\label{tab:current-condition-design}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llcc@{}}
+\toprule
+\multicolumn{4}{@{}l}{\textbf{1. Native API comparison}} \\
+Condition & README & Aliases & Error hints \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Five primary conditions}} \\
+Original & Original & No & No \\
+README only & Generated & No & No \\
+Aliases only & Original & Yes & No \\
+Error hints only & Original & No & Yes \\
+Combined & Generated & Yes & Yes \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Three paired ablations}} \\
+README + aliases & Generated & Yes & No \\
+README + hints & Generated & No & Yes \\
+Aliases + hints & Original & Yes & Yes \\
+\midrule
+\multicolumn{4}{@{}p{\columnwidth}@{}}{\textbf{2. Independent task bank evaluation}\newline
+Compare the same eight conditions on fixed microbenchmarks and puzzles with independently specified checks. Report initial success and success after up to two repairs.} \\
+\midrule
+\multicolumn{4}{@{}p{\columnwidth}@{}}{\textbf{3. Deep dive README revision and reevaluation}\newline
+Revise the generated README using separate development failures. Compare the generated and revised README in fresh task bank runs for README only and Combined. Keep tasks, aliases, hints, and repair settings fixed.} \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,53 @@
+\section{Experiment}
+\label{sec:experiment}
+We evaluate AIDEAL across six libraries and seven language or interface banks.
+The study compares frozen library resources under matched API targets,
+execution settings, and repair budgets. We report only conditions whose
+completion receipts cover the complete denominator.
+
+\subsection{Library Selection}
+\label{sec:experiment-subjects}
+We identify candidate libraries through GitHub queries across scientific and
+data-processing domains. We score candidates with the criteria in
+Table~\ref{tab:repository-selection}. The selected set covers spatial
+processing, spatial databases, molecular simulation, time-series learning,
+audio evaluation, and image processing. The selection is purposive rather
+than a representative sample of all repositories.
+
+\input{tables/repository_selection}
+\FloatBarrier
+
+\subsection{Current Matched Study}
+\label{sec:current-matched-study}
+
+We evaluate six libraries through seven language or interface banks. The frozen
+manifests contain 2,814 selected APIs in total, as shown in
+Table~\ref{tab:current-api-banks}. RDPro has separate Java and Scala banks because each uses a different execution environment. A valid treatment contrast requires the same
+ordered targets, fixtures, execution environment, timeouts, audience model,
+repair budget, and repair-prompt protocol within a bank. The completed RDPro Java and Scala alias conditions use repair prompts that differ from those of their documentation baselines, so we compare them with
+their baselines only on the initial attempt. Original-document coverage is recorded separately
+from source discovery and does not change the denominator.
+
+\input{tables/experiment_repositories}
+
+Table~\ref{tab:current-condition-design} organizes the study into three stages. We first compare eight resource conditions through native API trials. We then test the same conditions on an independent bank of microbenchmarks and puzzles. Finally, we evaluate fresh programs with a README revised through deep dive diagnosis. The eight conditions comprise five primary comparisons and three paired ablations. Original supplies the published documentation and unchanged source. The next three conditions each add one resource. Combined uses the generated README, executable aliases, and guidance embedded in exception messages. Three additional conditions each omit one resource from Combined. Comparing Combined with README + aliases isolates the addition of hints. Comparing it with README + hints isolates aliases. Comparing it with aliases + hints isolates the generated README. Each native comparison uses the same API targets. The independent task bank stage supplies fixed task inputs and checks, whereas native trials let the audience construct its own example and assertions. We report these outcomes separately.
+
+\input{tables/ablation_design}
+
+\paragraph{Program attempts} We run one \texttt{gemini-3.1-flash-lite} trial per API. The audience writes an initial program. If a checked attempt fails, the audience receives its execution feedback and can revise the program up to twice. A pass ends the trial. All three attempts use the same documentation and library source. The logs call these attempts R0 (initial), R1 (first repair), and R2 (second repair).
+
+\paragraph{README versions} D1 in the logs denotes the generated README used in the main experiment. The planned follow-up produces a revised README (D2). After the second repair on the separate development tasks, the author investigates persistent failures, edits the affected entries, and freezes the revised document. Fresh evaluation programs then use that same document with either unchanged library source or the library with both aliases and embedded hints. The follow-up reuses the task bank and repair policy. Its results are pending.
+
+\input{evaluation_metrics}
+\FloatBarrier
+\input{experiment_results}
+
+\subsection{Reproducibility and Limitations}
+\label{sec:experiment-validity}
+AIDEAL (\url{https://github.com/ZhuochengShang/AIDEAL}) provides the shared
+evaluator, prompts, and settings. A frozen study records its source, README,
+alias, hint, and task identities. Each trial retains the exact requests and
+responses, generated programs, provider status, execution diagnostics,
+delivered guidance, tokens, and times. For RDPro and Thumbnailator, we retained compatible programs with verified run records and reran the affected targets. For example, Thumbnailator retained 215 chains and reran six inherited APIs with concrete receivers. Invalid generations count in the scheduled denominator. One trial per API supports descriptive comparisons but not
+variance estimates. We therefore distinguish aggregate outcomes from direct
+evidence that an audience invoked an alias or received an embedded hint.

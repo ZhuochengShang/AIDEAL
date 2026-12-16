@@ -1,0 +1,22 @@
+We treat the interface of a data-processing library as a measurable system
+artifact. AIDEAL holds the audience configuration fixed within each matched
+comparison and changes the resources supplied by the library: documentation,
+callable aliases, and source-embedded diagnostic guidance. A resource that
+helps one library can regress another, so AIDEAL evaluates each frozen change
+rather than assuming that additional guidance is beneficial.
+
+We present \textsc{AIDEAL}, a system for measuring and improving the
+\emph{LLM readiness} of a data-processing library under a specified library
+version, documentation artifact, audience model, execution environment,
+fixture, and repair budget. AIDEAL inventories the intended public API, freezes
+the evaluation inputs, runs executable agent workloads, and records initial
+and repaired programs together with their execution evidence.
+
+AIDEAL uses development failures to propose README revisions, aliases, and
+embedded hints. It validates source changes for compatibility before
+installation and evaluates frozen resources with fresh audience programs.
+These checks answer different questions: compatibility tests establish that a
+change preserves the tested valid behavior, while the audience study measures
+whether the installed resource affects agent use. A completed condition alone
+does not show that the audience invoked an alias or received a hint, so AIDEAL
+records treatment-delivery evidence separately from aggregate outcomes.

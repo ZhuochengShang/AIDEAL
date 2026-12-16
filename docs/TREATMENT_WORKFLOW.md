@@ -1,5 +1,9 @@
 # Current treatment workflow
 
+For source-grounded D2 README revision with a disjoint development/held-out
+split, see [D2_DEVELOPMENT.md](D2_DEVELOPMENT.md). D2 is frozen before fresh
+evaluation and is not an audience repair round.
+
 Use one batch proposal path for aliases and one native exception-message path
 for embedded fix hints. Main CLI help shows these current routes. Earlier
 commands remain callable by their original names for existing scripts and saved

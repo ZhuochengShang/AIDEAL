@@ -13,8 +13,14 @@ from .ablation import bind, digest, file_hash, load, verify_artifact
 from .execution import atomic_json, checked_attempt_directory, invoke, ownership
 
 CONDITIONS = ('Original README', 'Generated README', 'Repaired README')
+README_DESIGNS = {
+    'three_readme': CONDITIONS,
+    'original_vs_generated': CONDITIONS[:2],
+    'd2_followup': CONDITIONS,
+}
 CONTROLLER_MODULES = ('evaluation.py', 'evaluation_runner.py', 'evaluation_readme.py', 'evaluation_setup.py', 'execution.py',
-                      'evaluation_report.py', 'ablation.py', 'response_status.py', 'repair_context.py', 'evaluation_program_generation.py')
+                      'evaluation_report.py', 'ablation.py', 'response_status.py', 'repair_context.py',
+                      'evaluation_program_generation.py', 'd2_freeze.py')
 SYSTEM = ('Write a solution using the supplied library documentation and task contract. '
           'Return only the requested source code, without Markdown fences. '
           'Do not read files, contact services, inspect hidden tests, or replace library functions. '
@@ -129,16 +135,30 @@ def read_config(path):
     cfg = _mapping(raw.get('readme_evaluation'), 'readme_evaluation')
     base = path.parent
     cfg['bank'] = str(_path(base, cfg.get('bank')))
+    design = cfg.setdefault('design', 'three_readme')
+    if design not in README_DESIGNS:
+        raise ValueError('README design must be three_readme, original_vs_generated, or d2_followup')
+    arms = README_DESIGNS[design]
     documents = _mapping(cfg.get('documents'), 'Documentation conditions')
-    if set(documents) != set(CONDITIONS):
-        raise ValueError('Supply all three explicitly named documentation conditions as lists')
-    for name, paths in documents.items():
+    if set(documents) != set(arms):
+        raise ValueError('Documentation conditions do not match the declared README design')
+    for name in arms:
+        paths = documents[name]
         _string_list(paths, f'{name} documentation paths')
-    cfg['documents'] = {name: [str(_path(base, p)) for p in paths]
-                        for name, paths in cfg['documents'].items()}
+    cfg['documents'] = {name: [str(_path(base, p)) for p in documents[name]]
+                        for name in arms}
     refs = [bind(path), bind(cfg['bank'])]
     for paths in cfg['documents'].values():
         refs.extend(bind(p) for p in paths)
+    d2_freeze = None
+    if 'd2_freeze' in cfg:
+        d2_freeze = str(_path(base, cfg['d2_freeze']))
+        cfg['d2_freeze'] = d2_freeze
+        refs.append(bind(d2_freeze))
+    if design == 'd2_followup' and d2_freeze is None:
+        raise ValueError('d2_followup requires a frozen D2 receipt')
+    if d2_freeze is not None and design != 'd2_followup':
+        raise ValueError('A frozen D2 receipt requires the d2_followup design')
     for key in ('adapter', 'model'):
         item = _mapping(cfg.get(key), key)
         _string_list(item.get('command'), f'{key} command')
@@ -153,7 +173,8 @@ def read_config(path):
     source = _mapping(cfg.get('source'), 'Source')
     _text(source.get('revision'), 'Source revision')
     _string_list(source.get('artifacts'), 'Source artifacts')
-    refs.extend(bind(_path(base, p)) for p in source['artifacts'])
+    source_refs = [bind(_path(base, p)) for p in source['artifacts']]
+    refs.extend(source_refs)
     common = _mapping(cfg.get('common'), 'Common settings')
     _validate_common(common, cfg['model'])
     bank = _mapping(load(cfg['bank']), 'Bank')
@@ -202,6 +223,13 @@ def read_config(path):
         refs.extend(bind(p) for p in c['target_negative_controls'])
     if micro_scope != api_scope or not any(c['kind'] == 'puzzle' for c in cases):
         raise ValueError('Bank must cover its declared micro API scope and include puzzles')
+    if d2_freeze is not None:
+        # A D2-aware evaluation must use the exact D1, frozen D2, source,
+        # development IDs and held-out bank recorded by the offline D2 driver.
+        # This check makes a stale or cross-study D2 receipt fail before any
+        # oracle control, provider, or audience command can run.
+        from .d2_freeze import verify_evaluation_link
+        verify_evaluation_link(d2_freeze, cfg, cfg['bank'], ids, source_refs)
     # Bind controller code as well as study inputs; changes require a new freeze.
     controller = {name: bind(Path(__file__).with_name(name)) for name in CONTROLLER_MODULES}
     refs.extend(controller.values())
@@ -325,8 +353,9 @@ def freeze_evaluation(config, output):
                 raise ValueError('Existing frozen study differs')
         else:
             atomic_json(destination, frozen)
+    arms = README_DESIGNS[payload['config']['design']]
     return {'frozen': str(destination), 'study_sha256': frozen['study_sha256'],
-            'cases': len(payload['bank']['cases']), 'conditions': list(CONDITIONS), 'validated': True}
+            'cases': len(payload['bank']['cases']), 'conditions': list(arms), 'validated': True}
 
 
 def open_frozen(path):

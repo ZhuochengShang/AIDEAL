@@ -1,0 +1,116 @@
+{
+  "api": "sql:ST_Area",
+  "input": "Unit-square polygon with vertices (0,0), (1,0), (1,1), (0,1), (0,0).",
+  "actual_answer": 1.0,
+  "wrong_answer": 2.0,
+  "source_program_sha256": "3b1fe2d76851ba698e9d002401e4363e9fc0c7782e1cbf8a877ad64887f3c206",
+  "negative_program_sha256": "c7a402557f6aba0d747c322bb7f97f0bd3db696a9b108e8161ce1c7814e67893",
+  "target_receipt_sha256": "ffc24d1d736da4971ee55a725f4dbec64fcf710ec0ffe2296431b3bf5fbc0bc9",
+  "audience_response_sha256": "359c8a5a2738059d298cc013cfe27ecf6ffe8ff21c5885ace89be60cd4f4f323",
+  "source_round": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/ablation-2026-11-27/matched-native-repair-2/sedonadb-interpreter-fix2/original/apis/bacb806789dd3c77ff62/round_00",
+  "measured_spec": {
+    "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/resume-2026-11-27-interpreter-fix2/sedona/specs/original.json",
+    "sha256": "d8771d0027ab6544e46e7e8c8b17e1b1b13e7edabb4bcdfcb8ac3ec14cb1b4e2"
+  },
+  "native_wheel": {
+    "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/original-wheel-single-builder/wheels/baseline/sedonadb-0.5.0-cp310-cp310-manylinux_2_28_x86_64.whl",
+    "sha256": "794e40cc195061a74494ca1c128a8aed9ae305ac9446a84e8e2799d6beb45fed"
+  },
+  "isolated_site_sha256": "59004887ea6c23a7b5dc032ab7d190359f8f226245ca776dba046dc4b8662c78",
+  "launcher": {
+    "path": "/home/zshan011/apps/aideal/releases/2026-12-16-sedonadb-treatments-b9c2428/scripts/sedonadb/treatment_runtime_launcher.py",
+    "sha256": "b3bce32ea98f7ba616450bdcee1d3d77b445ea9cb249e27e6d4fac419253ac5b"
+  },
+  "helper": {
+    "path": "/home/zshan011/apps/aideal/releases/2026-12-16-sedonadb-treatments-b9c2428/scripts/sedonadb/run_snippet.py",
+    "sha256": "47920fbe30774e6daf84ac2e009d8b5d6f97d436f172034abc3cd236095aa67b"
+  },
+  "observations": {
+    "measured_baseline": [
+      {
+        "control": "recorded_program",
+        "exit_code": 0,
+        "seconds": 0.9926,
+        "stdout": "__CHECK__ sql:ST_Area 1.0\n__DONE__",
+        "diagnostic": ""
+      },
+      {
+        "control": "recorded_program",
+        "exit_code": 0,
+        "seconds": 0.9272,
+        "stdout": "__CHECK__ sql:ST_Area 1.0\n__DONE__",
+        "diagnostic": ""
+      },
+      {
+        "control": "recorded_program",
+        "exit_code": 0,
+        "seconds": 0.9087,
+        "stdout": "__CHECK__ sql:ST_Area 1.0\n__DONE__",
+        "diagnostic": ""
+      },
+      {
+        "control": "wrong_expected_area",
+        "exit_code": 1,
+        "seconds": 0.8736,
+        "stdout": "",
+        "diagnostic": "AssertionError: Expected area 2.0, got 1.0"
+      }
+    ],
+    "rebuilt_baseline_with_treatment_launcher": [
+      {
+        "control": "recorded_program",
+        "exit_code": 0,
+        "seconds": 4.7078,
+        "stdout": "__CHECK__ sql:ST_Area 1.0\n__DONE__",
+        "diagnostic": ""
+      },
+      {
+        "control": "recorded_program",
+        "exit_code": 0,
+        "seconds": 4.6358,
+        "stdout": "__CHECK__ sql:ST_Area 1.0\n__DONE__",
+        "diagnostic": ""
+      },
+      {
+        "control": "recorded_program",
+        "exit_code": 0,
+        "seconds": 4.7058,
+        "stdout": "__CHECK__ sql:ST_Area 1.0\n__DONE__",
+        "diagnostic": ""
+      },
+      {
+        "control": "wrong_expected_area",
+        "exit_code": 1,
+        "seconds": 4.6178,
+        "stdout": "",
+        "diagnostic": "AssertionError: Expected area 2.0, got 1.0"
+      }
+    ]
+  },
+  "median_success_seconds": {
+    "measured_baseline": 0.9272,
+    "rebuilt_baseline_with_treatment_launcher": 4.7058
+  },
+  "provider_calls": 0,
+  "scored_trials": 0,
+  "scope": "Sequential, interleaved replay of one saved SQL audience program on two baseline execution paths. Times include Python startup, library loading and the native query.",
+  "separate_integrity_measurement": {
+    "regular_files_per_scan": 30,
+    "bytes_per_scan": 251150568,
+    "seconds_per_full_scan": [
+      1.2477,
+      1.2448,
+      1.2412
+    ],
+    "scans_per_successful_launch": 3
+  },
+  "serial_planning_scenario": {
+    "origin": "Three additional conditions per document, at baseline generation and retry volume, controller throughput, and the observed one-query median difference per native execution.",
+    "estimated_native_executions": 2487,
+    "baseline_elapsed_seconds_times_three": 17100.37,
+    "assumed_added_seconds_per_execution": 3.7786,
+    "estimated_elapsed_seconds_after_admission": 26497.75,
+    "estimated_model_token_cost_usd": 4.247451,
+    "exclusions": "Native compilation, validation, waiting for a provider slot, provider rate changes or retries beyond those in the baseline."
+  }
+}

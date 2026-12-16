@@ -1,0 +1,24 @@
+{
+  "source_revision": "751453f04cd6e09842adf3073b2b3dac7d1777bc",
+  "purpose": "Independent development controls for native hint locality",
+  "cases": {
+    "sql:rs_ensureloaded": {
+      "valid_sql": "SELECT RS_Width(rs_ensureloaded(RS_Example()))",
+      "expected_values": [64],
+      "nearby_sql": "SELECT rs_ensureloaded()",
+      "expected_error": "'rs_ensureloaded' does not support zero arguments. No function matches the given name and argument types 'rs_ensureloaded()'. You might need to add explicit type casts.\n\tCandidate functions:\n\trs_ensureloaded(Any)"
+    },
+    "sql:st_y": {
+      "valid_sql": "SELECT ST_Y(ST_Point(-3.0, 17.5))",
+      "expected_values": [17.5],
+      "nearby_sql": "SELECT ST_Y(ST_Point(1.0, 2.0), 1)",
+      "expected_error": "st_y(geometry, int64): No kernel matching arguments"
+    },
+    "sql:rs_tile": {
+      "valid_sql": "SELECT COUNT(*) FROM (SELECT UNNEST(RS_Tile(RS_Example(), 32, 16)) AS tile)",
+      "expected_values": [4],
+      "nearby_sql": "SELECT COUNT(*) FROM (SELECT UNNEST(RS_Tile(RS_Example(), 0, 16)) AS tile)",
+      "expected_error": "RS_Tile: tile_width and tile_height must be >= 1, got 0x16"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "schema": "aideal.source_hint_authoring_request.v1",
+  "system": "You are preparing a development-only source-embedded fix-hint proposal for a\nsoftware library. The supplied evidence comes from an Original-documentation R0\ndevelopment failure. It is not a held-out evaluation task and it is not an\nindependent correctness oracle.\n\nFor each case, decide whether the existing exception site and quoted source\nsupport one concise corrective message. Attribute the failure to the function in\nthe runtime frame, not merely to the API requested by the task. State the\nviolated requirement and cite an exact source quote. When the evidence is\ninsufficient, return `unsupported`.\n\nThe only permitted source change is a constant guidance suffix appended to the\nexisting exception message. Do not add a guard, check, branch, exception, catch,\nreturn, import, helper, side effect, or new failure condition. Do not change the\nexception class, existing message expression, interpolation, or control flow.\nThe corrected program is a hypothesis for later paired validation; do not claim\nthat it passes.\n\nReturn JSON only. The top-level object must contain `schema_version` equal to 1\nand `proposals`. Return one proposal for every supplied case. A supported\nproposal has exactly these fields: `case_id`, `decision` (`propose`),\n`requirement_id`, `violated_requirement`, `action`, `source_quote`, and\n`corrected_program`. An unsupported proposal has exactly `case_id`, `decision`\n(`unsupported`), and `reason`.\n",
+  "sent": false,
+  "provider_calls": 0,
+  "forbidden": [
+    "new guard",
+    "new check",
+    "control-flow edit",
+    "changed exception class",
+    "held-out task or oracle"
+  ]
+}

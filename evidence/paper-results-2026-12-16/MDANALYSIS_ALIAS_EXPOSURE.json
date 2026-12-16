@@ -1,0 +1,91 @@
+{
+  "groups": {
+    "no_alias_description_configured": {
+      "targets": 1513,
+      "same_recorded_initial_prompt": 1513,
+      "both_pass": 880,
+      "both_nonpass": 496,
+      "only_without_alias": 72,
+      "only_with_alias": 65
+    },
+    "alias_description_configured": {
+      "targets": 1,
+      "both_pass": 1
+    }
+  },
+  "targets": [
+    {
+      "api": "python:MDAnalysis.coordinates.base.range_length",
+      "baseline_outcomes": [
+        "pass"
+      ],
+      "alias_outcomes": [
+        "pass"
+      ],
+      "interface": "Installed alias: `MDAnalysis.aideal_aliases_0080.calculate_range_length(start, stop, step)` for `MDAnalysis.coordinates.base.range_length(start, stop, step)`.",
+      "r0_prompt_changed": true
+    }
+  ],
+  "receipts": {
+    "interfaces": {
+      "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/mdanalysis-alias-hint-arms-freeze2/treatment/alias_interfaces.json",
+      "sha256": "11b22d87c65472372e78648078a6fa3817011b1a77806bcf89487fb28a705562"
+    },
+    "launch": {
+      "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/recovery-2026-12-14-v6-mdanalysis/results/readme_alias/LAUNCH.json",
+      "sha256": "15f8832cc2dde169cb24f2d91271b7b90ce8f1fafa3081b49081e3614a786306"
+    },
+    "baseline_launch": {
+      "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/remaining-repairs-2026-11-29/mdanalysis-1514-v3-canonical-19cc8ca/generated_readme/LAUNCH.json",
+      "sha256": "04807152c9005d4b445633ddf20f02d629141ea3d682c6561c64c0f91b171e51"
+    }
+  },
+  "target_programs": {
+    "R": {
+      "checked_program": {
+        "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/remaining-repairs-2026-11-29/mdanalysis-1514-v3-canonical-19cc8ca/generated_readme/apis/18abe6dadbc23f1f8408/round_00/execution/run_python_MDAnalysis.coordinates.base.range_length--18abe6dadbc23f1f84081ea9afff563c2b5fa938ffd95a7f59e1bfde5b594a6c/attempt_0001/api_test.py",
+        "sha256": "e5627b44f22f05e821f8266831e4d1b90211ea76411ce9a9e82e4807e80032b3"
+      },
+      "completion_sha256": "d79aea88b73eb6611014c830633bfe5e8fae93844ae4193f1e3568f8797723d8",
+      "api_imports_and_calls": [
+        "from MDAnalysis.coordinates.base import range_length",
+        "range_length(start, stop, step)"
+      ],
+      "first_attempt": "pass"
+    },
+    "RA": {
+      "checked_program": {
+        "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/recovery-2026-12-14-v6-mdanalysis/results/readme_alias/apis/18abe6dadbc23f1f8408/round_00/execution/run_python_MDAnalysis.coordinates.base.range_length--18abe6dadbc23f1f84081ea9afff563c2b5fa938ffd95a7f59e1bfde5b594a6c/attempt_0001/api_test.py",
+        "sha256": "b6e2aa269f15b54d5f02d2594e8c887de32483c67a4cdd9709377c180477a569"
+      },
+      "completion_sha256": "679a3bc0be96e7990c3df731bbe0aac69e938aa159e6b3650ecab65cfca68510",
+      "api_imports_and_calls": [
+        "from MDAnalysis.coordinates.base import range_length",
+        "range_length(start, stop, step)"
+      ],
+      "first_attempt": "pass"
+    }
+  },
+  "paired_outcomes": {
+    "record": {
+      "bank": "MDAnalysis",
+      "condition": "RA",
+      "targets": 1514,
+      "accepted_r0": 634,
+      "accepted_by_r1": 839,
+      "accepted_by_r2": 946,
+      "infrastructure": 0,
+      "provider_pending": 0,
+      "completion_under_study_root": "review_snapshot/operator/recovery-2026-12-14-v6-mdanalysis/results/readme_alias/completion.json",
+      "completion_sha256": "679a3bc0be96e7990c3df731bbe0aac69e938aa159e6b3650ecab65cfca68510",
+      "launch_sha256": "15f8832cc2dde169cb24f2d91271b7b90ce8f1fafa3081b49081e3614a786306"
+    },
+    "original_generated_readme_baseline": "d79aea88b73eb6611014c830633bfe5e8fae93844ae4193f1e3568f8797723d8",
+    "gained": 65,
+    "lost": 72,
+    "both": 881,
+    "neither": 496,
+    "imported_rounds": 0,
+    "same_policy": true
+  }
+}

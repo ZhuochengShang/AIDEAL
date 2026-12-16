@@ -1,0 +1,52 @@
+\subsection{Experiment Results}
+\label{sec:experiment-results}
+
+\subsubsection{Original versus generated documentation}
+Table~\ref{tab:corrected-native-r0} compares documentation on the initial attempt and after up to two repairs (final). Each cell gives accepted programs over scheduled APIs and the percentage in parentheses. The last column gives generated minus original in percentage points. Bold marks the higher observed value in a matched row. Each target contributes one trial per condition.
+
+\input{tables/corrected_native_r0}
+
+The generated README improves final native acceptance for SedonaDB and MDAnalysis, while original documentation finishes ahead in the other five banks. Two mechanisms explain specific outcomes. Generated entries can identify a valid calling pattern that the audience missed in the original corpus. They can also replace correct reference material with an inaccurate example or an incorrect expected result. These traces explain individual successes and failures, rather than the full difference in each bank.
+
+SedonaDB illustrates the first mechanism. For \texttt{RS\_DimSize}, all three programs using original documentation failed while loading the raster. The generated entry named \texttt{RS\_FromPath}. The audience used that loader and correctly measured the fixture as $10\times10$ on its first attempt. Across the bank, generated documentation gained 34 targets and lost 16, giving 18 additional passes. It also required 48 fewer repair calls. Conversely, its \texttt{ST\_AsText} example included a space after \texttt{POINT}. The audience required that space and rejected the correct coordinates on all three attempts.
+
+Thumbnailator illustrates a regression during documentation reconstruction. Its generated \texttt{build} entry contains a valid example, but its fix hint later invokes the constructor without arguments. The \texttt{BufferedImageBuilder} constructors require dimensions, so the audience fails compilation after copying the later example. The original condition constructs a $100\times50$ image and checks both dimensions successfully. Ordinary compiler feedback corrects the generated program on its first repair. It supplies width 150 and height 100 to the constructor and checks the resulting image. The corresponding conditions with aliases, hints, or both also recover on the first repair. This case shows a repairable documentation defect, without evidence that a source treatment causes the recovery.
+
+RDPro exposes both inaccurate guidance and a limitation of native acceptance. The generated entry describes a new \texttt{Statistics} object as invalid, although \texttt{isValid()} returns true. The generated program checks the false expectation and fails through both repairs. The original program receives a native pass, but it only prints the Boolean and checks that the object is nonnull. It therefore does not establish that the audience understood the Boolean contract. The condition with generated documentation and aliases also fails through both repairs. A renamed interface does not correct the erroneous expectation in this case. An independent task must specify the expected Boolean to compare semantic correctness.
+
+A higher final score can also arise from recovery rather than a better initial program. Generated documentation leads initially by seven passes in mir\_eval and nine in tslearn. Original documentation recovers more programs during repair and finishes ahead by one and three, respectively. Across all banks, 288 targets pass only with generated documentation and 279 only with original documentation. The small net gain of nine hides changes on 567 of 2,814 targets. Single trials and audience written assertions limit causal interpretation. These results motivate the separate task bank and README revision studies below.
+
+\FloatBarrier
+\subsubsection{Aliases and embedded hints}
+Table~\ref{tab:completed-treatments} compares all eight resource conditions. Counts include the initial attempt and up to two repairs. Bold marks the largest comparable completed count in each row. RDPro alias conditions use different repair prompts from their documentation baselines, so their final counts describe individual runs rather than matched treatment effects.
+
+\input{tables/completed_single_factor}
+
+With original documentation, alias conditions record 14 more final passes in MDAnalysis, three more in mir\_eval, two fewer in Thumbnailator and six fewer in tslearn. These totals do not establish alias use. In the MDAnalysis comparison with generated documentation, only the \texttt{range\_length} prompt advertises an alias. Both programs import the original function and pass immediately. All 65 gains and 72 losses occur among the other 1,513 targets, whose recorded initial prompts match. Their net decline therefore provides no evidence that reading the alias description harmed performance.
+
+An embedded hint can affect a repair only when execution reaches the edited exception and the next request includes its message. None of the four Thumbnailator hint conditions emits the hint. Their different totals therefore cannot demonstrate a benefit from reading it. MDAnalysis with generated documentation emits its hint twice, but the corresponding baseline programs recover in the same rounds without it.
+
+The mir\_eval transcription validator provides a concrete recovery example. Its hint explains that each reference interval needs one pitch. With generated documentation and hints, the first repair aligns the array lengths. Execution then identifies nonpositive pitches. The second repair filters pitches and their corresponding intervals together and passes. Original documentation with aliases and hints also passes on the second repair, while the corresponding baselines fail through both repairs. However, Combined receives the initial hint and still fails because a later Boolean mask has five elements for four intervals. All compared conditions reach the nonpositive pitch error after the first repair, including those without hints. These traces establish hint delivery and successful correction in two conditions, rather than proving that the hint caused their gains. An independent task must also check whether filtering the supplied observations preserves the required computation.
+
+The eight conditions also test whether combinations preserve individual gains. On mir\_eval, Combined accepts 159 programs, compared with 154 for README plus aliases, 156 for README plus hints, and 160 for aliases plus hints. Each comparison adds one resource to the same pair. The respective changes of $+5$, $+3$, and $-1$ show why we evaluate combinations explicitly. Repeated trials and recorded resource use remain necessary to distinguish reliable effects from variation in model output.
+
+SedonaDB treatment trials remain in progress. Source replays show why an alias may resolve only the first error. The alias recognizes \texttt{RS\_FromGeoTiff}, but a saved program then fails on its nested \texttt{ST\_ReadRaster} call. Other saved expressions supply a path or geometry where the loader requires raster bytes. The \texttt{RS\_Tile} hint correctly explains a conflict between a fill value and disabled padding, but the same program also has an incorrect tile count and an invalid loader. Such replays validate specific behavior without establishing a completed audience treatment gain.
+
+\FloatBarrier
+\input{results_repair}
+
+\FloatBarrier
+\subsubsection{Independent microbenchmarks and puzzles}
+Table~\ref{tab:independent-examples} gives a concrete API test and a puzzle candidate for each library. The task supplies fixed inputs and an expected output before the audience writes its program. For example, forcing a $16\times8$ image to $3\times5$ pixels differs from fitting it inside bounds while preserving its aspect ratio. An audience can write a consistent assertion for the wrong operation. The independent check tests the dimensions that the task requires.
+
+\input{tables/independent_examples}
+
+Table~\ref{tab:independent-followups} separates the completed pilot from the full bank. Original and generated documentation both pass one Thumbnailator microbenchmark and one puzzle on the initial attempt. Both tasks use the same image resizing API and an $8\times4$ input image. They require a $4\times2$ output that fits within $4\times4$ bounds. The pilot therefore yields a tie on two formulations of one operation and does not rank the documentation for the full library. No revised README result is available. The broader bank currently contains 17 microbenchmark candidates covering 16 distinct APIs and six puzzle candidates with control checks. Those controls validate task candidates, not audience accuracy. The full study will compare all eight conditions on the same frozen tasks and report microbenchmark and puzzle results separately. The \href{https://github.com/ZhuochengShang/AIDEAL/blob/2df5a13/evidence/independent_bank_candidates/2026-12-16-parallel/LIBRARY_EXAMPLES.md}{artifact guide} supplies the public inputs, expected outputs, and task contracts.
+
+\input{tables/independent_followups}
+
+\FloatBarrier
+\subsubsection{Fresh evaluation after README revision}
+The deep dive follows the second program repair on separate development tasks. The author diagnoses persistent failures against the library source, revises the affected entries in the generated README (D1), checks the revised examples, and freezes D2. This stage changes documentation for later programs. It does not continue repairing an existing evaluation program.
+
+The follow-up asks whether D2 improves on both original documentation and D1 under independent checks. It first compares the three documents on unchanged source. It then compares D1 with D2 under Combined, holding aliases and embedded hints fixed. Each condition starts fresh audience programs on the same held-out microbenchmarks and puzzles and permits up to two repairs. Original documentation with those same source treatments is the aliases plus hints condition from the main task-bank comparison. All six libraries still await a verified D2 result, so the current evidence cannot establish whether the revised README outperforms either earlier document.

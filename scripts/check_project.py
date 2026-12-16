@@ -34,6 +34,21 @@ def check(root, output, tests=False):
     environment = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
     for key in ('OPENAI_API_KEY', 'GOOGLE_API_KEY', 'GEMINI_API_KEY', 'ANTHROPIC_API_KEY'):
         environment.pop(key, None)
+    # Desktop/CI launchers sometimes inject Git configuration variables into
+    # every child process. The treatment code deliberately rejects those
+    # redirects, so the offline project check must provide the same neutral
+    # environment as a normal shell checkout. Individual tests may still add
+    # an override when verifying that the fail-closed guard works.
+    git_overrides = {
+        'GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY',
+        'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_COMMON_DIR', 'GIT_NAMESPACE',
+        'GIT_CONFIG_PARAMETERS', 'GIT_CONFIG_COUNT', 'GIT_CEILING_DIRECTORIES',
+        'GIT_AUTHOR_NAME', 'GIT_AUTHOR_EMAIL', 'GIT_AUTHOR_DATE',
+        'GIT_COMMITTER_NAME', 'GIT_COMMITTER_EMAIL', 'GIT_COMMITTER_DATE',
+    }
+    for key in list(environment):
+        if key in git_overrides or re.fullmatch(r'GIT_CONFIG_(?:KEY|VALUE)_\d+', key):
+            environment.pop(key, None)
     records = []
 
     def run(name, command, timeout=60, extra_env=None):
@@ -88,7 +103,11 @@ def check(root, output, tests=False):
         run('python_tests', [sys.executable, '-m', 'unittest', 'discover', '-s', 'tests', '-v'], 1800)
         node = shutil.which('node')
         if node:
-            run('code_map_tests', [node, '--test', 'tests/test_code_map_ui.cjs'])
+            code_map_dir = output / 'code_map'
+            run('code_map_build', [sys.executable, 'scripts/build_code_map.py',
+                                   '--output-dir', str(code_map_dir)])
+            run('code_map_tests', [node, '--test', 'tests/test_code_map_ui.cjs'],
+                extra_env={'AIDEAL_CODE_MAP_JSON': str(code_map_dir / 'function_map.json')})
         else:
             records.append({'name': 'code_map_tests', 'status': 'unavailable',
                             'reason': 'Node.js is not on PATH; UI checks did not run'})

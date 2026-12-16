@@ -1,5 +1,6 @@
 import hashlib
 import json
+import os
 from pathlib import Path
 import sqlite3
 import tempfile
@@ -11,7 +12,9 @@ from unittest.mock import patch
 
 from aideal.api_registry import registered_sql_details
 from run_snippet import validate_snippet
-from sedona_runtime import TrackedContext, calls_function, initialize_sedona, _database_identity, requested_sql_target
+from sedona_runtime import (TrackedContext, called_functions, calls_function,
+                            configured_aliases, initialize_sedona, _database_identity,
+                            requested_sql_target)
 
 
 class FakeFrame:
@@ -67,6 +70,55 @@ class AdapterTests(unittest.TestCase):
         self.assertFalse(calls_function("SELECT 'ST_Area(x)'", "ST_Area"))
         self.assertFalse(calls_function("SELECT 1 -- ST_Area(x)", "ST_Area"))
         self.assertFalse(calls_function("SELECT other_st_area(x)", "ST_Area"))
+        self.assertEqual({'st_surfacearea'},
+                         called_functions('SELECT ST_SurfaceArea(x)', ('ST_Area', 'ST_SurfaceArea')))
+
+    def test_alias_materialization_is_recorded_as_treatment_use(self):
+        ctx = TrackedContext("ST_Area", FakeContext(), aliases=("ST_SurfaceArea",))
+        ctx.sql("SELECT ST_SurfaceArea(x)").execute()
+        ctx.verify()
+        self.assertEqual({"target": "ST_Area", "aliases": ["ST_SurfaceArea"],
+                          "materialized_names": ["st_surfacearea"], "alias_used": True},
+                         ctx.treatment_evidence())
+
+    def test_invalid_alias_tracking_configuration_is_rejected(self):
+        for aliases in (("ST_Area",), ("bad-name",), ("A", "a")):
+            with self.subTest(aliases=aliases), self.assertRaises(ValueError):
+                TrackedContext("ST_Area", FakeContext(), aliases=aliases)
+
+    def test_hash_bound_alias_map_is_loaded_without_audience_control(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "aliases.json"
+            path.write_text(json.dumps({"schema_version": 1,
+                                        "aliases_by_target": {"ST_Area": ["ST_SurfaceArea"]}}))
+            variables = {"AIDEAL_SQL_ALIAS_MAP": str(path),
+                         "AIDEAL_SQL_ALIAS_MAP_SHA256": hashlib.sha256(path.read_bytes()).hexdigest()}
+            with patch.dict(os.environ, variables, clear=False):
+                ctx = TrackedContext("ST_Area", FakeContext())
+                ctx.sql("SELECT ST_SurfaceArea(x)").execute()
+                ctx.verify()
+                self.assertTrue(ctx.treatment_evidence()["alias_used"])
+
+    def test_alias_map_fails_closed_on_missing_hash_changed_file_and_wrong_target(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "aliases.json"
+            path.write_text(json.dumps({"schema_version": 1,
+                                        "aliases_by_target": {"ST_Length": ["ST_PathLength"]}}))
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            with patch.dict(os.environ, {"AIDEAL_SQL_ALIAS_MAP": str(path)}, clear=True):
+                with self.assertRaisesRegex(RuntimeError, "configured together"):
+                    configured_aliases("ST_Area")
+            with patch.dict(os.environ, {"AIDEAL_SQL_ALIAS_MAP": str(path),
+                                         "AIDEAL_SQL_ALIAS_MAP_SHA256": "0" * 64}, clear=True):
+                with self.assertRaisesRegex(RuntimeError, "differs"):
+                    configured_aliases("ST_Area")
+            with patch.dict(os.environ, {"AIDEAL_SQL_ALIAS_MAP": str(path),
+                                         "AIDEAL_SQL_ALIAS_MAP_SHA256": digest}, clear=True):
+                self.assertEqual((), configured_aliases("ST_Area"))
+                ctx = TrackedContext("ST_Area", FakeContext())
+                ctx.sql("SELECT ST_PathLength(x)").execute()
+                with self.assertRaises(AssertionError):
+                    ctx.verify()
 
     def test_actual_materialization_required(self):
         ctx = TrackedContext("ST_Area", FakeContext())

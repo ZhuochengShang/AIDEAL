@@ -1,0 +1,34 @@
+{
+  "public_case": {
+    "id": "mir_eval_hz_to_midi_bound_input",
+    "kind": "micro",
+    "difficulty": "easy",
+    "task": {
+      "goal": "Convert the supplied frequencies to MIDI pitch numbers using A4 = 440 Hz.",
+      "input_contract": "JSON object with hz, an ordered array of positive frequencies in hertz.",
+      "output_contract": "Print a JSON object with value equal to the ordered array of MIDI numbers rounded to three decimal places."
+    },
+    "fixture_roles": [
+      {
+        "role": "input",
+        "description": "JSON object with hz, an ordered array of positive frequencies in hertz."
+      }
+    ],
+    "required_apis": [
+      "mir_eval.util.hz_to_midi"
+    ],
+    "forbidden_apis": []
+  },
+  "source_revision": "8db0b3812e2032544c1fc00d02d4256cab043f3d",
+  "control_runs": [
+    {
+      "sha256": "7c725fbfc4d91c60ed99f84c31737f7f164993a82ffc031521018e1072d94548",
+      "controls": 3
+    },
+    {
+      "sha256": "044f9368214357097b5307c1699c24ab83f6a8d31432b473085157ce7345e7bb",
+      "controls": 3
+    }
+  ],
+  "covered_by_earlier_candidate": false
+}

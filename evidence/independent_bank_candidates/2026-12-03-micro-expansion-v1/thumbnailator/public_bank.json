@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "visibility": "public",
+  "library": "Thumbnailator",
+  "source_revision": "c9d99613878bbbf1f4d9369585b4cb5352c3b474",
+  "cases": [
+    {
+      "id": "thumbnailator_scale_dimensions_01",
+      "kind": "micro",
+      "difficulty": "easy",
+      "task": {
+        "goal": "Scale an in-memory image by the supplied factor and report the output dimensions.",
+        "input_contract": "A fixture supplies source image dimensions and one positive scale factor.",
+        "output_contract": "Print one JSON object containing the output width and height."
+      },
+      "fixture_roles": [
+        {
+          "role": "scale_spec",
+          "description": "Source image dimensions and a scale factor."
+        }
+      ],
+      "required_apis": [
+        "net.coobird.thumbnailator.Thumbnails.Builder.scale"
+      ],
+      "forbidden_apis": [
+        "java.awt.Image.getScaledInstance"
+      ]
+    }
+  ]
+}

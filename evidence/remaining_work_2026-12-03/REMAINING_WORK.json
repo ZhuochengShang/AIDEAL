@@ -1,0 +1,407 @@
+{
+  "schema": "aideal.remaining-work-snapshot.v1",
+  "observed_at_utc": "2026-12-03T13:44:05Z",
+  "scope": "Current native eight-condition work, the non-admitted alias follow-on, and independent-task/D2 prerequisites",
+  "definitions": {
+    "arm_codes": {
+      "O": "Original documentation",
+      "R": "Generated README D1",
+      "A": "Aliases with original documentation",
+      "H": "Source-embedded hints with original documentation",
+      "RA": "Generated README D1 plus aliases",
+      "RH": "Generated README D1 plus source-embedded hints",
+      "AH": "Aliases plus source-embedded hints with original documentation",
+      "RAH": "Generated README D1 plus aliases plus source-embedded hints"
+    },
+    "provider_call_bound": "For a frozen evaluation arm, every unfinished target needs zero or one next call and no target can exceed R0/R1/R2. An already issued in-flight call is excluded from the minimum. Queued fresh arms therefore require between one and three calls per target.",
+    "wall_time_method": "Observed active throughput spans 20.4 to 39.0 terminal target chains per provider stream-hour. Estimates divide remaining target chains by that range and respect the frozen sequential lane dependencies and aggregate cap of three. They are planning estimates, not deadlines.",
+    "rejected_proposals": "Rejected or proposal-only aliases and hints are excluded from every denominator and call estimate."
+  },
+  "native_bank_denominators": {
+    "rdpro_java": 69,
+    "rdpro_scala": 261,
+    "sedonadb": 217,
+    "mdanalysis": 1514,
+    "tslearn": 354,
+    "mir_eval": 178,
+    "thumbnailator": 221
+  },
+  "observed_throughput": {
+    "md_h_terminal_rows_per_hour": 39.0,
+    "md_rh_terminal_rows_per_hour": 39.0,
+    "rdpro_java_ra_terminal_rows_per_hour": 20.4,
+    "planning_range_terminal_rows_per_stream_hour": {
+      "min": 20.4,
+      "max": 39.0
+    },
+    "note": "Rates are short-prefix observations from job start through this snapshot and may change with later API difficulty and repair frequency."
+  },
+  "live_v6_and_external": {
+    "status": "running",
+    "aggregate_provider_stream_cap": 3,
+    "active": [
+      {
+        "job": "md_h",
+        "library": "MDAnalysis",
+        "arm": "H",
+        "selected": 1514,
+        "terminal_rows": 15,
+        "passes": 13,
+        "fails": 2,
+        "started_chains": 16,
+        "unstarted_chains": 1498,
+        "recorded_provider_calls": 26,
+        "recorded_input_tokens": 156717,
+        "recorded_output_tokens": 6124,
+        "remaining_provider_calls_estimate": {
+          "min": 1499,
+          "max": 4495
+        }
+      },
+      {
+        "job": "mdanalysis_rh",
+        "library": "MDAnalysis",
+        "arm": "RH",
+        "selected": 1514,
+        "terminal_rows": 15,
+        "passes": 11,
+        "fails": 4,
+        "started_chains": 16,
+        "unstarted_chains": 1498,
+        "recorded_provider_calls": 27,
+        "recorded_input_tokens": 94330,
+        "recorded_output_tokens": 6630,
+        "remaining_provider_calls_estimate": {
+          "min": 1499,
+          "max": 4497
+        }
+      },
+      {
+        "job": "rdpro_java_ra",
+        "library": "RDPro Java",
+        "arm": "RA",
+        "selected": 69,
+        "terminal_rows": 23,
+        "passes": 10,
+        "fails": 13,
+        "started_chains": 24,
+        "unstarted_chains": 45,
+        "inflight_provider_calls": 1,
+        "recorded_provider_calls": 60,
+        "recorded_input_tokens": 164272,
+        "recorded_output_tokens": 15938,
+        "remaining_provider_calls_estimate": {
+          "min": 45,
+          "max": 137
+        }
+      }
+    ],
+    "queued_lanes": [
+      {
+        "lane": "external_after_rdpro_java_ra",
+        "jobs": [
+          {
+            "job": "thumbnailator_rh",
+            "library": "Thumbnailator",
+            "arm": "RH",
+            "targets": 221,
+            "remaining_provider_calls_estimate": {
+              "min": 221,
+              "max": 663
+            }
+          }
+        ]
+      },
+      {
+        "lane": "mir_eval",
+        "order": [
+          "RH",
+          "A",
+          "RA",
+          "AH",
+          "RAH"
+        ],
+        "targets_per_arm": 178,
+        "remaining_target_chains": 890,
+        "remaining_provider_calls_estimate": {
+          "min": 890,
+          "max": 2670
+        }
+      },
+      {
+        "lane": "tslearn_then_thumbnailator_h",
+        "order": [
+          "tslearn O",
+          "tslearn R",
+          "Thumbnailator H"
+        ],
+        "target_denominators": [
+          354,
+          354,
+          221
+        ],
+        "remaining_target_chains": 929,
+        "remaining_provider_calls_estimate": {
+          "min": 929,
+          "max": 2787
+        }
+      },
+      {
+        "lane": "thumbnailator_alias_arms",
+        "gate": "Valid Thumbnailator H and RH completions",
+        "order": [
+          "A",
+          "RA",
+          "AH",
+          "RAH"
+        ],
+        "targets_per_arm": 221,
+        "remaining_target_chains": 884,
+        "remaining_provider_calls_estimate": {
+          "min": 884,
+          "max": 2652
+        }
+      }
+    ],
+    "remaining_totals": {
+      "target_chains": 5968,
+      "provider_calls_estimate": {
+        "min": 5967,
+        "max": 17901
+      },
+      "wall_time_estimate_hours": {
+        "min": 76,
+        "max": 146
+      },
+      "wall_time_estimate_days": {
+        "min": 3.2,
+        "max": 6.1
+      },
+      "critical_path": "Finish external RDPro Java RA and Thumbnailator RH, then Mir; start the tslearn/Thumbnailator-H lane when capacity opens; run Thumbnailator A/RA/AH/RAH after H and RH."
+    }
+  },
+  "prepared_or_being_sealed_follow_on": {
+    "tslearn": {
+      "status": "treatment_package_prepared; successor controller being sealed and not launched",
+      "evaluation_order": [
+        "A",
+        "RA"
+      ],
+      "targets_per_arm": 354,
+      "evaluation_target_chains": 708,
+      "source_hint_development": {
+        "planned_provider_calls": 1,
+        "attributable_failures": 1,
+        "reviewed_failure_pool": 142,
+        "followed_by": "Four offline trigger/corrected/valid/nearby-negative controls; H-dependent installation and evaluation remain disabled until they pass."
+      },
+      "provider_calls_estimate_including_one_author_request": {
+        "min": 709,
+        "max": 2125
+      },
+      "wall_time_after_admission_estimate_hours": {
+        "min": 19,
+        "max": 36
+      }
+    }
+  },
+  "prepared_offline_not_admitted": {
+    "status": "prepared_not_admitted",
+    "launch_authorized": false,
+    "controller_integration": "none",
+    "lanes": [
+      {
+        "library": "RDPro Scala",
+        "arms": [
+          "A",
+          "RA"
+        ],
+        "targets_per_arm": 261,
+        "target_chains": 522,
+        "provider_calls_estimate": {
+          "min": 522,
+          "max": 1566
+        }
+      },
+      {
+        "library": "MDAnalysis",
+        "arms": [
+          "A",
+          "RA",
+          "AH",
+          "RAH"
+        ],
+        "targets_per_arm": 1514,
+        "target_chains": 6056,
+        "provider_calls_estimate": {
+          "min": 6056,
+          "max": 18168
+        }
+      }
+    ],
+    "totals": {
+      "target_chains": 6578,
+      "provider_calls_estimate": {
+        "min": 6578,
+        "max": 19734
+      },
+      "wall_time_after_future_admission_estimate_hours": {
+        "min": 155,
+        "max": 323
+      },
+      "note": "The lower wall estimate permits the two lanes to overlap under a future cap; the upper estimate assumes one sequential stream. No start time is implied."
+    }
+  },
+  "development_or_review_blocked": {
+    "native_arms": [
+      {
+        "library": "RDPro Java",
+        "arms": [
+          "A"
+        ],
+        "targets_per_arm": 69,
+        "reason": "Validated alias evidence exists for RA, but a matched A package has not been frozen. Packaging audit is required; this is not in a launch queue."
+      },
+      {
+        "library": "RDPro Java",
+        "arms": [
+          "H",
+          "RH",
+          "AH",
+          "RAH"
+        ],
+        "targets_per_arm": 69,
+        "reason": "No validated source-hint treatment; 0 of 56 reviewed failure records is attributable to a proven existing message-only exception site."
+      },
+      {
+        "library": "RDPro Scala",
+        "arms": [
+          "H",
+          "RH",
+          "AH",
+          "RAH"
+        ],
+        "targets_per_arm": 261,
+        "reason": "No validated source-hint treatment; 0 of 232 reviewed failure records is attributable to a proven existing message-only exception site."
+      },
+      {
+        "library": "SedonaDB",
+        "arms": [
+          "A",
+          "H",
+          "RA",
+          "RH",
+          "AH",
+          "RAH"
+        ],
+        "targets_per_arm": 217,
+        "reason": "No executable-valid alias or source-hint treatment; 0 of 139 reviewed failure records is attributable to a proven existing message-only exception site."
+      },
+      {
+        "library": "tslearn",
+        "arms": [
+          "H",
+          "RH",
+          "AH",
+          "RAH"
+        ],
+        "targets_per_arm": 354,
+        "reason": "One source-hint author request is planned, but no proposal is installable until the response and four paired controls pass."
+      }
+    ],
+    "conditional_evaluation_scope_if_all_treatments_later_validate": {
+      "target_chains": 4107,
+      "provider_calls_evaluation_only": {
+        "min": 4107,
+        "max": 12321
+      },
+      "single_stream_wall_time_evaluation_only_hours": {
+        "min": 105,
+        "max": 201
+      },
+      "included_in_committed_totals": false,
+      "note": "This conditional scope excludes unknown treatment-development time and calls and does not authorize evaluation."
+    }
+  },
+  "independent_tasks": {
+    "completed_validation_pilot": {
+      "library": "Thumbnailator",
+      "cases": 2,
+      "arms": [
+        "O",
+        "R"
+      ],
+      "units": 4,
+      "result": "4/4 passed at R0",
+      "remaining_units": 0,
+      "scope_warning": "Validation pilot only, not a full bank."
+    },
+    "new_candidates": {
+      "libraries": 6,
+      "candidate_cases": 6,
+      "candidate_cases_per_library": 1,
+      "control_executions": 36,
+      "provider_calls_for_controls": 0,
+      "current_admissible_denominator": 0,
+      "status": "human_review_blocked",
+      "reason": "Each candidate passed reference, wrong-output, and no-target controls twice, but none has the required human review and frozen receipts.",
+      "provider_calls_remaining": null,
+      "wall_time_remaining": null
+    }
+  },
+  "d2_follow_up": {
+    "current_real_library_d2_documents": 0,
+    "current_frozen_held_out_banks": 0,
+    "current_admissible_denominator": 0,
+    "status": "development_and_human_review_blocked",
+    "blocked_arms": [
+      "R",
+      "RA",
+      "RH",
+      "RAH"
+    ],
+    "reason": "No real-library D2 is authored, validated, frozen, or evaluated. D2 additionally requires disjoint development and held-out IDs/private paths, immutable D1/D2/source/evidence hashes, and fresh audience attempts.",
+    "provider_calls_remaining": null,
+    "wall_time_remaining": null
+  },
+  "evidence_sources": [
+    {
+      "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/resume-2026-12-03-parallel-downstream-v6/STATE.json",
+      "sha256_at_snapshot": "fd0ee038c38f63af8e0427a8be9f6e6d0b5131b403432cc2554f1c4e24029cf8",
+      "mutable": true
+    },
+    {
+      "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/resume-2026-12-03-parallel-downstream-v6/PARALLEL_RECEIPT.json",
+      "sha256": "c98a1c5e615df7825e14280af7091b224033139ca8d9b5d879d91760ec2dc552"
+    },
+    {
+      "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/missing-matrix-readiness-2026-12-03-v2/LANE_STATE.json",
+      "sha256_at_snapshot": "fd24aaeb661088f1e5e9e67960a1acbfdbf103cca9d754dfb42501ac80a9f8f5",
+      "mutable": true
+    },
+    {
+      "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/offline-alias-follow-on-2026-12-03-v1/QUEUE.json",
+      "sha256": "5436631692347b49cb4618935b48f918a7365f2c497800aa1f63ee07b411a3fa"
+    },
+    {
+      "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/tslearn-alias-arms-freeze2/PACKAGE_MANIFEST.json",
+      "sha256": "458b57f9b2d60257290c737f2edfab6b9c01bb06c9c98d35b2b2f2c832ae65a8"
+    },
+    {
+      "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/source-hint-authoring-2026-12-03-v3/packages/tslearn/requests/batch-0001.json",
+      "sha256": "8499f044d5c01d00d7b74ee2b991e1156403aed71506c98a648d157d550ab225"
+    },
+    {
+      "path": "evidence/independent_bank_candidates/2026-12-03-current-source-v1/CONTROL_SUMMARY.json",
+      "sha256": "ea5b634ed65f7203be176d3db9b5aba95f6dc703c0ce2f02261d516d0197c5d6"
+    },
+    {
+      "path": "evidence/independent_bank_candidates/2026-12-03-current-source-v1/REVIEW_CHECKLIST.md",
+      "sha256": "f751e8cada65fcd6909b419b102580cce4a81895daa91fb4734f82f9db608f23"
+    },
+    {
+      "path": "evidence/puzzle_d2_readiness/PUZZLE_D2_READINESS_2026-12-03.md",
+      "sha256": "84be1f74d7a5a24d397bec9e7cc5e2701a482116170ee01f842e5cca2dfa3d04"
+    }
+  ]
+}

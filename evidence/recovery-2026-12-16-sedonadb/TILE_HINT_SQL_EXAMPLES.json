@@ -1,0 +1,43 @@
+{
+  "scope": "development probe on measured Original",
+  "source_sha256": "9206e2ba916f2865cd5c375cec1f3e4d3cd6caf02922bbaa8f8398659d3dc3b0",
+  "provider_calls": 0,
+  "evaluation_trials": 0,
+  "checks": {
+    "all_trigger": {
+      "sql": "SELECT array_length(RS_Tile(RS_Example(),128,128,false,0.0)) AS tile_count",
+      "native_error": "RS_Tile: nodata is only meaningful with pad_with_nodata = true",
+      "seconds": 0.1946
+    },
+    "all_enable_padding": {
+      "sql": "SELECT array_length(RS_Tile(RS_Example(),128,128,true,0.0)) AS tile_count",
+      "tile_count": 1,
+      "seconds": 0.0022
+    },
+    "all_omit_fill": {
+      "sql": "SELECT array_length(RS_Tile(RS_Example(),128,128,false)) AS tile_count",
+      "tile_count": 1,
+      "seconds": 0.0014
+    },
+    "band_trigger": {
+      "sql": "SELECT array_length(RS_Tile(RS_Example(),[1],128,128,false,0.0)) AS tile_count",
+      "native_error": "RS_Tile: nodata is only meaningful with pad_with_nodata = true",
+      "seconds": 0.0211
+    },
+    "band_enable_padding": {
+      "sql": "SELECT array_length(RS_Tile(RS_Example(),[1],128,128,true,0.0)) AS tile_count",
+      "tile_count": 1,
+      "seconds": 0.0015
+    },
+    "band_omit_fill": {
+      "sql": "SELECT array_length(RS_Tile(RS_Example(),[1],128,128,false)) AS tile_count",
+      "tile_count": 1,
+      "seconds": 0.0014
+    },
+    "named_spelling_in_hint": {
+      "sql": "SELECT array_length(RS_Tile(RS_Example(),128,128,pad_with_no_data => true,no_data_value => 0.0)) AS tile_count",
+      "native_error": "Function 'rs_tile' does not support named arguments",
+      "seconds": 0.0002
+    }
+  }
+}

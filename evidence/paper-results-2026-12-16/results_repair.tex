@@ -1,0 +1,20 @@
+\subsubsection{How often does another repair succeed?}
+\label{sec:repair-across-libraries}
+Table~\ref{tab:repair-gains} follows one program per API under each README. A program passes when it meets the native execution checks, including its own assertion. The acceptance columns use every scheduled API. Each repair column counts new passes among programs that reached that repair. Bold marks the higher final acceptance within a bank. Input and output give thousands of audience tokens per scheduled API. Time covers generation and execution across all attempts for that API.
+
+\input{tables/documentation_resources}
+
+Across both documents, 2,325 of 5,628 programs passed on the first try (41.3\%). The first repair recovered 845 of 3,303 programs (25.6\%), raising acceptance to 56.3\%. The second recovered 393 of 2,456 (16.0\%), raising acceptance to 63.3\%. The model returned incomplete code on two first repairs, leaving those programs ineligible for the second. The second round therefore added fewer passes for two reasons. Fewer programs reached it, and a smaller fraction of those programs recovered. These gains were 15.0 and 7.0 percentage points when each API trial received equal weight, and 17.2 and 7.3 points when each bank received equal weight. The separate third repair follows 2,061 programs that still had a checked failure after the second repair.
+
+SedonaDB shows how a higher initial acceptance rate can leave fewer programs to repair. The generated README started 21 passes ahead (101 versus 80 of 217) and added six more passes than the original documentation during the first repair. By the second repair, 58 programs remained under the generated README and 85 under the original. Both groups recovered about 31\% (18/58 and 27/85), so the generated README added nine fewer passes in that round and still finished 18 ahead (177 versus 159). Only 38 targets reached the second repair under both documents. On these targets, 11 programs passed with the generated README and seven with the original. Each program used feedback from its own earlier attempt.
+
+In tslearn, the initial ranking reversed. The generated README led by nine passes on the first try (223 versus 214 of 354). The two repairs recovered 67 programs with the generated README and 79 with the original, leaving the original three passes ahead (293 versus 290). This reversal illustrates why we report initial acceptance, recovery among attempted repairs, and final acceptance separately.
+
+Across all APIs, the generated README reduced mean input from 10.73 to 6.44 thousand tokens per API. Mean output rose from 0.54 to 0.58 thousand tokens, and mean time rose from 14.5 to 14.8 seconds. The reduction in input volume did not translate into a reduction in elapsed work per API.
+
+\paragraph{Does a third repair still help?}
+Table~\ref{tab:third-repair} follows programs with a checked failure after the second repair. Fixed/tried counts newly accepted programs among those eligible. Gain measures the increase in acceptance across all scheduled APIs in that bank and documentation condition, in percentage points (pp). Dashes mark unfinished runs.
+
+\input{tables/third_repair}
+
+Five banks have completed this follow-up under both documents. Across their 2,078 original trials, the first, second and third repairs added 398, 161 and 98 passes, respectively (19.2, 7.7 and 4.7 percentage points). The third repair recovered 98 of 484 eligible failures (20.2\%). Its benefit varied by bank and document. With the generated README, it added 18 passes for Thumbnailator but only two for mir\_eval. Two repairs capture much of the observed recovery on these banks, although a third still yields measurable gains. RDPro Scala and MDAnalysis remain open.

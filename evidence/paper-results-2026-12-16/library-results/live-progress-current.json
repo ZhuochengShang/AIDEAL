@@ -1,0 +1,725 @@
+{
+  "observed_at_utc": "2026-12-16T19:53:47.113322+00:00",
+  "read_only": true,
+  "study_root": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical",
+  "mdanalysis": {
+    "state": {
+      "active_phase": "phase2",
+      "admission": {
+        "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/recovery-2026-12-14-v6-mdanalysis/ADMISSION.json",
+        "sha256": "fd50cefe150f2af6563879a72132795dd75c06068f7813edeb86e6cca3bae7d7"
+      },
+      "aggregate_provider_cap": 3,
+      "lanes": {
+        "mdanalysis_a": {
+          "active_job": "mdanalysis_alias_error_hints",
+          "active_log": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/recovery-2026-12-14-v6-mdanalysis/logs/mdanalysis_alias_error_hints.log",
+          "completed": [
+            {
+              "completion": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/recovery-2026-12-14-v6-mdanalysis/results/aliases/completion.json",
+              "id": "mdanalysis_aliases",
+              "sha256": "bb92832a8e63bc56ed437ffa859cb031c4e92e6ed12f37d6a1c36ceda399e7db",
+              "status": "complete"
+            }
+          ],
+          "started_at_utc": "2026-12-14T21:39:31.111411+00:00",
+          "status": "running_mdanalysis_alias_error_hints"
+        },
+        "mdanalysis_b": {
+          "active_job": "mdanalysis_combined",
+          "active_log": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/recovery-2026-12-14-v6-mdanalysis/logs/mdanalysis_combined.log",
+          "completed": [
+            {
+              "completion": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/recovery-2026-12-14-v6-mdanalysis/results/readme_alias/completion.json",
+              "id": "mdanalysis_readme_alias",
+              "sha256": "679a3bc0be96e7990c3df731bbe0aac69e938aa159e6b3650ecab65cfca68510",
+              "status": "complete"
+            }
+          ],
+          "started_at_utc": "2026-12-14T21:39:31.111716+00:00",
+          "status": "running_mdanalysis_combined"
+        }
+      },
+      "local_provider_cap": 2,
+      "pid": 2630422,
+      "predecessor_failure": {
+        "bytes": 12480,
+        "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/recovery-2026-12-14-v6-mdanalysis/PREDECESSOR_FAILURE.json",
+        "sha256": "cf65fb25424dbddc37011c72fef714feb239c11fbe05cf8814fe8141a9c09429"
+      },
+      "provider_calls_before_launch": 0,
+      "scheduler": {
+        "external_lane": "recovery-2026-12-14-v4 RDPro Scala, at most one worker",
+        "max_workers": 2,
+        "policy": "two exclusive MDAnalysis lanes; serial jobs within each lane",
+        "timing_note": "Parallel contention is recorded separately from accuracy."
+      },
+      "schema": "aideal.mdanalysis_successor_state.v1",
+      "started_at_utc": "2026-12-14T21:39:31.092294+00:00",
+      "status": "running_phase2",
+      "updated_at_utc": "2026-12-16T19:44:08.981108+00:00"
+    },
+    "groups": [
+      {
+        "condition": "aliases",
+        "selected": 1514,
+        "started_api_chains": 1514,
+        "terminal_chains": 1514,
+        "remaining": 0,
+        "new_passes_by_round": {
+          "1": 212,
+          "0": 619,
+          "2": 112
+        },
+        "rounds_recorded": {
+          "0": 1514,
+          "1": 895,
+          "2": 683
+        },
+        "outcomes": {
+          "fail": 2149,
+          "pass": 943
+        },
+        "resources": {
+          "input_tokens": 18919971,
+          "output_tokens": 794205,
+          "llm_calls": 3092,
+          "wall_s": 17354.50000000001
+        },
+        "completion_present": true,
+        "result_file": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/recovery-2026-12-14-v6-mdanalysis/results/aliases/result.json",
+        "result_updated_utc": "2026-12-16T19:40:21.725529+00:00",
+        "first_round_record_utc": "2026-12-14T21:36:57.829869+00:00",
+        "last_round_record_utc": "2026-12-16T19:40:19.933529+00:00",
+        "completion_sha256": "bb92832a8e63bc56ed437ffa859cb031c4e92e6ed12f37d6a1c36ceda399e7db",
+        "completion_fields": {
+          "condition": "aliases",
+          "mode": "live",
+          "selected": 1514,
+          "complete": true,
+          "imported_rounds": 0,
+          "score_scope": "native execution and configured self-check; no held-out oracle"
+        }
+      },
+      {
+        "condition": "readme_alias",
+        "selected": 1514,
+        "started_api_chains": 1514,
+        "terminal_chains": 1514,
+        "remaining": 0,
+        "new_passes_by_round": {
+          "1": 205,
+          "0": 634,
+          "2": 107
+        },
+        "rounds_recorded": {
+          "0": 1514,
+          "1": 880,
+          "2": 675
+        },
+        "outcomes": {
+          "fail": 2123,
+          "pass": 946
+        },
+        "resources": {
+          "input_tokens": 10115982,
+          "output_tokens": 870798,
+          "llm_calls": 3069,
+          "wall_s": 17833.199999999986
+        },
+        "completion_present": true,
+        "result_file": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/recovery-2026-12-14-v6-mdanalysis/results/readme_alias/result.json",
+        "result_updated_utc": "2026-12-16T17:47:09.830666+00:00",
+        "first_round_record_utc": "2026-12-14T21:36:56.476869+00:00",
+        "last_round_record_utc": "2026-12-16T17:47:06.870666+00:00",
+        "completion_sha256": "679a3bc0be96e7990c3df731bbe0aac69e938aa159e6b3650ecab65cfca68510",
+        "completion_fields": {
+          "condition": "readme_alias",
+          "mode": "live",
+          "selected": 1514,
+          "complete": true,
+          "imported_rounds": 0,
+          "score_scope": "native execution and configured self-check; no held-out oracle"
+        }
+      },
+      {
+        "condition": "alias_error_hints",
+        "selected": 1514,
+        "started_api_chains": 7,
+        "terminal_chains": 7,
+        "remaining": 1507,
+        "new_passes_by_round": {
+          "1": 1,
+          "0": 5
+        },
+        "rounds_recorded": {
+          "0": 7,
+          "1": 2,
+          "2": 1
+        },
+        "outcomes": {
+          "fail": 4,
+          "pass": 6
+        },
+        "resources": {
+          "input_tokens": 62889,
+          "output_tokens": 2996,
+          "llm_calls": 10,
+          "wall_s": 48.6
+        },
+        "completion_present": false,
+        "result_file": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/recovery-2026-12-14-v6-mdanalysis/results/alias_error_hints/result.json",
+        "result_updated_utc": "2026-12-16T19:49:33.373518+00:00",
+        "first_round_record_utc": "2026-12-16T19:41:38.179528+00:00",
+        "last_round_record_utc": "2026-12-16T19:49:33.194518+00:00"
+      },
+      {
+        "condition": "combined",
+        "selected": 1514,
+        "started_api_chains": 78,
+        "terminal_chains": 78,
+        "remaining": 1436,
+        "new_passes_by_round": {
+          "1": 11,
+          "0": 39,
+          "2": 6
+        },
+        "rounds_recorded": {
+          "0": 78,
+          "1": 39,
+          "2": 28
+        },
+        "outcomes": {
+          "fail": 89,
+          "pass": 56
+        },
+        "resources": {
+          "input_tokens": 474672,
+          "output_tokens": 38086,
+          "llm_calls": 145,
+          "wall_s": 670.6
+        },
+        "completion_present": false,
+        "result_file": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/recovery-2026-12-14-v6-mdanalysis/results/combined/result.json",
+        "result_updated_utc": "2026-12-16T19:48:47.532519+00:00",
+        "first_round_record_utc": "2026-12-16T17:48:16.853665+00:00",
+        "last_round_record_utc": "2026-12-16T19:48:47.283519+00:00"
+      }
+    ]
+  },
+  "sedonadb": {
+    "state": {
+      "active_job": "aliases",
+      "active_worker_count": 2,
+      "active_worker_markers": {
+        "mdanalysis_two_lanes": [
+          2630422
+        ],
+        "rdpro_one_lane": []
+      },
+      "admission": {
+        "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/validated-isolated-wheels/admission/COMPLETE.json",
+        "sha256": "32e2e79a44bb227a164c3d526437f62b5a332ab188d55a67c1ca4d8d0d8eb063"
+      },
+      "available_conditions": [
+        "aliases",
+        "error_hints",
+        "readme_alias",
+        "readme_error_hints",
+        "alias_error_hints",
+        "combined"
+      ],
+      "controller_pid": 3828909,
+      "derivation": {
+        "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/admitted-treatment-evaluation/base-specs/DERIVATION.json",
+        "sha256": "5c134b97bdd256b9cbdcab74121677ee55a7ddae7795368ded8fe1b679a9c464"
+      },
+      "jobs": {
+        "alias_error_hints": {
+          "paper": "A+H",
+          "status": "pending"
+        },
+        "aliases": {
+          "log": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/admitted-treatment-evaluation/evaluation-controller/logs/aliases.log",
+          "paper": "A",
+          "provider_resumes": 0,
+          "provider_slot": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/provider-slots-v1/provider-slot-00.lock",
+          "started_at": "2026-12-16T19:03:41.086843+00:00",
+          "status": "running"
+        },
+        "combined": {
+          "paper": "D1+A+H",
+          "status": "pending"
+        },
+        "error_hints": {
+          "paper": "H",
+          "status": "pending"
+        },
+        "readme_alias": {
+          "paper": "D1+A",
+          "status": "pending"
+        },
+        "readme_error_hints": {
+          "paper": "D1+H",
+          "status": "pending"
+        }
+      },
+      "package": {
+        "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/admitted-treatment-evaluation/evaluation-package/PACKAGE_MANIFEST.json",
+        "sha256": "1fb61fa6411edb0e506fefef26d336595c0704ded6468d26e6b161c2b1edc714"
+      },
+      "plan": {
+        "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/admitted-treatment-evaluation/evaluation-plan.json",
+        "sha256": "8dda03cd27783b2d7e4c48fcda9e8cb1400f81bcda90311aadc1d649193d04bb"
+      },
+      "schema": "aideal.sedonadb_treatment_evaluation_controller.v1",
+      "started_at": "2026-12-16T18:44:40.781132+00:00",
+      "status": "running",
+      "updated_at": "2026-12-16T19:03:41.181071+00:00"
+    },
+    "groups": [
+      {
+        "condition": "aliases",
+        "selected": 217,
+        "started_api_chains": 75,
+        "terminal_chains": 75,
+        "remaining": 142,
+        "new_passes_by_round": {
+          "2": 8,
+          "1": 7,
+          "0": 9
+        },
+        "rounds_recorded": {
+          "0": 75,
+          "1": 66,
+          "2": 59
+        },
+        "outcomes": {
+          "fail": 176,
+          "pass": 24
+        },
+        "resources": {
+          "input_tokens": 1426919,
+          "output_tokens": 62893,
+          "llm_calls": 200,
+          "wall_s": 1386.1999999999994
+        },
+        "completion_present": false,
+        "result_file": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/admitted-treatment-evaluation/evaluation-results/aliases/result.json",
+        "result_updated_utc": "2026-12-16T19:50:07.926517+00:00",
+        "first_round_record_utc": "2026-12-16T19:00:25.677577+00:00",
+        "last_round_record_utc": "2026-12-16T19:50:07.664517+00:00"
+      },
+      {
+        "condition": "error_hints",
+        "selected": 217,
+        "started_api_chains": 0,
+        "terminal_chains": 0,
+        "remaining": 217,
+        "new_passes_by_round": {},
+        "rounds_recorded": {},
+        "outcomes": {},
+        "resources": {},
+        "completion_present": false,
+        "result_file": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/admitted-treatment-evaluation/evaluation-results/error_hints/result.json",
+        "result_updated_utc": null,
+        "first_round_record_utc": null,
+        "last_round_record_utc": null
+      },
+      {
+        "condition": "readme_alias",
+        "selected": 217,
+        "started_api_chains": 0,
+        "terminal_chains": 0,
+        "remaining": 217,
+        "new_passes_by_round": {},
+        "rounds_recorded": {},
+        "outcomes": {},
+        "resources": {},
+        "completion_present": false,
+        "result_file": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/admitted-treatment-evaluation/evaluation-results/readme_alias/result.json",
+        "result_updated_utc": null,
+        "first_round_record_utc": null,
+        "last_round_record_utc": null
+      },
+      {
+        "condition": "readme_error_hints",
+        "selected": 217,
+        "started_api_chains": 0,
+        "terminal_chains": 0,
+        "remaining": 217,
+        "new_passes_by_round": {},
+        "rounds_recorded": {},
+        "outcomes": {},
+        "resources": {},
+        "completion_present": false,
+        "result_file": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/admitted-treatment-evaluation/evaluation-results/readme_error_hints/result.json",
+        "result_updated_utc": null,
+        "first_round_record_utc": null,
+        "last_round_record_utc": null
+      },
+      {
+        "condition": "alias_error_hints",
+        "selected": 217,
+        "started_api_chains": 0,
+        "terminal_chains": 0,
+        "remaining": 217,
+        "new_passes_by_round": {},
+        "rounds_recorded": {},
+        "outcomes": {},
+        "resources": {},
+        "completion_present": false,
+        "result_file": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/admitted-treatment-evaluation/evaluation-results/alias_error_hints/result.json",
+        "result_updated_utc": null,
+        "first_round_record_utc": null,
+        "last_round_record_utc": null
+      },
+      {
+        "condition": "combined",
+        "selected": 217,
+        "started_api_chains": 0,
+        "terminal_chains": 0,
+        "remaining": 217,
+        "new_passes_by_round": {},
+        "rounds_recorded": {},
+        "outcomes": {},
+        "resources": {},
+        "completion_present": false,
+        "result_file": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/admitted-treatment-evaluation/evaluation-results/combined/result.json",
+        "result_updated_utc": null,
+        "first_round_record_utc": null,
+        "last_round_record_utc": null
+      }
+    ]
+  },
+  "third_repair": {
+    "state": {
+      "active_worker_count": 2,
+      "active_worker_markers": {
+        "mdanalysis_two_lanes": [
+          2630422
+        ],
+        "rdpro_one_lane": []
+      },
+      "plan": {
+        "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/complete-alias-instructions/evaluation-plan.json",
+        "sha256": "ac76c49551e396bb122f4de12fa466328515036694f0ec7eae5ebfd34b181383"
+      },
+      "status": "waiting_provider_slot",
+      "updated_at": "2026-12-16T19:53:39.247888+00:00"
+    },
+    "report_returncode": 0,
+    "verified_report": [
+      {
+        "bank": "RDPro Java",
+        "documentation": "Original",
+        "scheduled_baseline_trials": "69",
+        "passes_by_second_repair": "37",
+        "eligible_for_third_repair": "32",
+        "resolved_third_repairs": "32",
+        "new_passes_observed": "2",
+        "status": "complete",
+        "final_gain_percentage_points": "2.9",
+        "final_percent_of_eligible_recovered": "6.25",
+        "final_cumulative_percent": "56.52",
+        "attributed_model_calls": "32",
+        "input_tokens": "135397",
+        "output_tokens": "10110",
+        "attributed_seconds": "737.5",
+        "attributed_usd": "0.04901425"
+      },
+      {
+        "bank": "RDPro Java",
+        "documentation": "Generated README",
+        "scheduled_baseline_trials": "69",
+        "passes_by_second_repair": "25",
+        "eligible_for_third_repair": "44",
+        "resolved_third_repairs": "44",
+        "new_passes_observed": "6",
+        "status": "complete",
+        "final_gain_percentage_points": "8.7",
+        "final_percent_of_eligible_recovered": "13.64",
+        "final_cumulative_percent": "44.93",
+        "attributed_model_calls": "44",
+        "input_tokens": "153961",
+        "output_tokens": "13343",
+        "attributed_seconds": "855.4",
+        "attributed_usd": "0.05850475"
+      },
+      {
+        "bank": "RDPro Scala",
+        "documentation": "Original",
+        "scheduled_baseline_trials": "261",
+        "passes_by_second_repair": "50",
+        "eligible_for_third_repair": "210",
+        "resolved_third_repairs": "120",
+        "new_passes_observed": "7",
+        "status": "partial",
+        "final_gain_percentage_points": "",
+        "final_percent_of_eligible_recovered": "",
+        "final_cumulative_percent": "",
+        "attributed_model_calls": "120",
+        "input_tokens": "464729",
+        "output_tokens": "46151",
+        "attributed_seconds": "1863.3",
+        "attributed_usd": "0.18540875"
+      },
+      {
+        "bank": "RDPro Scala",
+        "documentation": "Generated README",
+        "scheduled_baseline_trials": "261",
+        "passes_by_second_repair": "38",
+        "eligible_for_third_repair": "223",
+        "resolved_third_repairs": "120",
+        "new_passes_observed": "5",
+        "status": "partial",
+        "final_gain_percentage_points": "",
+        "final_percent_of_eligible_recovered": "",
+        "final_cumulative_percent": "",
+        "attributed_model_calls": "120",
+        "input_tokens": "466897",
+        "output_tokens": "39271",
+        "attributed_seconds": "1885.4",
+        "attributed_usd": "0.17563075"
+      },
+      {
+        "bank": "SedonaDB",
+        "documentation": "Original",
+        "scheduled_baseline_trials": "217",
+        "passes_by_second_repair": "159",
+        "eligible_for_third_repair": "57",
+        "resolved_third_repairs": "57",
+        "new_passes_observed": "18",
+        "status": "complete",
+        "final_gain_percentage_points": "8.29",
+        "final_percent_of_eligible_recovered": "31.58",
+        "final_cumulative_percent": "81.57",
+        "attributed_model_calls": "57",
+        "input_tokens": "417927",
+        "output_tokens": "19674",
+        "attributed_seconds": "212.2",
+        "attributed_usd": "0.13399275"
+      },
+      {
+        "bank": "SedonaDB",
+        "documentation": "Generated README",
+        "scheduled_baseline_trials": "217",
+        "passes_by_second_repair": "177",
+        "eligible_for_third_repair": "40",
+        "resolved_third_repairs": "40",
+        "new_passes_observed": "10",
+        "status": "complete",
+        "final_gain_percentage_points": "4.61",
+        "final_percent_of_eligible_recovered": "25.0",
+        "final_cumulative_percent": "86.18",
+        "attributed_model_calls": "40",
+        "input_tokens": "156637",
+        "output_tokens": "22393",
+        "attributed_seconds": "151.2",
+        "attributed_usd": "0.07274875"
+      },
+      {
+        "bank": "MDAnalysis",
+        "documentation": "Original",
+        "scheduled_baseline_trials": "1514",
+        "passes_by_second_repair": "929",
+        "eligible_for_third_repair": "584",
+        "resolved_third_repairs": "120",
+        "new_passes_observed": "11",
+        "status": "partial",
+        "final_gain_percentage_points": "",
+        "final_percent_of_eligible_recovered": "",
+        "final_cumulative_percent": "",
+        "attributed_model_calls": "120",
+        "input_tokens": "798035",
+        "output_tokens": "42513",
+        "attributed_seconds": "725.6",
+        "attributed_usd": "0.26327825"
+      },
+      {
+        "bank": "MDAnalysis",
+        "documentation": "Generated README",
+        "scheduled_baseline_trials": "1514",
+        "passes_by_second_repair": "953",
+        "eligible_for_third_repair": "560",
+        "resolved_third_repairs": "96",
+        "new_passes_observed": "9",
+        "status": "partial",
+        "final_gain_percentage_points": "",
+        "final_percent_of_eligible_recovered": "",
+        "final_cumulative_percent": "",
+        "attributed_model_calls": "96",
+        "input_tokens": "384473",
+        "output_tokens": "33520",
+        "attributed_seconds": "601.5",
+        "attributed_usd": "0.14639825"
+      },
+      {
+        "bank": "tslearn",
+        "documentation": "Original",
+        "scheduled_baseline_trials": "354",
+        "passes_by_second_repair": "293",
+        "eligible_for_third_repair": "61",
+        "resolved_third_repairs": "61",
+        "new_passes_observed": "15",
+        "status": "complete",
+        "final_gain_percentage_points": "4.24",
+        "final_percent_of_eligible_recovered": "24.59",
+        "final_cumulative_percent": "87.01",
+        "attributed_model_calls": "61",
+        "input_tokens": "412368",
+        "output_tokens": "22549",
+        "attributed_seconds": "787.9",
+        "attributed_usd": "0.1369155"
+      },
+      {
+        "bank": "tslearn",
+        "documentation": "Generated README",
+        "scheduled_baseline_trials": "354",
+        "passes_by_second_repair": "290",
+        "eligible_for_third_repair": "64",
+        "resolved_third_repairs": "64",
+        "new_passes_observed": "11",
+        "status": "complete",
+        "final_gain_percentage_points": "3.11",
+        "final_percent_of_eligible_recovered": "17.19",
+        "final_cumulative_percent": "85.03",
+        "attributed_model_calls": "64",
+        "input_tokens": "242830",
+        "output_tokens": "23713",
+        "attributed_seconds": "981.8",
+        "attributed_usd": "0.096277"
+      },
+      {
+        "bank": "mir_eval",
+        "documentation": "Original",
+        "scheduled_baseline_trials": "178",
+        "passes_by_second_repair": "157",
+        "eligible_for_third_repair": "21",
+        "resolved_third_repairs": "21",
+        "new_passes_observed": "4",
+        "status": "complete",
+        "final_gain_percentage_points": "2.25",
+        "final_percent_of_eligible_recovered": "19.05",
+        "final_cumulative_percent": "90.45",
+        "attributed_model_calls": "21",
+        "input_tokens": "74126",
+        "output_tokens": "7995",
+        "attributed_seconds": "92.3",
+        "attributed_usd": "0.030524"
+      },
+      {
+        "bank": "mir_eval",
+        "documentation": "Generated README",
+        "scheduled_baseline_trials": "178",
+        "passes_by_second_repair": "156",
+        "eligible_for_third_repair": "22",
+        "resolved_third_repairs": "22",
+        "new_passes_observed": "2",
+        "status": "complete",
+        "final_gain_percentage_points": "1.12",
+        "final_percent_of_eligible_recovered": "9.09",
+        "final_cumulative_percent": "88.76",
+        "attributed_model_calls": "22",
+        "input_tokens": "84365",
+        "output_tokens": "8550",
+        "attributed_seconds": "94.1",
+        "attributed_usd": "0.03391625"
+      },
+      {
+        "bank": "Thumbnailator",
+        "documentation": "Original",
+        "scheduled_baseline_trials": "221",
+        "passes_by_second_repair": "152",
+        "eligible_for_third_repair": "69",
+        "resolved_third_repairs": "69",
+        "new_passes_observed": "12",
+        "status": "complete",
+        "final_gain_percentage_points": "5.43",
+        "final_percent_of_eligible_recovered": "17.39",
+        "final_cumulative_percent": "74.21",
+        "attributed_model_calls": "69",
+        "input_tokens": "221147",
+        "output_tokens": "19624",
+        "attributed_seconds": "258.9",
+        "attributed_usd": "0.08472275"
+      },
+      {
+        "bank": "Thumbnailator",
+        "documentation": "Generated README",
+        "scheduled_baseline_trials": "221",
+        "passes_by_second_repair": "147",
+        "eligible_for_third_repair": "74",
+        "resolved_third_repairs": "74",
+        "new_passes_observed": "18",
+        "status": "complete",
+        "final_gain_percentage_points": "8.14",
+        "final_percent_of_eligible_recovered": "24.32",
+        "final_cumulative_percent": "74.66",
+        "attributed_model_calls": "74",
+        "input_tokens": "223385",
+        "output_tokens": "23941",
+        "attributed_seconds": "299.5",
+        "attributed_usd": "0.09175775"
+      }
+    ],
+    "report_error": "",
+    "totals": {
+      "eligible": 2061,
+      "resolved": 940,
+      "new_passes_observed": 130,
+      "complete_groups": 10
+    }
+  },
+  "process_evidence": [
+    "2630422       1 Mon Dec 14 13:39:30 2026  1-22:14:09 /home/zshan011/apps/aideal/venv/bin/python -B -u /home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/recovery-2026-12-14-v6-mdanalysis/controller.py --admission /home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/recovery-2026-12-14-v6-mdanalysis/ADMISSION.json --expected-admission-sha256 fd50cefe150f2af6563879a72132795dd75c06068f7813edeb86e6cca3bae7d7",
+    "3532735       1 Wed Dec 16 00:34:53 2026    11:18:46 /home/zshan011/apps/aideal/venv/bin/python -Bu /home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/repair-depth-followup-2026-12-16/third_repair.py --study /home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical --output /home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/repair-depth-followup-2026-12-16",
+    "3535162       1 Wed Dec 16 00:41:22 2026    11:12:17 /home/zshan011/apps/aideal/venv/bin/python -Bu /home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/repair-depth-followup-2026-12-16/report_third_repair.py /home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/repair-depth-followup-2026-12-16 --final-csv /home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/repair-depth-followup-2026-12-16/THIRD_REPAIR_RESULTS.csv",
+    "3797706 2630422 Wed Dec 16 09:50:55 2026    02:02:44 /home/zshan011/apps/aideal/venv/bin/python -B -u /home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/mdanalysis-alias-hint-arms-freeze2/operator/matched_alias_repairs_v3.py --spec /home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/recovery-2026-12-14-v6-mdanalysis/specs/mdanalysis.combined.json --run",
+    "3828909 3828903 Wed Dec 16 10:44:39 2026    01:09:00 /home/zshan011/apps/aideal/venv/bin/python -Bu -m scripts.sedonadb.run_treatment_evaluation_controller --plan /home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/admitted-treatment-evaluation/evaluation-plan.json",
+    "3835174 3828909 Wed Dec 16 11:03:41 2026       49:58 /home/zshan011/apps/aideal/venv/bin/python -B -u /home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/admitted-treatment-evaluation/evaluation-package/operator/matched_treatment_repairs.py --spec /home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/admitted-treatment-evaluation/evaluation-package/specs/sedonadb.aliases.json --run",
+    "3852828 2630422 Wed Dec 16 11:44:08 2026       09:31 /home/zshan011/apps/aideal/venv/bin/python -B -u /home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/mdanalysis-alias-hint-arms-freeze2/operator/matched_alias_repairs_v3.py --spec /home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/recovery-2026-12-14-v6-mdanalysis/specs/mdanalysis.alias_error_hints.json --run",
+    "3857420 3857419 Wed Dec 16 11:53:36 2026       00:03 bash -c python3 - <<'PY' from pathlib import Path from datetime import datetime, timezone from collections import Counter import json,subprocess,csv,io,hashlib b=Path(\"/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical\") md=b/\"review_snapshot/operator/recovery-2026-12-14-v6-mdanalysis\" sd=b/\"review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/admitted-treatment-evaluation\" r3=b/\"repair-depth-followup-2026-12-16\" def load(p):  return json.loads(p.read_text()) if p.is_file() else None def dt(t):return datetime.fromtimestamp(t,timezone.utc).isoformat() def stats(root, names, target):  out=[]  for name in names:   p=root/name/\"result.json\";c=root/name/\"completion.json\";d=load(p) or {};rows=d.get(\"rows\",{});term=0;passed=Counter();outcomes=Counter();rounds=Counter();tokens=Counter();times=[]   for api,rr in rows.items():    good=[x for x in rr if x.get(\"outcome\")==\"pass\"]    if good:passed[min(x[\"logical_round\"] for x in good)]+=1;term+=1    elif any(x.get(\"logical_round\")==2 and x.get(\"outcome\")==\"fail\" for x in rr):term+=1    for x in rr:     outcomes[x.get(\"outcome\",\"unknown\")]+=1;rounds[x.get(\"logical_round\",-1)]+=1     for k in [\"input_tokens\",\"output_tokens\",\"llm_calls\",\"wall_s\"]:tokens[k]+=x.get(\"metrics\",{}).get(k,0) or 0     rp=Path(x.get(\"result\",\"\"))     if rp.is_file():times.append(rp.stat().st_mtime)   entry={\"condition\":name,\"selected\":target,\"started_api_chains\":len(rows),\"terminal_chains\":term,\"remaining\":target-term,\"new_passes_by_round\":dict(passed),\"rounds_recorded\":dict(rounds),\"outcomes\":dict(outcomes),\"resources\":dict(tokens),\"completion_present\":c.is_file(),\"result_file\":str(p),\"result_updated_utc\":dt(p.stat().st_mtime) if p.is_file() else None,\"first_round_record_utc\":dt(min(times)) if times else None,\"last_round_record_utc\":dt(max(times)) if times else None}   if c.is_file():    cd=load(c);entry[\"completion_sha256\"]=hashlib.sha256(c.read_bytes()).hexdigest();entry[\"completion_fields\"]={k:v for k,v in cd.items() if k not in [\"bindings\",\"rows\",\"records\",\"results\",\"apis\"] and isinstance(v,(str,int,float,bool,type(None)))}   out.append(entry)  return out procs=subprocess.check_output([\"ps\",\"-eo\",\"pid,ppid,lstart,etime,args\"],text=True) lines=[l for l in procs.splitlines() if str(b) in l and (\"controller.py\" in l or \"third_repair.py\" in l or \"matched_alias_repairs_v3.py\" in l or \"matched_treatment_repairs.py\" in l or \"run_treatment_evaluation_controller\" in l)] report=subprocess.run([\"/home/zshan011/apps/aideal/venv/bin/python\",\"-B\",str(r3/\"report_third_repair.py\"),str(r3)],capture_output=True,text=True,timeout=55) result={\"observed_at_utc\":datetime.now(timezone.utc).isoformat(),\"read_only\":True,\"study_root\":str(b),\"mdanalysis\":{\"state\":load(md/\"STATE.json\"),\"groups\":stats(md/\"results\",[\"aliases\",\"readme_alias\",\"alias_error_hints\",\"combined\"],1514)},\"sedonadb\":{\"state\":load(sd/\"evaluation-controller/STATE.json\"),\"groups\":stats(sd/\"evaluation-results\",[\"aliases\",\"error_hints\",\"readme_alias\",\"readme_error_hints\",\"alias_error_hints\",\"combined\"],217)},\"third_repair\":{\"state\":load(r3/\"STATE.json\"),\"report_returncode\":report.returncode,\"verified_report\":list(csv.DictReader(io.StringIO(report.stdout))) if report.returncode==0 else [],\"report_error\":report.stderr[-1000:] if report.returncode else \"\"},\"process_evidence\":lines,\"status_scope\":\"Partial native conditions counted from result ledgers; completion presence alone is not a new hash-bound publication verification. Third-repair direct report verifies saved bindings.\"} print(json.dumps(result,indent=2)) PY"
+  ],
+  "status_scope": "Partial native conditions counted from result ledgers; completion presence alone is not a new hash-bound publication verification. Third-repair direct report verifies saved bindings.",
+  "provider_issues": {
+    "scope": "Read-only recent log tails for the two active MDAnalysis jobs and SedonaDB Alias; supervisor state; observed result-ledger outcomes. This does not prove absence of every historical provider retry.",
+    "confirmed_current_provider_errors": 0,
+    "notes": [
+      "Recent log tails contained no provider_pending, RESOURCE_EXHAUSTED, DEADLINE_EXCEEDED, timeout or traceback markers. Numeric 429 matches can occur in API hash paths and were not classified as provider errors.",
+      "Third repair is waiting for a shared provider slot. Active MDAnalysis and SedonaDB process evidence shows three workers, consistent with configured cap of three."
+    ]
+  },
+  "remaining_estimates": {
+    "mdanalysis": {
+      "remaining_chains": 2943,
+      "concurrent_lanes": 2,
+      "basis": "Two completed predecessor jobs in the same successor controller took approximately 44.1 to 46.0 elapsed hours for 1514 API chains each. At these rates the 1436 Combined and 1507 Alias+Hint remaining chains imply about 42 and 46 hours, respectively.",
+      "conditional_elapsed_hours_range": [
+        42,
+        48
+      ],
+      "planning_finish": "December 18 morning through midday Pacific if rates and two-lane availability persist; retries or runtime outliers can extend this."
+    },
+    "sedonadb": {
+      "remaining_chains": 1227,
+      "conditions_pending": 5,
+      "conditions_active": 1,
+      "basis": "75 terminal Alias chains from active-worker start 11:03:41 to result ledger 11:50:07, about 97 chains/hour. Extrapolating this early ordered prefix across all remaining six-condition chains gives approximately 12.7 worker hours.",
+      "conditional_worker_hours_point": 12.7,
+      "planning_caveat": "Early prefix and changing task/condition difficulty make this provisional. Slot waiting adds elapsed time."
+    },
+    "third_repair": {
+      "remaining_chains": 1121,
+      "available_worker_hours": 15.6,
+      "basis": "Previously measured within-active-batch rate of about62 seconds per RDPro Scala case and47.5 per MDAnalysis case; remaining193Scala and928MDAnalysis.",
+      "dependency": "Shares remaining provider slot with SedonaDB; their approximately28.3 combined worker-hours can extend third-repair completion into December17 evening if the two MDAnalysis lanes stay occupied. Not a guaranteed deadline."
+    },
+    "full_independent_bank_and_d2": {
+      "eta": null,
+      "reason": "Task authoring, independent controls, development/evaluation split, D2 revisions and fresh matched follow-up are not complete; no measured end-to-end production rate supports a finish date."
+    }
+  },
+  "new_completions_since_prior_verified_snapshot": [],
+  "new_completion_note": "MDAnalysis Alias and README+Alias match already verified completion SHA256 values. No other completion files appeared in the refreshed monitored conditions. R3 remains10/14complete."
+}

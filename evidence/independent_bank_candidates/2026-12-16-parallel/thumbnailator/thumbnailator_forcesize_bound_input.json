@@ -1,0 +1,34 @@
+{
+  "public_case": {
+    "id": "thumbnailator_forcesize_bound_input",
+    "kind": "micro",
+    "difficulty": "easy",
+    "task": {
+      "goal": "Resize an in-memory RGB image to the exact requested dimensions, allowing its aspect ratio to change.",
+      "input_contract": "Four whitespace-separated positive integers: source width, source height, requested width and requested height.",
+      "output_contract": "Print a JSON object with value equal to [output width, output height], in pixels."
+    },
+    "fixture_roles": [
+      {
+        "role": "input",
+        "description": "Four whitespace-separated positive integers: source width, source height, requested width and requested height."
+      }
+    ],
+    "required_apis": [
+      "net.coobird.thumbnailator.Thumbnails.Builder.forceSize"
+    ],
+    "forbidden_apis": []
+  },
+  "source_revision": "c9d99613878bbbf1f4d9369585b4cb5352c3b474",
+  "control_runs": [
+    {
+      "sha256": "b1c012519f690975fa92caf6103b0bcb92a29eca1b220f6fc1c2101e0917bc73",
+      "controls": 3
+    },
+    {
+      "sha256": "d6a64f2efa187922f2defbcfbbb8553eb605221a0045c709e97a103ffa7f4f00",
+      "controls": 3
+    }
+  ],
+  "covered_by_earlier_candidate": false
+}

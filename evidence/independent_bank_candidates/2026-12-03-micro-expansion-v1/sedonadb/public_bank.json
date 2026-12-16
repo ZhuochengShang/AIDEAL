@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "visibility": "public",
+  "library": "SedonaDB",
+  "source_revision": "751453f04cd6e09842adf3073b2b3dac7d1777bc",
+  "cases": [
+    {
+      "id": "sedonadb_point_distance_01",
+      "kind": "micro",
+      "difficulty": "easy",
+      "task": {
+        "goal": "Compute the planar distance between the two supplied point geometries.",
+        "input_contract": "A fixture supplies two valid point WKT strings.",
+        "output_contract": "Print one JSON object containing the numeric distance."
+      },
+      "fixture_roles": [
+        {
+          "role": "point_pair",
+          "description": "Two point geometries encoded as well-known text."
+        }
+      ],
+      "required_apis": [
+        "ST_Distance"
+      ],
+      "forbidden_apis": [
+        "shapely.geometry"
+      ]
+    }
+  ]
+}
