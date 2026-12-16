@@ -33,6 +33,8 @@ The 35 completed configurations contain 27,874 attributed audience calls, 110,58
 
 [Per-round timing, tokens and failure categories for every completed condition](ROUND_RESOURCES.csv) · [Reproduce the totals or inspect an individual API with the --api option](summarize_round_resources.py). The accompanying paper table compares only Original and D1 to keep the workloads comparable across libraries.
 
+The MDAnalysis generated README plus aliases run accepted 634 programs on the first try, 839 after one repair and 946 after two. Only one target received an alias description. Both accepted programs for that target imported the original function. All 65 newly accepted and 72 newly unsuccessful targets had matching recorded initial prompts across the two runs. [Paired prompt and executable program audit](MDANALYSIS_ALIAS_EXPOSURE.json)
+
 ## Which APIs changed outcome?
 
 We paired every Original trial with the D1 trial for the same API and counted whether each had passed by the second repair. Of 2,814 pairs, 1,498 passed under both documents and 749 passed under neither. Among the other 567 pairs, 288 passed only with D1 and 279 passed only with Original. These are observed differences from one trial under each document. Repeating the trials would help distinguish reproducible effects from variation in model output.
