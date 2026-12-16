@@ -1,0 +1,15 @@
+{
+  "stage": "Development preview on staged native source; admission still required",
+  "candidate_sha256": "2b8f4457d30b292ec568362cca3e4b57bf77dbc19c0852b1a0e2869c1e9623d5",
+  "source_sha256": "bf8f8807d6c9a2ed40a281d80f64a2982fb20fb3015fbc0f9d6bcf3df082e5da",
+  "alias_instructions_sha256": "f28036fac7f576b4b918b1965d767be2fe2ef4d067cdd45a755749d17d88face",
+  "names_read_from_staged_rust": [
+    "rs_fromgeotiff",
+    "st_fromgeoraster"
+  ],
+  "audience_interface": {
+    "sql:RS_FromGDALRaster": "Installed SQL alias: rs_fromgeotiff(...) delegates to RS_FromGDALRaster(...). Users frequently attempt to use 'RS_FromGeoTiff' based on the naming convention of 'RS_AsGeoTiff'. Mapping this to the existing 'RS_FromGDALRaster' improves discoverability and prevents common planning errors.\nInstalled SQL alias: st_fromgeoraster(...) delegates to RS_FromGDALRaster(...). Users often confuse geometry and raster import functions. Providing an alias for 'ST_FromGeoRaster' pointing to the correct raster loader helps users who are searching for raster-specific import functions within the ST_ namespace."
+  },
+  "provider_calls": 0,
+  "evaluation_trials": 0
+}

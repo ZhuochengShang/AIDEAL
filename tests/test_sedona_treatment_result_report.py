@@ -1,4 +1,6 @@
+import csv
 import hashlib
+from io import StringIO
 import json
 from decimal import Decimal
 from pathlib import Path
@@ -10,6 +12,7 @@ from scripts.sedonadb.summarize_treatment_results import (
     json_digest,
     markdown,
     provider_record,
+    rounds_csv,
     summarize_authoring,
     verify_round,
 )
@@ -161,7 +164,16 @@ class SedonaTreatmentResultReportTests(unittest.TestCase):
         self.assertEqual(0, report["conditions"][0]["rounds"][2]["attempted_chains"])
         self.assertEqual(1, len(report["authoring"]))
         self.assertEqual(100, report["authoring_totals"]["input_tokens"])
-        self.assertIn("Accuracy by condition and round", markdown(report))
+        self.assertIn("Program acceptance by repair round", markdown(report))
+        rows = list(csv.DictReader(StringIO(rounds_csv(report))))
+        self.assertEqual(len(rows), 6)
+        self.assertEqual([r["Documentation"] for r in rows[::3]],
+                         ["Original documentation", "Generated README"])
+        self.assertEqual([(r["Attempt"], r["New passes"], r["Total passed so far"])
+                          for r in rows[:3]], [("Initial attempt", "1", "1"),
+                                               ("First repair", "1", "2"),
+                                               ("Second repair", "0", "2")])
+        self.assertEqual(sum(int(r["Input tokens"]) for r in rows), 123)
 
     def test_missing_provider_usage_fails_closed(self):
         attempt = next(self.output.rglob("attempt_0001"))
@@ -262,6 +274,9 @@ class SedonaTreatmentResultReportTests(unittest.TestCase):
         self.assertEqual((3, 40, 5, 1, 0), (
             r0["model_calls"], r0["input_tokens"], r0["output_tokens"],
             r0["unreferenced_provider_receipts"], r0["zero_call_transport_receipts"]))
+        first = next(csv.DictReader(StringIO(rounds_csv(report))))
+        self.assertEqual((first["Model calls"], first["Input tokens"], first["Extra provider receipts"]),
+                         ("3", "40", "1"))
 
     def test_unreferenced_return_and_zero_call_transport_are_counted(self):
         root = self.output / "aliases/apis/extra/round_00/execution/run"

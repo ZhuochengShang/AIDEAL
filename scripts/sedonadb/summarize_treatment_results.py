@@ -4,7 +4,7 @@
 The reporter counts only the fresh, hash-bound condition completions owned by a
 completed treatment-evaluation controller.  It replays the package manifest,
 condition specs, launch receipts, per-round result records, provider usage, and
-native execution timers before producing JSON and Markdown.  Missing usage,
+native execution timers before producing JSON, CSV, and Markdown. Missing usage,
 partial conditions, imported evidence, duplicate attempt directories, or a
 changed binding stops reporting instead of silently undercounting cost.
 
@@ -16,8 +16,10 @@ study, not a billing-statement reconciliation.
 from __future__ import annotations
 
 from argparse import ArgumentParser
+import csv
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -31,6 +33,15 @@ AUTHORING_SCHEMAS = {
 }
 REPORT_SCHEMA = "aideal.sedonadb_treatment_result_report.v1"
 ROUND_NAMES = ("R0", "R1", "R2")
+ATTEMPT_NAMES = dict(zip(ROUND_NAMES, ("Initial attempt", "First repair", "Second repair")))
+RESOURCE_NAMES = {
+    "A": ("Original documentation", "Aliases"),
+    "H": ("Original documentation", "Embedded hints"),
+    "A+H": ("Original documentation", "Aliases and embedded hints"),
+    "D1+A": ("Generated README", "Aliases"),
+    "D1+H": ("Generated README", "Embedded hints"),
+    "D1+A+H": ("Generated README", "Aliases and embedded hints"),
+}
 MODEL = "google:gemini-3.1-flash-lite"
 PROVIDER_MODEL = "gemini-3.1-flash-lite"
 
@@ -435,32 +446,56 @@ def summarize_authoring(paths: list[Path], input_rate: Decimal,
     return rows
 
 
+def rounds_csv(report: dict) -> str:
+    """Keep each repair's recoveries, cumulative acceptance, and operational cost together."""
+    out = io.StringIO(newline="")
+    writer = csv.writer(out, lineterminator="\n")
+    writer.writerow(("Documentation", "Source changes", "Attempt", "Scheduled APIs",
+                     "Attempted this round", "New passes", "Total passed so far", "Acceptance (%)",
+                     "Model calls", "Input tokens", "Output tokens", "Provider seconds",
+                     "SQL execution seconds", "Recorded work seconds", "Audience token cost (USD)",
+                     "Extra provider receipts", "Zero-call transport receipts", "Completion SHA256"))
+    for condition in report["conditions"]:
+        document, changes = RESOURCE_NAMES[condition["paper_condition"]]
+        selected = condition["selected"]
+        for row in condition["rounds"]:
+            passed = row["cumulative_accepted"]
+            writer.writerow((document, changes, ATTEMPT_NAMES[row["round"]], selected,
+                row["attempted_chains"], row["newly_accepted"], passed, round(100 * passed / selected, 2),
+                row["model_calls"], row["input_tokens"], row["output_tokens"], row["provider_seconds"],
+                row["native_execution_seconds"], row["recorded_round_seconds"], row["cost_usd"],
+                row["unreferenced_provider_receipts"], row["zero_call_transport_receipts"],
+                condition["completion"]["sha256"]))
+    return out.getvalue()
+
+
 def markdown(report: dict) -> str:
     lines = [
         "# SedonaDB treatment experiment report", "",
-        "All audience conditions use fresh R0 programs and the same frozen API bank. "
+        "All conditions start with fresh programs on the same frozen API bank. "
         "Authoring usage is reported separately.", "",
-        "## Accuracy by condition and round", "",
-        "| Condition | APIs | R0 new / cumulative | R1 new / cumulative | "
-        "R2 new / cumulative | Final |",
-        "|---|---:|---:|---:|---:|---:|",
+        "## Program acceptance by repair round", "",
+        "| Documentation | Source changes | APIs | Initial passes | Fixed on first repair | "
+        "Fixed on second repair | Final acceptance |",
+        "|---|---|---:|---:|---:|---:|---:|",
     ]
     for row in report["conditions"]:
         rounds = row["rounds"]
-        fields = [f'{item["newly_accepted"]} / {item["cumulative_accepted"]}'
-                  for item in rounds]
+        document, changes = RESOURCE_NAMES[row["paper_condition"]]
+        fields = [item["newly_accepted"] for item in rounds]
         lines.append(
-            f'| {row["paper_condition"]} | {row["selected"]} | {fields[0]} | '
+            f'| {document} | {changes} | {row["selected"]} | {fields[0]} | '
             f'{fields[1]} | {fields[2]} | {row["totals"]["accepted"]}/'
             f'{row["selected"]} ({100 * row["totals"]["accepted"] / row["selected"]:.1f}%) |')
     lines += ["", "## Tokens, time, and listed cost by round", "",
-              "| Condition | Round | Calls | Receipts | Extra / zero-call | Input | "
+              "| Documentation and source changes | Attempt | Calls | Receipts | Extra / zero-call | Input | "
               "Output | Provider s | Native s | Recorded work s | Cost |",
               "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for condition in report["conditions"]:
+        document, changes = RESOURCE_NAMES[condition["paper_condition"]]
         for row in condition["rounds"]:
             lines.append(
-                f'| {condition["paper_condition"]} | {row["round"]} | '
+                f'| {document}, {changes} | {ATTEMPT_NAMES[row["round"]]} | '
                 f'{row["model_calls"]} | {row["provider_attempt_receipts"]} | '
                 f'{row["unreferenced_provider_receipts"]} / '
                 f'{row["zero_call_transport_receipts"]} | {row["input_tokens"]:,} | '
@@ -592,11 +627,13 @@ def main() -> int:
     output.mkdir(parents=True)
     atomic_json(output / "REPORT.json", report)
     atomic_text(output / "REPORT.md", markdown(report))
+    atomic_text(output / "condition_rounds.csv", rounds_csv(report))
     print(json.dumps({
         "status": report["status"], "conditions": len(report["conditions"]),
         "chains": report["evaluation_totals"]["api_condition_chains"],
         "cost_usd": report["evaluation_totals"]["cost_usd"],
         "json": str(output / "REPORT.json"), "markdown": str(output / "REPORT.md"),
+        "rounds_csv": str(output / "condition_rounds.csv"),
     }, indent=2, sort_keys=True))
     return 0
 
