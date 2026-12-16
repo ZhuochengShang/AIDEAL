@@ -19,6 +19,8 @@ To see gains and losses that cancel out in a net change, filter the [paired docu
 
 ## What the paper measures
 
+The [shared repair comparison](shared-repairs.csv) counts the exact APIs that reached a given retry under both documents. For SedonaDB, 38 APIs reached the second repair in both runs. Original recovered 7, and the generated README recovered 11. Four recovered under both documents. Across the full second-repair cohorts, Original recovered 27 of 85 and the generated README recovered 18 of 58. Thus the larger total under Original reflects which programs were left to repair. Each document produced its own earlier program and diagnostic, even for a shared API.
+
 The eight main conditions pair original or generated documentation with four source settings. Those settings are unchanged source, aliases only, embedded hints only, and both. For every condition, the initial attempt, first repair and second repair use the same document and source. A pass ends that trial. The logs use R0, R1 and R2 for these attempts.
 
 The logs call the generated README D1. After the two repair opportunities on separate development tasks, the author can revise specific entries and freeze the resulting README as D2. The planned follow-up starts fresh programs with the revised README on unchanged source and on source with both aliases and embedded hints.

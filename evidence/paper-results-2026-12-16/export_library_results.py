@@ -68,6 +68,40 @@ def write_csv(path, header, rows):
         writer.writerows(rows)
 
 
+def export_shared_repairs(directory):
+    """Pair only APIs that actually reached the same retry under both documents."""
+    comparisons = []
+    for library in dict.fromkeys(BANKS.values()):
+        with (directory / "attempts" / (library + ".csv")).open(encoding="utf-8-sig", newline="") as stream:
+            retries = {}
+            for row in csv.DictReader(stream):
+                if (row["Documentation"] not in (CONDITIONS["O"][0], CONDITIONS["R"][0])
+                        or row["Aliases"] != "No" or row["Embedded hints"] != "No"
+                        or row["Attempt"] == STAGES[0]):
+                    continue
+                key = row["Bank"], row["Attempt"], row["Documentation"]
+                outcomes = retries.setdefault(key, {})
+                if row["API"] in outcomes:
+                    raise ValueError(f"Duplicate repair for {key} and {row['API']}")
+                outcomes[row["API"]] = row["Outcome"] == "pass"
+        for bank, owner in BANKS.items():
+            if owner != library:
+                continue
+            for stage in STAGES[1:]:
+                original, generated = (retries.get((bank, stage, CONDITIONS[code][0]), {})
+                                       for code in ("O", "R"))
+                shared = original.keys() & generated.keys()
+                both = sum(original[api] and generated[api] for api in shared)
+                left = sum(original[api] for api in shared)
+                right = sum(generated[api] for api in shared)
+                comparisons.append((bank, stage, len(shared), left, right, both,
+                                    left - both, right - both, len(shared) - left - right + both))
+    write_csv(directory / "shared-repairs.csv",
+              ("Bank", "Attempt", "APIs reaching this repair under both documents",
+               "Original passes", "Generated README passes", "Both passed",
+               "Only original passed", "Only generated passed", "Neither passed"), comparisons)
+
+
 def load_result(study, record):
     source = study / record["completion_under_study_root"]
     content = source.read_bytes()
@@ -173,6 +207,7 @@ def main():
                                      ("attempts", ATTEMPT_FIELDS, attempts)):
             write_csv(args.output / folder / (library + ".csv"), fields,
                       (r for owner, r in rows if owner == library))
+    export_shared_repairs(args.output)
     print(f"Exported {len(source)} completed conditions and {len(attempts)} recorded program attempts.")
 
 
