@@ -1,24 +1,41 @@
 \begin{table*}[t]
 \centering
-\caption{Program recovery and evaluation cost}
+\caption{Native program acceptance, repair success, and evaluation cost}
 \label{tab:repair-gains}\label{tab:documentation-resources}
 \footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lrrrrr@{\hspace{1.2em}}rrrrr@{}}
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{@{}llrrr@{\hspace{1em}}rr@{\hspace{1em}}rrr@{}}
 \toprule
-& \multicolumn{5}{c}{Original documentation} & \multicolumn{5}{c}{Generated README} \\
-\cmidrule(lr){2-6}\cmidrule(l){7-11}
-Bank & \shortstack{First repair\\(pp)} & \shortstack{Second repair\\(pp)} & \shortstack{Input\\(M tokens)} & \shortstack{Output\\(k tokens)} & \shortstack{Time\\(s/API)} & \shortstack{First repair\\(pp)} & \shortstack{Second repair\\(pp)} & \shortstack{Input\\(M tokens)} & \shortstack{Output\\(k tokens)} & \shortstack{Time\\(s/API)} \\
+& & & \multicolumn{2}{c}{Accepted (\% of all APIs)} &
+\multicolumn{2}{c}{New passes / repairs attempted (\%)} &
+\multicolumn{3}{c}{Mean cost per scheduled API} \\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(l){8-10}
+Library bank & README & APIs & First try & By repair 2 & First repair & Second repair &
+\shortstack{Input\\(k tokens)} & \shortstack{Output\\(k tokens)} & Time (s) \\
 \midrule
-RDPro Java & \textbf{24.6} & \textbf{13.0} & 0.51 & 38.4 & 47.9 & 21.7 & 8.7 & 0.54 & 47.0 & 36.4 \\
-RDPro Scala & \textbf{7.3} & \textbf{3.4} & 2.33 & 206.2 & 39.1 & 6.9 & 2.3 & 2.47 & 219.7 & 39.1 \\
-SedonaDB & 24.0 & \textbf{12.4} & 2.88 & 139.5 & 6.0 & \textbf{26.7} & 8.3 & 1.23 & 119.0 & 5.3 \\
-MDAnalysis & \textbf{14.1} & 6.4 & 18.95 & 798.7 & 11.0 & 13.0 & \textbf{7.9} & 10.15 & 880.1 & 12.0 \\
-tslearn & \textbf{15.0} & \textbf{7.3} & 3.49 & 174.0 & 20.0 & 14.1 & 4.8 & 1.74 & 176.6 & 20.2 \\
-mir\_eval & \textbf{11.2} & \textbf{4.5} & 0.70 & 67.0 & 5.4 & 9.6 & 1.7 & 0.71 & 70.0 & 5.3 \\
-Thumbnailator & 25.3 & 10.0 & 1.34 & 108.9 & 6.2 & \textbf{27.1} & \textbf{11.3} & 1.28 & 127.2 & 6.6 \\
+RDPro Java & Original & 69 & 15.9 & \textbf{53.6} & 17/58 (29.3) & 9/41 (22.0) & 7.40 & 0.56 & 47.9 \\
+ & Generated &  & 5.8 & 36.2 & 15/65 (23.1) & 6/50 (12.0) & 7.88 & 0.68 & 36.4 \\
+\addlinespace[1.5pt]
+RDPro Scala & Original & 261 & 8.4 & \textbf{19.2} & 19/239 (7.9) & 9/219 (4.1) & 8.92 & 0.79 & 39.1 \\
+ & Generated &  & 5.4 & 14.6 & 18/247 (7.3) & 6/229 (2.6) & 9.48 & 0.84 & 39.1 \\
+\addlinespace[1.5pt]
+SedonaDB & Original & 217 & 36.9 & 73.3 & 52/137 (38.0) & 27/85 (31.8) & 13.28 & 0.64 & 6.0 \\
+ & Generated &  & 46.5 & \textbf{81.6} & 58/116 (50.0) & 18/58 (31.0) & 5.67 & 0.55 & 5.3 \\
+\addlinespace[1.5pt]
+MDAnalysis & Original & 1,514 & 40.9 & 61.4 & 213/895 (23.8) & 97/682 (14.2) & 12.51 & 0.53 & 11.0 \\
+ & Generated &  & 42.0 & \textbf{62.9} & 197/878 (22.4) & 120/680 (17.6) & 6.70 & 0.58 & 12.0 \\
+\addlinespace[1.5pt]
+tslearn & Original & 354 & 60.5 & \textbf{82.8} & 53/140 (37.9) & 26/87 (29.9) & 9.87 & 0.49 & 20.0 \\
+ & Generated &  & 63.0 & 81.9 & 50/131 (38.2) & 17/81 (21.0) & 4.92 & 0.50 & 20.2 \\
+\addlinespace[1.5pt]
+mir\_eval & Original & 178 & 72.5 & \textbf{88.2} & 20/49 (40.8) & 8/29 (27.6) & 3.92 & 0.38 & 5.4 \\
+ & Generated &  & 76.4 & 87.6 & 17/42 (40.5) & 3/25 (12.0) & 3.98 & 0.39 & 5.3 \\
+\addlinespace[1.5pt]
+Thumbnailator & Original & 221 & 33.5 & \textbf{68.8} & 56/147 (38.1) & 22/91 (24.2) & 6.07 & 0.49 & 6.2 \\
+ & Generated &  & 28.1 & 66.5 & 60/159 (37.7) & 25/99 (25.3) & 5.79 & 0.58 & 6.6 \\
 \midrule
-All APIs & \textbf{15.3} & \textbf{7.0} & 30.20 & 1,532.8 & 14.5 & 14.7 & 6.9 & 18.13 & 1,639.7 & 14.8 \\
+All APIs & Original & 2,814 & 40.8 & 63.1 & 430/1,665 (25.8) & 198/1,234 (16.0) & 10.73 & 0.54 & 14.5 \\
+ & Generated &  & 41.8 & \textbf{63.5} & 415/1,638 (25.3) & 195/1,222 (16.0) & 6.44 & 0.58 & 14.8 \\
 \bottomrule
 \end{tabular}
 \end{table*}
