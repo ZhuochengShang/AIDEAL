@@ -1,0 +1,116 @@
+{
+  "scope": "First complete binary in the current four-version SedonaDB build",
+  "runtime_verified": true,
+  "checked_at_unix": 1797413947.5602777,
+  "wheel": {
+    "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/isolated-wheel-builds/admission/build/wheels/baseline/sedonadb-0.5.0-cp310-cp310-manylinux_2_28_x86_64.whl",
+    "sha256": "f0f02a15346c5a3951c1d89dee1bbe37228cf084b7afd514ed3e98c64bbbef68"
+  },
+  "tree_manifest": {
+    "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/isolated-wheel-builds/admission/build/runtime-identity/baseline-tree.json",
+    "sha256": "496f9675453df85be81e42045b201ea77b6ac010d4425aa236e899beb5119369"
+  },
+  "site_packages_tree_sha256": "2fbbf17142292056019ed8f557b59730a6da18e982c660d9f2995356e2bf8a13",
+  "preflight": {
+    "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/isolated-wheel-builds/admission/build/preflight/baseline.json",
+    "sha256": "73a884d8417fdfcac5f302c5200f5ff27b8683d6e133adfa6730f0b45beb329f"
+  },
+  "installed_original": {
+    "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/s2-matched/original-runtime.json",
+    "sha256": "325d3c5342d8952234aa6cc179c7b62bc573e8534355ee6103655f7f9e6f2133"
+  },
+  "matches_original": {
+    "features": true,
+    "scalar_names": true,
+    "aggregate_names": true,
+    "operator_smokes": true
+  },
+  "scalar_functions": 219,
+  "aggregate_functions": 7,
+  "smoke_checks": [
+    "ST_Area",
+    "ST_Collect_Agg",
+    "RS_Example",
+    "RS_AsGeoTiff",
+    "ST_Transform",
+    "S2_CellIdFromPoint",
+    "string_literal_not_target_use",
+    "unmaterialized_target_rejected"
+  ],
+  "alias_control_replay": {
+    "payload": {
+      "cases": [
+        {
+          "alias": "rs_fromgeotiff",
+          "alias_absent": true,
+          "canonical_error": {
+            "message": "rs_fromgdalraster(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments",
+            "ok": false,
+            "type": "sedonadb._lib.SedonaError"
+          },
+          "canonical_output": {
+            "ok": true,
+            "row_count": 1,
+            "rows_sha256": "7ae84a2f8b8f9a70691dbedd5f1d2aac6474c85a8f6040f69be4e4ed08527d98",
+            "schema": "observed_value: int64 not null"
+          },
+          "target_function": "sql:RS_FromGDALRaster",
+          "unrelated": {
+            "ok": true,
+            "row_count": 1,
+            "rows_sha256": "2a5cbc17c05a83d888eabae9f7b45229e3c8e096d4346b8bc1558dd3dd9a0e59",
+            "schema": "polygons: list<item: struct<geom: struct<item: extension<geoarrow.wkb<WkbType>>, crs: string_view> not null, v (... 23 chars omitted)\n  child 0, item: struct<geom: struct<item: extension<geoarrow.wkb<WkbType>>, crs: string_view> not null, value: doubl (... 11 chars omitted)\n      child 0, geom: struct<item: extension<geoarrow.wkb<WkbType>>, crs: string_view> not null\n          child 0, item: extension<geoarrow.wkb<WkbType>>\n          child 1, crs: string_view\n      child 1, value: double not null"
+          }
+        },
+        {
+          "alias": "st_fromgeoraster",
+          "alias_absent": true,
+          "canonical_error": {
+            "message": "rs_fromgdalraster(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments",
+            "ok": false,
+            "type": "sedonadb._lib.SedonaError"
+          },
+          "canonical_output": {
+            "ok": true,
+            "row_count": 1,
+            "rows_sha256": "7ae84a2f8b8f9a70691dbedd5f1d2aac6474c85a8f6040f69be4e4ed08527d98",
+            "schema": "observed_value: int64 not null"
+          },
+          "target_function": "sql:RS_FromGDALRaster",
+          "unrelated": {
+            "ok": true,
+            "row_count": 1,
+            "rows_sha256": "2a5cbc17c05a83d888eabae9f7b45229e3c8e096d4346b8bc1558dd3dd9a0e59",
+            "schema": "polygons: list<item: struct<geom: struct<item: extension<geoarrow.wkb<WkbType>>, crs: string_view> not null, v (... 23 chars omitted)\n  child 0, item: struct<geom: struct<item: extension<geoarrow.wkb<WkbType>>, crs: string_view> not null, value: doubl (... 11 chars omitted)\n      child 0, geom: struct<item: extension<geoarrow.wkb<WkbType>>, crs: string_view> not null\n          child 0, item: extension<geoarrow.wkb<WkbType>>\n          child 1, crs: string_view\n      child 1, value: double not null"
+          }
+        }
+      ],
+      "mode": "baseline",
+      "schema": "aideal.sedonadb_alias_control_payload.v1"
+    },
+    "request": {
+      "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/baseline-alias-control-replay/current_rebuild/request.json",
+      "sha256": "157742d2e609c437da27dcb6095f05218d7466cacebfd21b45530a70e4995aaf"
+    },
+    "process": {
+      "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/baseline-alias-control-replay/current_rebuild/process.json",
+      "sha256": "7eb66fdb93c8aa36482e90784b03001b7338eb89954582e4ebfac72425bd829d"
+    },
+    "stdout": {
+      "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/baseline-alias-control-replay/current_rebuild/stdout.txt",
+      "sha256": "ed31626aa4d8259393bd63969fa01e9e7ff11df3de847103cca178828d88eb48"
+    },
+    "stderr": {
+      "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/baseline-alias-control-replay/current_rebuild/stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "alias_control_matches_original": true,
+  "input_alias_plan": {
+    "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/isolated-wheel-builds/admission/controls/alias/alias-plan.json",
+    "sha256": "8b353f1498b287944507cdc87e04f0bca9aad68cdf182a3d53fb210c73c9a1a1"
+  },
+  "validation_only": true,
+  "model_calls": 0,
+  "evaluation_trials": 0
+}

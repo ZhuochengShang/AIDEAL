@@ -4,7 +4,9 @@ This study asks whether the same audience model can use more of SedonaDB 0.5.0's
 
 ## Results and source branches
 
-The two documentation baselines have complete audience evidence. The other six branches contain the proposed source changes. The lab is building and testing the four native library versions before it runs those six audiences. The empty measurement cells below mean pending. Each column of pass counts is cumulative over the same 217 targets.
+The two documentation baselines have complete audience evidence. The other six branches contain the proposed source changes. The first of four native builds has passed its baseline comparison. It matches the measured installation on all 219 registered scalar names, seven aggregate names, configured features and eight execution checks. These registry counts describe the installed runtime. The audience denominator remains 217 selected APIs. The two frozen alias-control cases also produced identical baseline outputs and diagnostics. The alias-only version is compiling. [Current baseline checks](CURRENT_BASELINE.json)
+
+Empty measurement cells mean pending. Each column of pass counts is cumulative over the same 217 targets.
 
 | Study branch suffix | Documentation | Library change | First try | By repair 1 | By repair 2 |
 |---|---|---|---:|---:|---:|
@@ -44,7 +46,7 @@ The alias controls also ran on the measured installation and an independent rebu
 
 ## Inspect the source without disturbing a run
 
-The native builder runs in the [original pinned release](https://github.com/ZhuochengShang/AIDEAL/tree/b9c2428c533cb63af3f7e6df7834c77d9957e1a5/scripts/sedonadb). Start a code review with the [current validator release](https://github.com/ZhuochengShang/AIDEAL/tree/6176ed040f7b13f4de1c775c105f4c4eb952f835/scripts/sedonadb). It adds post-build recovery and recognizes each variant’s isolated compiler directories. The Mac copy is `AIDEAL_WORKSPACE/01_Runtime/SedonaDB_0.5.0_validation_6176ed0/`. Its 189 files match the deployment in `/home/zshan011/apps/aideal/releases/2026-12-16-sedonadb-validation-6176ed0/` and the corresponding published Git files. The local SedonaDB suite passed 97 tests and 18 subtests. On the deployed cluster release, all 14 packaged build and handoff tests passed. The runtime packages, cluster plan and live outputs have separate evidence paths.
+The native builder runs in the [original pinned release](https://github.com/ZhuochengShang/AIDEAL/tree/b9c2428c533cb63af3f7e6df7834c77d9957e1a5/scripts/sedonadb). Start a code review with the [current validator release](https://github.com/ZhuochengShang/AIDEAL/tree/6176ed040f7b13f4de1c775c105f4c4eb952f835/scripts/sedonadb). It adds post-build recovery and recognizes each variant’s isolated compiler directories. The Mac copy is `AIDEAL_WORKSPACE/01_Runtime/SedonaDB_0.5.0_validation_6176ed0/`. Its 189 files match the deployment in `/home/zshan011/apps/aideal/releases/2026-12-16-sedonadb-validation-6176ed0/` and the corresponding published Git files. The full Mac test suite passed 901 tests and 455 subtests in 230.85 seconds. The SedonaDB subset passed 97 tests and 18 subtests. On the deployed cluster release, all 14 packaged build and handoff tests passed. The runtime packages, cluster plan and live outputs have separate evidence paths.
 
 Start with `run_treatment_admission.py` to see where native aliases and embedded hints are checked. Open `run_treatment_evaluation_controller.py` to follow a condition from its frozen inputs through the audience run. Both files are in `scripts/sedonadb/`. To check the installation on the Mac without a model call, run:
 
