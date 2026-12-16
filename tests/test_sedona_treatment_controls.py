@@ -6,6 +6,7 @@ import unittest
 from workflow.ablation import bind, save, seal_record
 from scripts.sedonadb.prepare_treatment_controls import (
     choose_unrelated,
+    alias_control_queries,
     hint_control_programs,
     prepare_alias,
     snippet,
@@ -116,6 +117,26 @@ class SedonaTreatmentControlPreparationTests(unittest.TestCase):
                         "    first = 1\n    if first:\n        print(first)\n"
                         "    # TODO API_TEST_END\n")
         self.assertEqual("first = 1\nif first:\n    print(first)\n", snippet(str(path)))
+
+    def test_alias_reference_requires_pinned_document(self):
+        doc = self.root / "docs/reference/sql/st_y.qmd"
+        doc.parent.mkdir(parents=True)
+        doc.write_text("SELECT ST_Y(ST_Point(1,2));")
+        path = self.root / "replay.json"
+        replay = {"source_revision": "pinned", "cases": {"sql:ST_Y": {
+            "source_doc": "docs/reference/sql/st_y.qmd", "source_sha256": bind(doc)["sha256"],
+            "valid_sql_template": "SELECT {function}(ST_Point(1,2)) AS y",
+            "error_sql_template": "SELECT {function}(1,2) AS y",
+            "error_type": "sedonadb._lib.SedonaError", "error_message": "st_y: bad input"}}}
+        path.write_text(json.dumps(replay))
+        candidate = {"source_root": str(self.root), "source_revision": "pinned"}
+        good, bad, refs = alias_control_queries(candidate, [], "sql:ST_Y", path, replay)
+        self.assertIn("ST_Point", good)
+        self.assertIn("(1,2)", bad)
+        self.assertEqual(bind(doc), refs["upstream_example"])
+        doc.write_text("Changed example")
+        with self.assertRaisesRegex(ValueError, "differs"):
+            alias_control_queries(candidate, [], "sql:ST_Y", path, replay)
 
     def test_reference_controls_require_matching_source_and_replay(self):
         revision = "751453f04cd6e09842adf3073b2b3dac7d1777bc"

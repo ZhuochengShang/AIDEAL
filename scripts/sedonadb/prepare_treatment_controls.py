@@ -205,6 +205,34 @@ def choose(records: list[dict], api_id: str, status: str, *, exclude_message="")
                                                row["program"]["sha256"]))[0]
 
 
+def alias_control_queries(candidate, records, target, replay_path, replay):
+    """Reuse a measured constant-input upstream example, or extract the actual R0 pair."""
+    name = target.removeprefix("sql:")
+    if candidate.get("source_revision") == replay["source_revision"] and target in replay["cases"]:
+        case = replay["cases"][target]
+        doc = Path(candidate["source_root"]) / "docs/reference/sql" / (name.lower() + ".qmd")
+        if (case["source_doc"] != doc.relative_to(candidate["source_root"]).as_posix()
+                or bind(doc)["sha256"] != case["source_sha256"]
+                or case["error_type"] != "sedonadb._lib.SedonaError"
+                or name.casefold() not in case["error_message"].casefold()):
+            raise ValueError("Alias reference example differs from its source or native replay")
+        templates = [case[k] for k in ("valid_sql_template", "error_sql_template")]
+        for sql in templates:
+            if sql.count("{function}") != 1 or not calls_function(sql.replace("{function}", name), name):
+                raise ValueError("The control must invoke the selected alias target")
+        return templates[0], templates[1], {"upstream_example": bind(doc), "original_sql_replay": bind(replay_path)}
+    chosen = [choose(records, target, status) for status in ("pass", "fail")]
+    templates = []
+    for row in chosen:
+        queries = sql_queries(snippet(row["program"]["path"]), name)
+        if len(queries) != 1:
+            raise ValueError("Development program must expose one unambiguous SQL control query")
+        templates.append(template(queries[0], name))
+    passed, failed = chosen
+    return templates[0], templates[1], {"passing_program": passed["program"], "passing_process": passed["process"],
+                        "failing_program": failed["program"], "failing_process": failed["process"]}
+
+
 def prepare_alias(candidate_path: Path, ledger_path: Path, output: Path) -> dict:
     ledger_path, ledger = open_ledger(ledger_path)
     candidate_path = candidate_path.resolve(strict=True)
@@ -216,26 +244,23 @@ def prepare_alias(candidate_path: Path, ledger_path: Path, output: Path) -> dict
             or not all(verify_artifact(ref) for ref in candidate.get("artifacts", []))):
         raise ValueError("Changed or unsupported SQL alias candidate")
     cases, evidence = [], {}
+    replay_path = Path(__file__).resolve().parents[2] / "studies/sedonadb/evidence/alias_reference_replay.json"
+    replay = load(replay_path)
     for alias in candidate["aliases"]:
         api_id, name = alias["target_function"], alias["name"]
         canonical = api_id.removeprefix("sql:")
-        passed = choose(ledger["records"], api_id, "pass")
-        failed = choose(ledger["records"], api_id, "fail")
+        valid_sql, invalid_sql, source = alias_control_queries(
+            candidate, ledger["records"], api_id, replay_path, replay)
         unrelated, unrelated_query = choose_unrelated(
             ledger["records"], api_id, canonical, name)
-        valid_queries = sql_queries(snippet(passed["program"]["path"]), canonical)
-        error_queries = sql_queries(snippet(failed["program"]["path"]), canonical)
-        if len(valid_queries) != 1 or len(error_queries) != 1:
-            raise ValueError("Development program must expose one unambiguous SQL control query")
         cases.append({
             "target_function": api_id, "alias": name,
-            "valid_sql_template": template(valid_queries[0], canonical),
-            "error_sql_template": template(error_queries[0], canonical),
+            "valid_sql_template": valid_sql,
+            "error_sql_template": invalid_sql,
             "unrelated_sql": unrelated_query,
         })
         evidence[name] = {
-            "passing_program": passed["program"], "passing_process": passed["process"],
-            "failing_program": failed["program"], "failing_process": failed["process"],
+            **source,
             "unrelated_program": unrelated["program"],
             "unrelated_process": unrelated["process"],
         }
