@@ -1,0 +1,182 @@
+{
+  "api": "sql:RS_Tile",
+  "condition_sha256": {
+    "original": "cb7d8b88f3b56b2fe48b07e9a9c169ef82b12abd50d2f708e67e1d0e87a599fc",
+    "generated_d1": "f0a226e0bd81eb4158a28b738c21822f7489dca9e3e69b6b8c31ad7d13104ecc"
+  },
+  "rounds": {
+    "original": [
+      {
+        "round": 0,
+        "outcome": "fail",
+        "exit_code": 1,
+        "attempt_under_condition": "apis/7a8814b166fb0ca8965b/round_00/execution/run_sql_RS_Tile--7a8814b166fb0ca8965bab61a6c2f1ce3988d282cfb4713fb9e6feb673cc578a/attempt_0001",
+        "files_sha256": {
+          "request.json": "03cab79087b6c005347e48ca62ec90fc5faf3543a42f214dddfb936bf8562f0b",
+          "response.txt": "f9a897e5894ce19096a5d2eacbf21e7342657957791231bc7a89d684eaca2560",
+          "stderr.txt": "5adb1c6caf7ccee83d03ae5fb137d0cd9bac8249303ed5af00a69fbd67ed6899",
+          "stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "execution.json": "8911e75e4153acd7c6e0d3c6f8cd3bcf0e7664065dbc0b9dbb97f6633ce549c1"
+        },
+        "documentation_lines": [],
+        "program_lines": [
+          "FROM (SELECT UNNEST(RS_Tile(RS_Example(), 128, 128, false, 0.0)) AS tile)",
+          "assert num_tiles == 4, f\"Expected 4 tiles, got {num_tiles}\"",
+          "SELECT (UNNEST(RS_Tile(RS_Example(), 128, 128, false, 0.0))).x as x,",
+          "(UNNEST(RS_Tile(RS_Example(), 128, 128, false, 0.0))).y as y"
+        ],
+        "diagnostic": [
+          "sedonadb._lib.SedonaError: RS_Tile: nodata is only meaningful with pad_with_nodata = true"
+        ],
+        "observed_checks": [],
+        "padding_error_in_execution_feedback": false,
+        "embedded_hint_in_execution_feedback": false,
+        "round_sha256": "b13eb5b891c227cedb3d23b22e504d7267cc3737c0cf69508476af7deb1764ff",
+        "input_tokens": 6701,
+        "output_tokens": 464
+      },
+      {
+        "round": 1,
+        "outcome": "fail",
+        "exit_code": 1,
+        "attempt_under_condition": "apis/7a8814b166fb0ca8965b/round_01/execution/run_sql_RS_Tile--7a8814b166fb0ca8965bab61a6c2f1ce3988d282cfb4713fb9e6feb673cc578a/attempt_0001",
+        "files_sha256": {
+          "request.json": "5c92ba4f2535061da9d5c6ec7d6d3432508f8e491e9443150f59c3c5f15fb4ac",
+          "response.txt": "a332339e80c9492c44a8a9cdc463132729dc86b011960f6c304f94ef6893dc4a",
+          "stderr.txt": "d354c698a2a475ead53764158875fb01714c8dda3691fc7d317511a585c2705b",
+          "stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "execution.json": "d59739e90ee62e68f5e2249c481a9a72512e69e2c6a4df1de7575c7b5b08b9f8"
+        },
+        "documentation_lines": [],
+        "program_lines": [
+          "FROM (SELECT UNNEST(RS_Tile(RS_Example(), 128, 128, false)) AS tile)",
+          "assert num_tiles == 4, f\"Expected 4 tiles, got {num_tiles}\"",
+          "SELECT (UNNEST(RS_Tile(RS_Example(), 128, 128, false))).x as x,",
+          "(UNNEST(RS_Tile(RS_Example(), 128, 128, false))).y as y"
+        ],
+        "diagnostic": [
+          "AssertionError: Expected 4 tiles, got 1"
+        ],
+        "observed_checks": [],
+        "padding_error_in_execution_feedback": true,
+        "embedded_hint_in_execution_feedback": false,
+        "round_sha256": "978331cd56956513d9ea4a63f82b4e8e16e00a1c08b8375f15709b1707784b98",
+        "input_tokens": 8238,
+        "output_tokens": 503
+      },
+      {
+        "round": 2,
+        "outcome": "fail",
+        "exit_code": 1,
+        "attempt_under_condition": "apis/7a8814b166fb0ca8965b/round_02/execution/run_sql_RS_Tile--7a8814b166fb0ca8965bab61a6c2f1ce3988d282cfb4713fb9e6feb673cc578a/attempt_0001",
+        "files_sha256": {
+          "request.json": "b83088ca94fc24ce1a391b4f6357bf2707451a69ac59753b9f7291ba9f74ebc4",
+          "response.txt": "2721d82d5f08e58d0a6d72af86aad0f49d26a690bfa969938d9e3834f4a70329",
+          "stderr.txt": "cc4d4c2eb8ffc13d9b352ab130c199d1556b1cf894f4b32da1621320f3fb0742",
+          "stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "execution.json": "08c2250e1f5488e8ff4f7aac6e6d528ecda792e30b33ff831cebd13f5f01138b"
+        },
+        "documentation_lines": [],
+        "program_lines": [
+          "sd.sql(f\"CREATE OR REPLACE VIEW test_raster AS SELECT RS_FromGeoTiff(ST_Read('{raster_test4_tif}')) as rast\").execute()",
+          "assert num_tiles > 1, f\"Expected multiple tiles, got {num_tiles}\""
+        ],
+        "diagnostic": [
+          "sedonadb._lib.SedonaError: Error during planning: Invalid function 'rs_fromgeotiff'."
+        ],
+        "observed_checks": [],
+        "padding_error_in_execution_feedback": false,
+        "embedded_hint_in_execution_feedback": false,
+        "round_sha256": "42bd1854bc1ff4a4c78b06d696ae2b65bf032840fb1860f6aec539f999ba9321",
+        "input_tokens": 7955,
+        "output_tokens": 531
+      }
+    ],
+    "generated_d1": [
+      {
+        "round": 0,
+        "outcome": "fail",
+        "exit_code": 1,
+        "attempt_under_condition": "apis/7a8814b166fb0ca8965b/round_00/execution/run_sql_RS_Tile--7a8814b166fb0ca8965bab61a6c2f1ce3988d282cfb4713fb9e6feb673cc578a/attempt_0001",
+        "files_sha256": {
+          "request.json": "3e27142da3169376ce6bd85050b78aa836739884c56fe7af5892bbb25f76cf83",
+          "response.txt": "5cb23e77398e99c7f709ba9bb5693dbd649468d404b4fc70382c89bb3290e182",
+          "stderr.txt": "681b15d586a1cdcf5cbb2571094353a101ec2e28fdb377ecc8fadcd945422ca8",
+          "stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "execution.json": "a2b6f5f95c6046fc961c935ae5d35aaedd85fbabbf908595097c19e07d363af1"
+        },
+        "documentation_lines": [
+          "sd.sql(\"SELECT UNNEST(RS_Tile(RS_Example(), 32, 16)) AS tile\").to_arrow_table()",
+          "sd.sql(\"SELECT UNNEST(RS_Tile(RS_Example(), 40, 20, true, 0.0)) AS tile\").to_arrow_table()",
+          "sd.sql(\"SELECT UNNEST(RS_Tile(RS_Example(), make_array(1, 3), 32, 16)) AS tile\").to_arrow_table()"
+        ],
+        "program_lines": [
+          "sd.sql(f\"CREATE OR REPLACE TEMPORARY VIEW raster_table AS SELECT RS_FromGeoTiff(ST_ReadFromFile('{raster_test4_tif}')) AS rast\").execute()"
+        ],
+        "diagnostic": [
+          "sedonadb._lib.SedonaError: Error during planning: Invalid function 'rs_fromgeotiff'."
+        ],
+        "observed_checks": [],
+        "padding_error_in_execution_feedback": false,
+        "embedded_hint_in_execution_feedback": false,
+        "round_sha256": "b13eb5b891c227cedb3d23b22e504d7267cc3737c0cf69508476af7deb1764ff",
+        "input_tokens": 2719,
+        "output_tokens": 338
+      },
+      {
+        "round": 1,
+        "outcome": "fail",
+        "exit_code": 1,
+        "attempt_under_condition": "apis/7a8814b166fb0ca8965b/round_01/execution/run_sql_RS_Tile--7a8814b166fb0ca8965bab61a6c2f1ce3988d282cfb4713fb9e6feb673cc578a/attempt_0001",
+        "files_sha256": {
+          "request.json": "a36fd3e8258c3ac16ba4e2ed14cf9c36bf74fbb782b004a3da3718b5400cec8a",
+          "response.txt": "1cfa506d712468fd0dad81b173c212da77bb304551de4b356fd4bf92ab679b42",
+          "stderr.txt": "c15538d9e50933bdcc1f747668fd18e0b6699fe407c958f6e3ebbed820b2afc5",
+          "stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "execution.json": "4d30863584698d59e37a09485911c36bee8ab31ea2d387ca48dcc39cb15466c7"
+        },
+        "documentation_lines": [],
+        "program_lines": [
+          "query_load = f\"SELECT RS_FromGeoTiff(ST_ReadFromFile('{raster_test4_tif}')) AS rast\"",
+          "FROM (SELECT UNNEST(RS_Tile(RS_FromGeoTiff(ST_ReadFromFile('{raster_test4_tif}')), 32, 32)) AS t), t"
+        ],
+        "diagnostic": [
+          "sedonadb._lib.SedonaError: Error during planning: Invalid function 'rs_fromgeotiff'."
+        ],
+        "observed_checks": [],
+        "padding_error_in_execution_feedback": false,
+        "embedded_hint_in_execution_feedback": false,
+        "round_sha256": "c40016c23f6ce6f27b12370525bdb57a057b07b64769f329178fb077511c5f9f",
+        "input_tokens": 4155,
+        "output_tokens": 396
+      },
+      {
+        "round": 2,
+        "outcome": "pass",
+        "exit_code": 0,
+        "attempt_under_condition": "apis/7a8814b166fb0ca8965b/round_02/execution/run_sql_RS_Tile--7a8814b166fb0ca8965bab61a6c2f1ce3988d282cfb4713fb9e6feb673cc578a/attempt_0001",
+        "files_sha256": {
+          "request.json": "fc438c37cc90b71721c078be5d08dffdef2a42afc1c08779bba82a2e076d297d",
+          "response.txt": "c6796aaef05d2417256e9866ad8331e59491ffcdeaa3dd9a44ed2f401bec3226",
+          "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout.txt": "e6d0d2bbb86e0f54670e5d48dc5d641331531131812874530839392ca4a6dd0b",
+          "execution.json": "92479119b9e83cb3d847270b3be79d83d03ac1e339b459625e47b51e0e096ac4"
+        },
+        "documentation_lines": [],
+        "program_lines": [
+          "SELECT UNNEST(RS_Tile(RS_Example(), 32, 16)) AS t"
+        ],
+        "diagnostic": [],
+        "observed_checks": [
+          "__CHECK__ sql:RS_Tile count=4, tile_dim=32x16"
+        ],
+        "padding_error_in_execution_feedback": false,
+        "embedded_hint_in_execution_feedback": false,
+        "round_sha256": "a46dd4665015caff6f84f5a91e98f45631eae51f6f2a11d6318e99c90599198d",
+        "input_tokens": 4184,
+        "output_tokens": 351
+      }
+    ]
+  },
+  "new_model_calls": 0
+}

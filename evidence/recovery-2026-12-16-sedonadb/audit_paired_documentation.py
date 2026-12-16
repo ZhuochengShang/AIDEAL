@@ -48,8 +48,14 @@ def example(root, arm, api, chain):
             raise ValueError("These specific examples each have one response per round")
         directory = Path(paths[0]).resolve(strict=True)
         relative = directory.relative_to(root / arm)
+        round_root = Path(row["result"]).parent
+        directory.relative_to(round_root)
+        stable = json.loads((round_root / "STABLE.json").read_bytes())
+        bindings = {Path(item["path"]): item["sha256"] for item in stable["bindings"]}
         files = {name: (directory / name).read_bytes() for name in (
             "request.json", "response.txt", "stderr.txt", "stdout.txt", "execution.json")}
+        if any(sha256(data).hexdigest() != bindings[directory / name] for name, data in files.items()):
+            raise ValueError("A saved example differs from its original execution record")
         request = json.loads(files["request.json"])
         if request["api"] != api:
             raise ValueError("Example target changed")
@@ -61,6 +67,7 @@ def example(root, arm, api, chain):
         needles = {
             "sql:RS_DimSize": ("RS_FromPath", "RS_FromGeoTiff", "ST_ReadRaster"),
             "sql:ST_AsText": ("POINT (", "POINT("),
+            "sql:RS_Tile": ("RS_Tile(RS_Example()", "RS_FromGeoTiff(", "assert num_tiles", "32, 16"),
         }[api]
         doc = request["user"].partition("Documentation:")[2]
         result.append({
@@ -75,6 +82,25 @@ def example(root, arm, api, chain):
             "observed_checks": [line for line in files["stdout.txt"].decode().splitlines()
                                 if line.startswith("__CHECK__")],
         })
+        if api == "sql:RS_Tile":
+            # Check the execution feedback actually included in the next request.
+            # Comments or copied code can also contain error text.
+            path = round_root / "ROUND.json"
+            raw = path.read_bytes()
+            if sha256(raw).hexdigest() != bindings[path]:
+                raise ValueError("The repair context changed")
+            recorded = json.loads(raw)
+            context = recorded["context"]
+            if (recorded["api"] != api or recorded["logical_round"] != row["logical_round"]
+                    or bool(context) != bool(row["logical_round"]) or context not in request["user"]):
+                raise ValueError("Repair context and delivered request differ")
+            feedback = json.loads(context)["ordinary_execution_feedback"] if context else ""
+            result[-1].update(
+                padding_error_in_execution_feedback="RS_Tile: nodata is only meaningful with pad_with_nodata = true" in feedback,
+                embedded_hint_in_execution_feedback="[AIDEAL fix:" in feedback,
+                round_sha256=bindings[path], input_tokens=row["metrics"]["input_tokens"],
+                output_tokens=row["metrics"]["output_tokens"],
+            )
     return result
 
 
@@ -82,9 +108,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("baseline", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--example", choices=(*CASES, "sql:RS_Tile"),
+                        help="Export one API trajectory under each document")
     args = parser.parse_args()
     root = args.baseline.resolve(strict=True)
     conditions = {arm: load_condition(root, arm) for arm in ARMS}
+    if args.example:
+        excerpt = {arm: example(root, arm, args.example, conditions[arm][0][args.example])
+                   for arm in ARMS}
+        with args.output.open("x") as stream:
+            json.dump({"api": args.example, "condition_sha256": HASHES, "rounds": excerpt,
+                       "new_model_calls": 0}, stream, indent=2)
+            stream.write("\n")
+        return
     apis = sorted(conditions["original"][1])
     if set(apis) != set(conditions["generated_d1"][1]) or len(set(a.casefold() for a in apis)) != len(apis):
         raise ValueError("Distinct SQL targets must match across arms")
