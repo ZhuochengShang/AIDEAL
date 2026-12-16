@@ -484,6 +484,11 @@ print(json.dumps(p))
                     "defining_file": "rust/pkg/src/lib.rs",
                     "source_sha256": bind(rust)["sha256"],
                 }],
+            }, {
+                # One unrelated selected API without a proven source binding
+                # must not block the source-bound rs_test failure.
+                "api_id": "sql:rs_unbound", "selection_status": "selected",
+                "source_registration_bindings": [],
             }],
         })
         self.write_manifest(

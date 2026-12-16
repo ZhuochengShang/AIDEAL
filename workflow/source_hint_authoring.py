@@ -943,11 +943,13 @@ def _registered_sql_origin(path, root, revision):
         api_id = row.get("api_id")
         if not isinstance(api_id, str) or api_id in records:
             raise ValueError("Registered SQL origin audit has invalid API identities")
-        bindings = row.get("source_registration_bindings")
-        if row.get("selection_status") == "selected" and (
-                not isinstance(bindings, list) or not bindings):
-            raise ValueError("Selected SQL API lacks source registration binding")
-        for binding in bindings or []:
+        # A registry audit may retain a selected API whose implementation could
+        # not be source-bound.  Keep that row so its own failure is rejected as
+        # unsupported; do not let it block independently proven APIs.
+        bindings = row.get("source_registration_bindings", [])
+        if not isinstance(bindings, list):
+            raise ValueError("Registered SQL origin audit has malformed bindings")
+        for binding in bindings:
             if not isinstance(binding, dict):
                 raise ValueError("Registered SQL origin audit has a malformed binding")
             relative = Path(binding.get("defining_file", ""))
