@@ -13,8 +13,19 @@ The only permitted source change is a constant guidance suffix appended to the
 existing exception message. Do not add a guard, check, branch, exception, catch,
 return, import, helper, side effect, or new failure condition. Do not change the
 exception class, existing message expression, interpolation, or control flow.
-The corrected program is a hypothesis for later paired validation; do not claim
-that it passes.
+Write `action` as the exact sentence a caller should see after this error.
+Tell the caller which input, type, or call to change. The installer constructs
+the source edit. An edit instruction such as `append` or a patch protocol name
+gives the caller no guidance.
+
+Write `corrected_program` in the language of `failed_program_excerpt`.
+Provide a complete replacement for that caller snippet, using its execution
+environment, target operation, public inputs, and output convention. Exercise
+the corrected use and check an observable result. Library source and exception
+statements are diagnostic evidence. They do not belong in the replacement
+program. For a Python caller that executes SQL, return executable Python using
+the supplied connection, including the SQL call and result check. When the
+evidence cannot support a runnable correction, return `unsupported`.
 
 Return JSON only. The top-level object must contain `schema_version` equal to 1
 and `proposals`. Return one proposal for every supplied case. A supported

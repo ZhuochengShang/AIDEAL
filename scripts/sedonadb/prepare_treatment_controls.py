@@ -318,6 +318,20 @@ def hint_control_programs(records: list[dict], target: str, revision: str,
                 "nearby_program": nearby["program"], "nearby_process": nearby["process"]})
 
 
+def check_corrected_caller(hint: dict) -> None:
+    """Check the model supplied caller guidance and an executable SQL client snippet."""
+    action = hint["action"].strip()
+    if action.casefold() in {"append", "message_suffix_only", "single_exception_argument_expression_suffix"}:
+        raise ValueError("Hint describes an edit operation instead of a correction for the caller")
+    try:
+        tree = ast.parse(hint["corrected_code"])
+    except SyntaxError as error:
+        raise ValueError("Corrected caller must be executable Python") from error
+    if not any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+               and n.func.attr == "sql" for n in ast.walk(tree)):
+        raise ValueError("Corrected caller must execute a SedonaDB SQL query")
+
+
 def prepare_hints(proposal_path: Path, ledger_path: Path, output: Path) -> dict:
     ledger_path, ledger = open_ledger(ledger_path)
     proposal_path = proposal_path.resolve(strict=True)
@@ -329,6 +343,7 @@ def prepare_hints(proposal_path: Path, ledger_path: Path, output: Path) -> dict:
         raise ValueError("Changed or unsupported source-hint proposal")
     controls, evidence = {}, {}
     for hint in proposal["hints"]:
+        check_corrected_caller(hint)
         triggers = [row for row in ledger["records"]
                     if row.get("case_id") == hint["evidence_id"]]
         if len(triggers) != 1 or triggers[0]["status"] != "fail":

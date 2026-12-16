@@ -5,6 +5,7 @@ import unittest
 
 from workflow.ablation import bind, save, seal_record
 from scripts.sedonadb.prepare_treatment_controls import (
+    check_corrected_caller,
     choose_unrelated,
     alias_control_queries,
     hint_control_programs,
@@ -15,6 +16,18 @@ from scripts.sedonadb.prepare_treatment_controls import (
 
 
 class SedonaTreatmentControlPreparationTests(unittest.TestCase):
+    def test_corrected_caller_is_sql_client_code_and_action_is_user_facing(self):
+        for action, code in [
+            ("append", 'sd.sql("SELECT 1")'),
+            ("single_exception_argument_expression_suffix", 'sd.sql("SELECT 1")'),
+            ("Supply a point geometry.", 'plan_err!("Expected POINT")'),
+            ("Supply a point geometry.", '"Expected POINT"'),
+        ]:
+            with self.subTest(action=action, code=code), self.assertRaises(ValueError):
+                check_corrected_caller({"action": action, "corrected_code": code})
+        check_corrected_caller({"action": "Supply a point geometry.",
+                                "corrected_code": 'query = "SELECT ST_Y(ST_Point(1, 2))"\nsd.sql(query)'})
+
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
