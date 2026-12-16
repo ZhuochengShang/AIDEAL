@@ -1,6 +1,6 @@
 # SedonaDB experiment
 
-Status at **December 15, 2026, 9:08 p.m. Pacific**. The 217-target SQL bank has completed the Original and generated README (D1) comparisons with Gemini 3.1 Flash-Lite. In each condition the audience wrote a SQL example and a check. It could revise a failing program twice. The score counts programs accepted by the native runner.
+Status at **December 15, 2026, 10:14 p.m. Pacific**. The 217-target SQL bank has completed the Original and generated README (D1) comparisons with Gemini 3.1 Flash-Lite. In each condition the audience wrote a SQL example and a check. It could revise a failing program twice. The score counts programs accepted by the native runner.
 
 | Condition | First attempt | After one repair | After two repairs | Audience calls | Recorded work | Token cost at study rates |
 |---|---:|---:|---:|---:|---:|---:|
@@ -9,16 +9,20 @@ Status at **December 15, 2026, 9:08 p.m. Pacific**. The 217-target SQL bank has 
 
 D1 yielded 18 more final passes (+8.3 percentage points) and required 48 fewer repair calls. Its requests also used fewer input tokens per call. Together these reduced the listed audience token cost by 47.7%. These costs cover evaluation of the two documents and exclude writing D1.
 
-| Condition and round | Programs attempted | Newly accepted | Input tokens | Output tokens | Recorded work |
-|---|---:|---:|---:|---:|---:|
-| Original, initial | 217 | 80 | 1,285,179 | 60,175 | 625.4 s |
-| Original, repair 1 | 137 | 52 | 978,148 | 43,622 | 411.0 s |
-| Original, repair 2 | 85 | 27 | 618,052 | 35,725 | 271.4 s |
-| D1, initial | 217 | 101 | 564,699 | 61,594 | 637.1 s |
-| D1, repair 1 | 116 | 58 | 441,589 | 36,946 | 345.2 s |
-| D1, repair 2 | 58 | 18 | 224,265 | 20,494 | 172.4 s |
+| Condition and round | Programs attempted | Newly accepted | Input tokens | Output tokens | Model seconds | SQL execution seconds | Token cost |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Original, initial | 217 | 80 | 1,285,179 | 60,175 | 378.9 | 183.6 | $0.4116 |
+| Original, repair 1 | 137 | 52 | 978,148 | 43,622 | 259.0 | 113.4 | $0.3100 |
+| Original, repair 2 | 85 | 27 | 618,052 | 35,725 | 179.0 | 69.0 | $0.2081 |
+| D1, initial | 217 | 101 | 564,699 | 61,594 | 391.0 | 189.2 | $0.2336 |
+| D1, repair 1 | 116 | 58 | 441,589 | 36,946 | 214.4 | 99.8 | $0.1658 |
+| D1, repair 2 | 58 | 18 | 224,265 | 20,494 | 106.8 | 49.8 | $0.0868 |
 
-Each row sums the checked attempts' recorded work. Calendar time includes waiting between attempts. Study rates are $0.25 per million input tokens and $1.50 per million output tokens.
+The audit reconciled 830 provider receipts, including the Original R2 attempt for `RS_BandToDim`. That response reached the output limit. It used 7,900 input and 8,188 output tokens in 15.66 seconds and never reached SQL execution. Accordingly, the study has 830 measured model calls and 829 execution receipts. It has no additional abandoned or zero-call transport receipts in these two conditions. [Per-API and per-round ledger](recovery-2026-12-16-sedonadb/BASELINE_PER_API_ROUND.csv) · [Totals with source hashes](recovery-2026-12-16-sedonadb/BASELINE_COST_AND_TIME.json)
+
+Both conditions started with 217 calls. Average input at R0 fell from 5,922 to 2,602 tokens per request under D1. The mean model call across all rounds took 1.86 seconds with Original and 1.82 seconds with D1. A smaller prompt lowered token cost here, while the measured time per initial model call was slightly longer with D1. The two-condition controller took 95 minutes end to end. Its elapsed time includes intervals outside the model and SQL timers. Study rates are $0.25 per million input tokens and $1.50 per million output tokens.
+
+If each of the six follow-ups repeats the average behavior and scheduling of the two completed conditions, the audience phase would take about 4 hours 45 minutes, 2,490 model calls and $4.25 at study rates. This scenario starts after admission. Build time, treatment generation, queueing and validation can change the calendar finish date.
 
 ## Aliases and embedded hints
 
@@ -42,7 +46,7 @@ Relative to `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonic
 | Authoring status and calls | `authoring-controller/STATE.json` |
 | Original runtime and feature evidence | `s2-matched/original-runtime.json` |
 | Active downstream evaluation plan | `s2-geos-matched-repair-policy/evaluation-plan.json` |
-| Future admission, execution and verified report | `s2-geos-matched-repair-policy/admission/`, `s2-geos-matched-repair-policy/evaluation-results/`, `s2-geos-matched-repair-policy/final-report/` |
+| Future admission, execution and verified report | `s2-geos-matched-repair-policy/admission/`, `s2-geos-matched-repair-policy/evaluation-results/`, `s2-geos-matched-repair-policy/audited-final-report/` |
 
 The authoring worker uses release `ebfb769`. Admission and evaluation use `fc8d660`, which retains the S2 build correction and restores the baseline repair instructions. The two November completion file hashes are `cb7d8b88f3b56b2fe48b07e9a9c169ef82b12abd50d2f708e67e1d0e87a599fc` and `f0a226e0bd81eb4158a28b738c21822f7489dca9e3e69b6b8c31ad7d13104ecc`, respectively.
 
@@ -66,3 +70,5 @@ The November baseline launcher replaced an obsolete instruction forbidding repai
 For each of the 830 requests we checked the target, model, output allowance and study instruction. For all 396 repairs, the prior program and diagnostic produced the same feedback bytes as the saved request. The audit recorded zero differences and used zero provider calls. Its scope is the set of observed baseline failures. A new alias or hint can produce a different program or diagnostic. [Audit record](recovery-2026-12-16-sedonadb/BASELINE_FEEDBACK_AUDIT.json)
 
 The independent Original wheel build and the authoring queue operate in parallel. The active evaluation namespace is `s2-geos-matched-repair-policy/`. The build and the admission checks use separate wheels, installations and output directories. Progress on compilation, software tests and prompt replay contributes no audience passes to the six pending conditions.
+
+The corrected resource reader counts unusable model replies only when the saved provider usage reconciles with the attempt. It rejects inconsistent token counts and any execution attributed to a rejected reply. The SedonaDB regression suite passed on Mac and lab (86 tests plus seven subtests), and replay used no model calls. A separate reader will generate the final report at `s2-geos-matched-repair-policy/audited-final-report/` from the completed condition receipts.

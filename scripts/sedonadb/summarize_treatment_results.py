@@ -111,47 +111,46 @@ def contained(path: Path, root: Path, label: str) -> Path:
     return path
 
 
-def provider_record(path: Path) -> dict:
+def provider_record(path: Path, *, allow_transport: bool = False) -> dict:
+    """Read paid responses, including unusable output, and verify their usage."""
     value = load(path.resolve(strict=True))
     usage = value.get("usage")
-    complete = value.get("status") in {"returned", "complete"} and isinstance(usage, dict)
-    try:
-        calls = integer(usage.get("calls"), "provider calls") if complete else 0
-        incoming = integer(usage.get("input_tokens"), "provider input tokens") if complete else 0
-        outgoing = integer(usage.get("output_tokens"), "provider output tokens") if complete else 0
-    except ValueError:
-        complete = False
-        calls = incoming = outgoing = 0
-    if (not complete or calls < 1 or usage.get("missing_usage_calls") != 0
-            or usage.get("usage_complete") is not True):
-        raise ValueError("Provider receipt lacks complete returned usage: " + str(path))
-    return {
-        "calls": calls, "input_tokens": incoming, "output_tokens": outgoing,
-        "seconds": number(value.get("wall_s"), "provider wall_s"),
-    }
-
-
-def operational_provider_record(path: Path) -> dict:
-    """Accept a billed returned call or a proven zero-call transport receipt."""
-    value = load(path.resolve(strict=True))
-    usage = value.get("usage")
-    if not isinstance(usage, dict):
-        raise ValueError("Provider receipt has no usage accounting: " + str(path))
+    error = "Provider receipt lacks complete returned usage: " + str(path)
+    if (not isinstance(usage, dict) or usage.get("usage_complete") is not True
+            or integer(usage.get("missing_usage_calls"), "missing usage calls") != 0):
+        raise ValueError(error)
     try:
         calls = integer(usage.get("calls"), "provider calls")
         incoming = integer(usage.get("input_tokens"), "provider input tokens")
         outgoing = integer(usage.get("output_tokens"), "provider output tokens")
     except ValueError as exc:
-        raise ValueError("Provider receipt has invalid usage accounting: " + str(path)) from exc
-    if (usage.get("missing_usage_calls") != 0 or usage.get("usage_complete") is not True
-            or (value.get("status") in {"returned", "complete"} and calls < 1)
-            or (value.get("status") == "error" and (calls, incoming, outgoing) != (0, 0, 0))
-            or value.get("status") not in {"returned", "complete", "error"}):
-        raise ValueError("Provider receipt is not billed or proven zero-call: " + str(path))
+        raise ValueError(error) from exc
+
+    status = value.get("status")
+    rejected_output = value.get("category") in {
+        "provider-incomplete-output", "provider-refused-output", "provider-empty-output",
+    }
+    if status == "error" and rejected_output:
+        # The engine records SDK usage before rejecting a response. Confirm that
+        # this specific reply accounts for the tokens charged to the attempt.
+        response = value.get("provider_response")
+        raw = response.get("usage_metadata") if isinstance(response, dict) else None
+        if (calls != 1 or not isinstance(raw, dict)
+                or integer(raw.get("input_tokens"), "response input tokens") != incoming
+                or integer(raw.get("output_tokens"), "response output tokens") != outgoing):
+            raise ValueError("Rejected output disagrees with provider usage: " + str(path))
+        if (path.parent / "execution.json").exists():
+            raise ValueError("Rejected output unexpectedly reached execution: " + str(path))
+    elif status == "error":
+        if (not allow_transport or (calls, incoming, outgoing) != (0, 0, 0)
+                or value.get("provider_response")):
+            raise ValueError(error)
+    elif status not in {"returned", "complete"} or calls < 1:
+        raise ValueError(error)
     return {
         "calls": calls, "input_tokens": incoming, "output_tokens": outgoing,
         "seconds": number(value.get("wall_s"), "provider wall_s"),
-        "zero_call_transport": value.get("status") == "error",
+        "zero_call_transport": calls == 0,
     }
 
 
@@ -259,7 +258,7 @@ def scan_operational_round(condition_root: Path, round_number: int,
             raise ValueError("Provider receipt is counted twice: " + str(path))
         seen_provider_paths.add(path)
         attempt = path.parent
-        provider = operational_provider_record(path)
+        provider = provider_record(path, allow_transport=True)
         result["provider_attempt_receipts"] += 1
         result["calls"] += provider["calls"]
         result["input_tokens"] += provider["input_tokens"]

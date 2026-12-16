@@ -9,6 +9,8 @@ from scripts.sedonadb.summarize_treatment_results import (
     build_report,
     json_digest,
     markdown,
+    provider_record,
+    verify_round,
 )
 
 
@@ -194,6 +196,55 @@ class SedonaTreatmentResultReportTests(unittest.TestCase):
         write(self.controller, controller)
         with self.assertRaisesRegex(ValueError, "stopped before R2"):
             build_report(self.controller, [], Decimal("0.25"), Decimal("1.50"))
+
+    def rejected_response(self, incoming=7900, outgoing=8188):
+        return {
+            "status": "error", "category": "provider-incomplete-output", "wall_s": 15.6,
+            "provider_response": {"finish_reason": "MAX_TOKENS", "usage_metadata": {
+                "input_tokens": incoming, "output_tokens": outgoing}},
+            "usage": {"calls": 1, "input_tokens": incoming, "output_tokens": outgoing,
+                      "missing_usage_calls": 0, "usage_complete": True},
+        }
+
+    def test_output_limit_counts_cost_and_time_without_execution(self):
+        root, api = self.root / "independent", "sql:RS_BandToDim"
+        row = self.round(root, api, 2, "fail", 7900, 8188, 15.6, 0, 16.0)
+        row["outcome"] = "generation_invalid"
+        attempt = Path(row["metrics"]["attempt_evidence"][0])
+        (attempt / "execution.json").unlink()
+        write(attempt / "provider.json", self.rejected_response())
+        result = verify_round(api, row, 2, root, set(), set())
+        self.assertEqual((1, 7900, 8188, Decimal("15.6"), 0), (
+            result["calls"], result["input_tokens"], result["output_tokens"],
+            result["provider_seconds"], result["native_execution_receipts"]))
+
+    def test_rejected_output_requires_matching_usage_and_no_execution(self):
+        path = self.root / "failed" / "provider.json"
+        value = self.rejected_response()
+        value["provider_response"]["usage_metadata"]["input_tokens"] += 1
+        write(path, value)
+        with self.assertRaisesRegex(ValueError, "disagrees"):
+            provider_record(path)
+        value["category"] = "provider-transport"
+        write(path, value)
+        with self.assertRaises(ValueError):
+            provider_record(path, allow_transport=True)
+        write(path, self.rejected_response())
+        write(path.parent / "execution.json", {"wall_s": 1})
+        with self.assertRaisesRegex(ValueError, "reached execution"):
+            provider_record(path)
+
+    def test_unreferenced_refusal_is_counted_once(self):
+        root = self.output / "aliases/apis/extra/round_00/execution/run/attempt_0001"
+        value = self.rejected_response(10, 0)
+        value["category"] = "provider-refused-output"
+        value["provider_response"]["finish_reason"] = "SAFETY"
+        write(root / "provider.json", value)
+        report = build_report(self.controller, [], Decimal("0.25"), Decimal("1.50"))
+        r0 = report["conditions"][0]["rounds"][0]
+        self.assertEqual((3, 40, 5, 1, 0), (
+            r0["model_calls"], r0["input_tokens"], r0["output_tokens"],
+            r0["unreferenced_provider_receipts"], r0["zero_call_transport_receipts"]))
 
     def test_unreferenced_return_and_zero_call_transport_are_counted(self):
         root = self.output / "aliases/apis/extra/round_00/execution/run"
