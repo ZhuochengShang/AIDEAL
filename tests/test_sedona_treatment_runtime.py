@@ -1,0 +1,98 @@
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from workflow.ablation import bind, digest
+from scripts.sedonadb.build_treatment_runtimes import sha, tree_digest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class SedonaTreatmentRuntimeTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+
+    def test_hash_checking_launcher_selects_alias_map(self):
+        site = self.root / "site"; site.mkdir()
+        (site / "identity.txt").write_text("runtime\n")
+        helper = self.root / "helper.py"
+        helper.write_text(
+            "import os\n"
+            "assert os.environ['AIDEAL_SQL_ALIAS_MAP_SHA256']\n"
+            "print('LAUNCH_OK')\n")
+        test = self.root / "test.py"; test.write_text("# test\n")
+        aliases = self.root / "aliases.json"; aliases.write_text("{}\n")
+        launcher = ROOT / "scripts/sedonadb/treatment_runtime_launcher.py"
+        result = subprocess.run([
+            sys.executable, launcher, "--site", site,
+            "--site-sha256", tree_digest(site), "--helper", helper,
+            "--alias-map", aliases, "--alias-map-sha256", sha(aliases), test,
+        ], text=True, capture_output=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("LAUNCH_OK", result.stdout)
+
+    def test_paired_control_adapter_binds_candidate_runtime(self):
+        repository = self.root / "source"; repository.mkdir()
+        source = repository / "lib.rs"; source.write_text("baseline\n")
+        subprocess.run(["git", "init", repository], check=True, capture_output=True)
+        subprocess.run(["git", "-C", repository, "add", "."], check=True)
+        subprocess.run([
+            "git", "-C", repository, "-c", "user.name=AIDEAL Test",
+            "-c", "user.email=test@example.invalid", "commit", "-m", "base",
+        ], check=True, capture_output=True)
+        revision = subprocess.check_output(
+            ["git", "-C", repository, "rev-parse", "HEAD"], text=True).strip()
+        candidate = self.root / "candidate.rs"; candidate.write_text("candidate\n")
+        baseline_site = self.root / "baseline-site"; baseline_site.mkdir()
+        candidate_site = self.root / "candidate-site"; candidate_site.mkdir()
+        (baseline_site / "runtime.txt").write_text("baseline\n")
+        (candidate_site / "runtime.txt").write_text("candidate\n")
+        helper = self.root / "sedona_runtime.py"; helper.write_text("# helper\n")
+        scaffold = self.root / "scaffold.py"
+        scaffold.write_text(
+            "# AIDEAL_CONTROL_CODE\n"
+            "print('__AIDEAL_REACHED__')\n")
+        allowed = {"lib.rs": bind(candidate)}
+        context = self.root / "context.json"
+        context.write_text(json.dumps({
+            "schema_version": 1, "language": "sedonadb-wheel",
+            "python": bind(Path(sys.executable).resolve()),
+            "source_revision": revision,
+            "runtimes": {
+                "baseline": {"site_packages": str(baseline_site),
+                             "tree_sha256": tree_digest(baseline_site)},
+                "candidate": {"site_packages": str(candidate_site),
+                              "tree_sha256": tree_digest(candidate_site)},
+            },
+            "runtime_helper": bind(helper), "scaffold": bind(scaffold),
+            "scaffold_marker": "# AIDEAL_CONTROL_CODE", "timeout_s": 30,
+            "allowed_candidate_sources": allowed,
+            "artifacts": [bind(source), bind(candidate)],
+        }))
+        request = {
+            "protocol": "native_hint_development_v1", "case_id": "case-1",
+            "role": "corrected", "variant": "candidate", "code": "value = 1",
+            "source_root": str(repository), "source_overrides": allowed,
+            "source_bindings": [bind(source)],
+            "checker_context_path": str(context),
+        }
+        work = self.root / "work"; work.mkdir()
+        adapter = ROOT / "scripts/sedonadb/treatment_control_adapter.py"
+        result = subprocess.run([sys.executable, adapter], input=json.dumps(request),
+                                text=True, capture_output=True, cwd=work)
+        self.assertEqual(0, result.returncode, result.stderr)
+        payload = json.loads(result.stdout)
+        self.assertEqual(digest(request), payload["request_sha256"])
+        self.assertTrue(payload["execution_pass"])
+        self.assertEqual(str(candidate_site), payload["runtime_site_packages"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -129,6 +129,16 @@ class SedonaTreatmentFreezeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "outside the selected bank"):
             validated_runtimes(self.manifest, self.ids, digest(self.selected))
 
+    def test_hash_checking_launcher_may_bind_alias_map_without_environment(self):
+        value = json.loads(self.manifest.read_text())
+        for name in ("alias", "combined"):
+            value["runtimes"][name]["command"] = (
+                f"python launcher.py --alias-map {self.alias_map.resolve()} "
+                f"--alias-map-sha256 {digest(self.alias_map)} {{test_file}}")
+        self.manifest.write_text(json.dumps(value))
+        validated = validated_runtimes(self.manifest, self.ids, digest(self.selected))
+        self.assertEqual("validated", validated["status"])
+
     def test_thin_runner_adds_only_the_two_hint_only_conditions(self):
         source = Path(__file__).resolve().parents[1] / "scripts/sedonadb/matched_treatment_repairs.py"
         wrapper = self.root / "matched_treatment_repairs.py"

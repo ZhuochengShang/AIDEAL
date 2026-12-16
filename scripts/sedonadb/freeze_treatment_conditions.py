@@ -144,14 +144,16 @@ def validated_runtimes(path: Path, ids: list[str], selected_sha256: str) -> dict
             raise ValueError("Alias runtime does not bind the exact interface map")
         if aliases and value["alias_treatment"] not in runtime["files"]:
             raise ValueError("Alias runtime does not bind its validated treatment")
+        env_bound = ("AIDEAL_SQL_ALIAS_MAP=" in runtime["command"]
+                     and "AIDEAL_SQL_ALIAS_MAP_SHA256=" in runtime["command"])
+        launcher_bound = ("--alias-map" in runtime["command"]
+                          and "--alias-map-sha256" in runtime["command"])
         if aliases and (value["alias_map"] not in runtime["files"]
                         or str(alias_map_ref["path"]) not in runtime["command"]
                         or alias_map_ref["sha256"] not in runtime["command"]
-                        or "AIDEAL_SQL_ALIAS_MAP=" not in runtime["command"]
-                        or "AIDEAL_SQL_ALIAS_MAP_SHA256=" not in runtime["command"]):
+                        or env_bound == launcher_bound):
             raise ValueError("Alias runtime does not install the hash-bound target-use map")
-        if not aliases and ("AIDEAL_SQL_ALIAS_MAP=" in runtime["command"]
-                            or "AIDEAL_SQL_ALIAS_MAP_SHA256=" in runtime["command"]):
+        if not aliases and (env_bound or launcher_bound):
             raise ValueError("Hint-only runtime unexpectedly exposes an alias map")
         if hints:
             if value["hint_validation"] not in runtime["files"]:

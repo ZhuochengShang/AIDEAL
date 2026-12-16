@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""Freeze hint-only and combined SedonaDB paired-control plans without running them."""
+from __future__ import annotations
+
+from argparse import ArgumentParser
+import json
+import os
+from pathlib import Path
+
+from workflow.ablation import bind, digest, load, verify_artifact
+from scripts.sedonadb.build_treatment_runtimes import tree_digest
+from scripts.sedonadb.validate_alias_runtimes import open_build
+
+
+def atomic_json(path: Path, value) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
+    os.replace(temporary, path)
+
+
+def main() -> int:
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("--build", type=Path, required=True)
+    parser.add_argument("--proposal", type=Path, required=True)
+    parser.add_argument("--independent-controls", type=Path, required=True)
+    parser.add_argument("--python", type=Path, required=True)
+    parser.add_argument("--adapter", type=Path, required=True)
+    parser.add_argument("--runtime-helper", type=Path, required=True)
+    parser.add_argument("--scaffold", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--timeout", type=int, default=120)
+    args = parser.parse_args()
+    output = args.output.resolve()
+    if output.exists() or output.is_symlink():
+        raise ValueError("Choose a new SedonaDB hint-control package directory")
+    build = open_build(args.build)
+    proposal = load(args.proposal.resolve(strict=True))
+    if (proposal.get("schema_version") != 2 or proposal.get("status") != "unvalidated"
+            or proposal.get("sha256") != build["hint_treatment_sha256"]
+            or not all(verify_artifact(ref) for ref in proposal.get("artifacts", []))):
+        raise ValueError("Hint proposal differs from the built native wheel")
+    controls = load(args.independent_controls.resolve(strict=True))
+    if (controls.get("schema") != "aideal.sedonadb_hint_independent_controls.v1"
+            or controls.get("split") != "development"
+            or controls.get("held_out_evidence_included") is not False
+            or controls.get("sha256") != digest(
+                {key: item for key, item in controls.items() if key != "sha256"})
+            or set(controls.get("controls", {}))
+            != {row["evidence_id"] for row in proposal["hints"]}
+            or not all(verify_artifact(ref)
+                       for row in controls.get("controls", {}).values()
+                       for ref in row.values())):
+        raise ValueError("Independent controls must cover every source hint exactly once")
+    output.mkdir(parents=True)
+    candidate_sources = {row["path"]: row["candidate"] for row in proposal["sources"]}
+    common_artifacts = [
+        bind(args.build), bind(args.proposal), bind(args.independent_controls),
+        bind(args.python.resolve(strict=True)), bind(args.adapter.resolve(strict=True)),
+        bind(args.runtime_helper.resolve(strict=True)), bind(args.scaffold.resolve(strict=True)),
+    ]
+    plans = {}
+    for label, baseline_name, candidate_name in (
+            ("hint", "baseline", "hint"),
+            ("combined", "alias", "combined")):
+        context_path = output / f"{label}-checker-context.json"
+        runtime_values = {}
+        for role, name in (("baseline", baseline_name), ("candidate", candidate_name)):
+            runtime = build["runtimes"][name]
+            site = Path(runtime["site_packages"])
+            if tree_digest(site) != runtime["site_packages_tree_sha256"]:
+                raise ValueError("Built SedonaDB wheel tree changed")
+            runtime_values[role] = {
+                "site_packages": str(site.resolve(strict=True)),
+                "tree_sha256": runtime["site_packages_tree_sha256"],
+            }
+        context = {
+            "schema_version": 1, "language": "sedonadb-wheel",
+            "python": bind(args.python.resolve(strict=True)),
+            "source_revision": build["source_revision"],
+            "runtimes": runtime_values,
+            "runtime_helper": bind(args.runtime_helper.resolve(strict=True)),
+            "scaffold": bind(args.scaffold.resolve(strict=True)),
+            "scaffold_marker": "# AIDEAL_CONTROL_CODE",
+            "timeout_s": args.timeout,
+            "allowed_candidate_sources": candidate_sources,
+            "artifacts": [
+                *common_artifacts,
+                *[runtime[key] for name in (baseline_name, candidate_name)
+                  for runtime in (build["runtimes"][name],)
+                  for key in ("wheel", "extension", "preflight")],
+            ],
+        }
+        atomic_json(context_path, context)
+        plan_controls = {}
+        for hint in proposal["hints"]:
+            row = controls["controls"][hint["evidence_id"]]
+            if set(row) != {"valid_code", "nearby_code"}:
+                raise ValueError("Independent hint control needs valid_code and nearby_code")
+            valid, nearby = Path(row["valid_code"]["path"]).resolve(strict=True), \
+                Path(row["nearby_code"]["path"]).resolve(strict=True)
+            if not valid.is_file() or not nearby.is_file() or valid.read_text() == nearby.read_text():
+                raise ValueError("Hint controls must be two distinct program files")
+            plan_controls[hint["evidence_id"]] = {
+                "valid_code": bind(valid), "nearby_code": bind(nearby),
+                "checker_context": bind(context_path),
+            }
+        plan = {
+            "schema_version": 1, "split": "development",
+            "adapter": {
+                "command": [str(args.python.resolve(strict=True)),
+                            str(args.adapter.resolve(strict=True))],
+                "timeout_s": args.timeout,
+                "artifacts": [bind(args.python.resolve(strict=True)),
+                              bind(args.adapter.resolve(strict=True)),
+                              bind(context_path), *common_artifacts],
+            },
+            "controls": plan_controls,
+        }
+        plan_path = output / f"{label}-plan.json"
+        atomic_json(plan_path, plan)
+        plans[label] = bind(plan_path)
+    package = {
+        "schema": "aideal.sedonadb_hint_control_plans.v1",
+        "status": "prepared_not_executed", "build": bind(args.build),
+        "proposal": bind(args.proposal), "plans": plans,
+        "provider_calls": 0, "evaluation_trials": 0,
+    }
+    package["sha256"] = digest(package)
+    atomic_json(output / "PLANS.json", package)
+    print(json.dumps({"status": package["status"], "plans": plans}, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
