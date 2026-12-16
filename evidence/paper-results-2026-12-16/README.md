@@ -1,5 +1,7 @@
 # Results reported in the paper
 
+**[Open the Excel-compatible results for each library](library-results/README.md).** Start with the by-round file for new and cumulative passes, the condition comparison for changes in percentage points, or the API attempt file for individual failures, tokens and times.
+
 [Open the paper in Overleaf](https://www.overleaf.com/project/6994c3a9272624262d5bba44). This snapshot includes the compiled study tables, results discussion, repair analysis and conclusion. Table 5 compares native acceptance. Table 6 describes the independent tasks and library treatments. Table 7 gives repairs by round, and Table 8 compares the time and tokens used under Original and D1.
 
 [Download the 34 verified results](NATIVE_RESULT_SOURCES.csv). Each row identifies one completed library, language and condition. It includes the API count, cumulative passes at each round, and the study-relative path and SHA-256 digests for the completion record and its launch. The lab study root is `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical`. All 34 completion records reconcile with the selected targets and have zero pending provider or infrastructure outcomes.

@@ -1,5 +1,7 @@
 # SedonaDB experiment
 
+**December 16 update.** [Open the spreadsheet for each program round](paper-results-2026-12-16/library-results/by-round/sedonadb.csv). Two SQL aliases name the same canonical loader. We corrected the audience instructions so a program targeting that loader can see both names. No audience call for the six new conditions had run before the handoff. The existing baseline build continues and the replacement controller waits for the paired runtime checks. [Operator script](recovery-2026-12-16-sedonadb/run_complete_alias_interfaces.py) · [Handoff receipt](recovery-2026-12-16-sedonadb/AUDIENCE_HANDOFF.json)
+
 Status at **December 15, 2026, 11:52 p.m. Pacific**. The 217-target SQL bank has completed the Original and generated README (D1) comparisons with Gemini 3.1 Flash-Lite. In each condition the audience wrote a SQL example and a check. It could revise a failing program twice. The score counts programs accepted by the native runner.
 
 | Condition | First attempt | After one repair | After two repairs | Audience calls | Recorded work | Token cost at study rates |

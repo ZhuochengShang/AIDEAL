@@ -1,14 +1,14 @@
 \begin{table*}[t]
 \centering
-\caption{Native acceptance after up to two program repairs. Counts give accepted programs on the same API targets within each bank. Each group starts with its documentation baseline.}
+\caption{Programs accepted after up to two repairs}
 \label{tab:completed-treatments}
 \footnotesize
 \setlength{\tabcolsep}{5pt}
 \begin{tabular}{@{}lr rrrr rrrr@{}}
 \toprule
- & & \multicolumn{4}{c}{Original documentation} & \multicolumn{4}{c}{Generated README (D1)} \\
+ & & \multicolumn{4}{c}{Original documentation} & \multicolumn{4}{c}{Generated README} \\
 \cmidrule(lr){3-6}\cmidrule(l){7-10}
-Bank & APIs & Base & Alias & Hint & Both & Base & Alias & Hint & Both \\
+Bank & APIs & None & Aliases & Hints & Both & None & Aliases & Hints & Both \\
 \midrule
 RDPro Java & 69 & 37 & $33^{\dagger}$ & -- & -- & 25 & $25^{\dagger}$ & -- & -- \\
 RDPro Scala & 261 & 50 & $54^{\dagger}$ & -- & -- & 38 & $40^{\dagger}$ & -- & -- \\
@@ -19,8 +19,5 @@ mir\_eval & 178 & 157 & \textbf{160} & 155 & \textbf{160} & 156 & 154 & 156 & \t
 Thumbnailator & 221 & 152 & 150 & \textbf{154} & \textbf{154} & 147 & 144 & \textbf{150} & 148 \\
 \bottomrule
 \end{tabular}
-\par\smallskip
-\begin{minipage}{0.96\textwidth}\footnotesize
-Both enables aliases and embedded hints. Bold marks the highest count among comparable completed conditions in each documentation group. A dash marks an unavailable result. RDPro and tslearn lack a validated hint. SedonaDB and MDAnalysis have unfinished runs. $\dagger$ marks a repair policy that differs from the displayed baseline. All 34 reported conditions cover their full API bank.
-\end{minipage}
+\par\smallskip{\footnotesize A dash marks an unavailable result. $^{\dagger}$Different repair policy.}
 \end{table*}
