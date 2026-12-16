@@ -1,0 +1,14 @@
+\subsection{Evaluation Metrics}
+\label{sec:experiment-metrics}
+
+The two evaluations differ in who specifies the expected result. In the native API study, the audience writes a program and its assertions for a selected API. AIDEAL counts the program as accepted when it passes the configured execution and API checks. A passing assertion can still miss a defect or test the wrong behavior.
+
+In the independent study, each task specifies its inputs and required output before the audience writes a program. The checker compares the output with that expectation and checks the task's API requirements. A microbenchmark targets one API. A puzzle tests a broader operation. We report their accuracies separately. For candidates that check API use by matching source text, a match identifies a call in the submitted code but does not establish that execution reached it.
+
+Both evaluations count each scheduled trial once. Round $R_0$ is the initial program. After a failure, the audience can revise it at $R_1$ and again at $R_2$. For a given condition and workload, we compute
+\begin{equation}
+\operatorname{PassRate}(R_r)=100\times
+\frac{\text{trials passing by }R_r}{\text{scheduled trials}}.
+\label{eq:experiment-success}
+\end{equation}
+The native tables use native acceptance in the numerator. The independent tables use task-checker passes. The increase from one round to the next gives the additional recovery in percentage points. We record unresolved provider and infrastructure outcomes separately and publish condition scores after all scheduled trials have a terminal outcome. We report input and output tokens, model time, execution time and elapsed time, with separate costs for resource development and audience evaluation.
