@@ -1,0 +1,22 @@
+{
+  "checked_utc_date": "2026-12-16",
+  "software_regressions": [
+    {
+      "system": "Mac worktree",
+      "command": "python -m pytest -q -p no:cacheprovider --tb=short tests",
+      "summary": "886 passed, 444 subtests passed in 252.25s (0:04:12)",
+      "log_sha256": "c0885baf56ed8ea4fe373cd07fe7479755d7f52f6fe225e34ffb773427f2fe41"
+    },
+    {
+      "system": "Lab full release sources at b2ff592",
+      "command": "python -m pytest -q -p no:cacheprovider --tb=short tests",
+      "summary": "886 passed, 444 subtests passed in 348.78s (0:05:48)",
+      "log_sha256": "dfd9f62a3347ab4defe3520d370a315e1c1a7193d23fa7dc2d0a8e744a437a09"
+    }
+  ],
+  "sedonadb_tests": {
+    "Mac": "83 passed, 7 subtests passed",
+    "lab_deployed_runtime": "83 passed, 7 subtests passed"
+  },
+  "scope": "On Mac, the full suite ran without inherited Git configuration overrides. The lab deployment only includes active study files, so the full suite used its pinned release source with the historical fixtures. These tests cover the software, not the scientific effect of unrun treatment conditions."
+}
