@@ -8,6 +8,7 @@ import unittest
 
 from workflow.ablation import bind, digest
 from scripts.sedonadb.build_treatment_runtimes import sha, tree_digest
+from scripts.sedonadb.run_treatment_admission import run as run_admission_step
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -92,6 +93,17 @@ class SedonaTreatmentRuntimeTests(unittest.TestCase):
         self.assertEqual(digest(request), payload["request_sha256"])
         self.assertTrue(payload["execution_pass"])
         self.assertEqual(str(candidate_site), payload["runtime_site_packages"])
+
+    def test_admission_child_scripts_receive_repository_import_path(self):
+        child = self.root / "child.py"
+        child.write_text(
+            "from workflow.ablation import digest\n"
+            "print(digest({'ready': True}))\n")
+        receipt = self.root / "child-process.json"
+        result = run_admission_step([sys.executable, child], receipt, timeout=30)
+        self.assertEqual(0, result["returncode"])
+        self.assertTrue(result["stdout"].strip())
+        self.assertTrue(receipt.is_file())
 
 
 if __name__ == "__main__":

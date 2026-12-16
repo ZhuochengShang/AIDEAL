@@ -61,8 +61,14 @@ def main() -> int:
         if not unrelated["ok"]:
             raise ValueError("Independent unrelated SQL control did not pass")
         if request["mode"] == "baseline":
+            canonical_valid = query(
+                connection, case["valid_sql_template"].replace("{function}", canonical))
+            canonical_error = query(
+                connection, case["error_sql_template"].replace("{function}", canonical))
             cases.append({"target_function": target, "alias": alias,
                           "alias_absent": alias.casefold() not in registered,
+                          "canonical_output": canonical_valid,
+                          "canonical_error": canonical_error,
                           "unrelated": unrelated})
             continue
         if alias.casefold() not in registered:

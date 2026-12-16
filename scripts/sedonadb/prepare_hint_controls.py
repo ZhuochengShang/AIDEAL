@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Freeze hint-only and combined SedonaDB paired-control plans without running them."""
+"""Freeze paired-control plans for every available hint-bearing runtime."""
 from __future__ import annotations
 
 from argparse import ArgumentParser
@@ -44,13 +44,16 @@ def main() -> int:
     if (controls.get("schema") != "aideal.sedonadb_hint_independent_controls.v1"
             or controls.get("split") != "development"
             or controls.get("held_out_evidence_included") is not False
+            or controls.get("evidence_relation") != "adaptive_same_api_bank_prior_r0"
+            or controls.get("causal_scope") != "adaptive_same_bank"
+            or controls.get("fresh_evaluation_required") is not True
             or controls.get("sha256") != digest(
                 {key: item for key, item in controls.items() if key != "sha256"})
             or set(controls.get("controls", {}))
             != {row["evidence_id"] for row in proposal["hints"]}
-            or not all(verify_artifact(ref)
+            or not all(verify_artifact(row.get(key, {}))
                        for row in controls.get("controls", {}).values()
-                       for ref in row.values())):
+                       for key in ("valid_code", "nearby_code"))):
         raise ValueError("Independent controls must cover every source hint exactly once")
     output.mkdir(parents=True)
     candidate_sources = {row["path"]: row["candidate"] for row in proposal["sources"]}
@@ -60,9 +63,10 @@ def main() -> int:
         bind(args.runtime_helper.resolve(strict=True)), bind(args.scaffold.resolve(strict=True)),
     ]
     plans = {}
-    for label, baseline_name, candidate_name in (
-            ("hint", "baseline", "hint"),
-            ("combined", "alias", "combined")):
+    plan_variants = [("hint", "baseline", "hint")]
+    if "combined" in build["runtimes"]:
+        plan_variants.append(("combined", "alias", "combined"))
+    for label, baseline_name, candidate_name in plan_variants:
         context_path = output / f"{label}-checker-context.json"
         runtime_values = {}
         for role, name in (("baseline", baseline_name), ("candidate", candidate_name)):
@@ -95,8 +99,24 @@ def main() -> int:
         plan_controls = {}
         for hint in proposal["hints"]:
             row = controls["controls"][hint["evidence_id"]]
-            if set(row) != {"valid_code", "nearby_code"}:
-                raise ValueError("Independent hint control needs valid_code and nearby_code")
+            if set(row) != {"valid_code", "nearby_code", "nearby_locality"}:
+                raise ValueError(
+                    "Independent hint control needs bound programs and locality")
+            locality = row["nearby_locality"]
+            if (not isinstance(locality, dict)
+                    or locality.get("scope") !=
+                    "same_api_native_runtime_different_diagnostic"
+                    or not isinstance(locality.get("api_id"), str)
+                    or not locality["api_id"].startswith("sql:")
+                    or locality.get("trigger_error_type") !=
+                    "sedonadb._lib.SedonaError"
+                    or locality.get("nearby_error_type") !=
+                    "sedonadb._lib.SedonaError"
+                    or not locality.get("trigger_error_message")
+                    or not locality.get("nearby_error_message")
+                    or locality["trigger_error_message"] ==
+                    locality["nearby_error_message"]):
+                raise ValueError("Nearby-negative locality is missing exact native evidence")
             valid, nearby = Path(row["valid_code"]["path"]).resolve(strict=True), \
                 Path(row["nearby_code"]["path"]).resolve(strict=True)
             if not valid.is_file() or not nearby.is_file() or valid.read_text() == nearby.read_text():
@@ -104,6 +124,7 @@ def main() -> int:
             plan_controls[hint["evidence_id"]] = {
                 "valid_code": bind(valid), "nearby_code": bind(nearby),
                 "checker_context": bind(context_path),
+                "nearby_locality": locality,
             }
         plan = {
             "schema_version": 1, "split": "development",

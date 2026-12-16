@@ -10,6 +10,7 @@ import re
 import textwrap
 
 from workflow.ablation import bind, digest, load, seal_record, verify_artifact
+from scripts.sedonadb.freeze_treatment_conditions import selected_ids
 
 
 def atomic_json(path: Path, value) -> None:
@@ -73,20 +74,45 @@ def main() -> int:
     parser.add_argument("--result", action="append", required=True,
                         help="condition=/absolute/path/result.json")
     parser.add_argument("--hint-readiness", type=Path)
+    parser.add_argument("--split-manifest", type=Path, required=True,
+                        help="Reviewed designation of these exact results as development evidence")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     output = args.output.resolve()
     if output.exists() or output.is_symlink():
         raise ValueError("Choose a new development-ledger output directory")
     output.mkdir(parents=True)
+    split_path = args.split_manifest.resolve(strict=True)
+    split = load(split_path)
+    result_arguments = list(map(parse_result_argument, args.result))
+    if (split.get("schema") != "aideal.sedonadb_development_split.v1"
+            or split.get("status") != "reviewed"
+            or split.get("held_out_evidence_included") is not False
+            or split.get("evidence_relation") != "adaptive_same_api_bank_prior_r0"
+            or split.get("causal_scope") != "adaptive_same_bank"
+            or split.get("fresh_evaluation_required") is not True
+            or not split.get("human_decision_reference")
+            or not verify_artifact(split.get("selected_manifest", {}))
+            or split.get("sha256") != digest(
+                {key: item for key, item in split.items() if key != "sha256"})
+            or not all(verify_artifact(ref) for ref in split.get("results", []))
+            or {(ref["path"], ref["sha256"]) for ref in split["results"]}
+            != {(str(path), artifact(path)["sha256"]) for _, path in result_arguments}):
+        raise ValueError("Exact Original/D1 results lack a reviewed development split")
+    selected_ref = split["selected_manifest"]
+    bank = set(selected_ids(Path(selected_ref["path"])))
     case_map, readiness_refs = readiness_case_map(args.hint_readiness)
-    records, top_artifacts = [], list(readiness_refs)
+    records, top_artifacts = [], [*readiness_refs, artifact(split_path)]
     seen = set()
-    for condition, result_path in map(parse_result_argument, args.result):
+    for condition, result_path in result_arguments:
         result = load(result_path)
-        if result.get("doc_source") not in {
-                "original", "aideal", "generated_readme", "README only"} \
-                or not isinstance(result.get("details"), dict):
+        permitted_doc_sources = {
+            "original": {"original"},
+            "generated_readme": {"aideal", "generated_readme", "README only"},
+        }
+        if (result.get("doc_source") not in permitted_doc_sources[condition]
+                or not isinstance(result.get("details"), dict)
+                or set(result["details"]) != bank):
             raise ValueError("Unsupported SedonaDB native R0 result")
         top_artifacts.append(artifact(result_path))
         for api_id, detail in sorted(result["details"].items()):
@@ -105,6 +131,7 @@ def main() -> int:
                 "stdout.txt", "stderr.txt")}
             refs = {name: artifact(path) for name, path in required.items()}
             program_ref = artifact(program)
+            target_ref = artifact(execution_root / "requested_target.json")
             code = detail.get("code", "").strip()
             normalize = lambda text: "\n".join(line.rstrip() for line in text.splitlines()).strip()
             executed = normalize(executed_snippet(program))
@@ -133,14 +160,28 @@ def main() -> int:
                 "failure_stage": ("runtime" if status == "fail" and error_type
                                   else "other" if status == "fail" else None),
                 "program": program_ref, "process": artifact(process_path),
+                "requested_target": target_ref,
             })
     if not records:
         raise ValueError("Development ledger has no execution records")
+    passing = [row for row in records if row["status"] == "pass"]
+    smoke = next((row for row in passing if row["api_id"].casefold() == "sql:st_area"),
+                 passing[0] if passing else None)
+    if smoke is None:
+        raise ValueError("Development ledger needs one passing native command smoke")
     ledger = seal_record({
         "schema": "aideal.sedonadb_development_execution_ledger.v1",
         "split": "development", "held_out_evidence_included": False,
+        "evidence_relation": "adaptive_same_api_bank_prior_r0",
+        "causal_scope": "adaptive_same_bank", "fresh_evaluation_required": True,
         "records": records,
-        "source_results": [artifact(path) for _, path in map(parse_result_argument, args.result)],
+        "split_manifest": artifact(split_path),
+        "selected_manifest": selected_ref,
+        "coverage": {condition: len(bank) for condition, _ in result_arguments},
+        "runtime_smoke": {"api_id": smoke["api_id"],
+                          "program": smoke["program"],
+                          "requested_target": smoke["requested_target"]},
+        "source_results": [artifact(path) for _, path in result_arguments],
         "artifacts": list({ref["path"]: ref for ref in top_artifacts}.values()),
         "provider_calls": 0, "evaluation_trials": 0,
     })

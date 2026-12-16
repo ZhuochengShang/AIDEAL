@@ -8,11 +8,13 @@ import unittest
 from workflow.ablation import bind as full_bind
 from scripts.sedonadb.build_treatment_runtimes import (
     _expected_variant_bytes,
+    enabled_variants,
     merge_candidate_text,
     runtime_command,
     stage_worktree,
     verify_clean_baseline,
 )
+from scripts.sedonadb.validate_alias_runtimes import calculate_checks
 
 
 class SedonaTreatmentBuildTests(unittest.TestCase):
@@ -28,6 +30,47 @@ class SedonaTreatmentBuildTests(unittest.TestCase):
         merged = merge_candidate_text(baseline, alias, hint)
         self.assertIn('with_aliases(vec!["clear"])', merged)
         self.assertIn('[AIDEAL fix:req]', merged)
+
+    def test_empty_factor_does_not_block_unrelated_runtime(self):
+        self.assertEqual(("baseline", "alias"), enabled_variants(True, False))
+        self.assertEqual(("baseline", "hint"), enabled_variants(False, True))
+        self.assertEqual(
+            ("baseline", "alias", "hint", "combined"),
+            enabled_variants(True, True),
+        )
+        self.assertEqual(("baseline",), enabled_variants(False, False))
+
+    def test_alias_controls_accept_alias_only_runtime(self):
+        key = {"target_function": "sql:RS_Test", "alias": "rs_clear_test"}
+        canonical_output = {"ok": True, "rows": [{"value": 1}]}
+        canonical_error = {"ok": False, "error_message": "bad input"}
+        unrelated = {"ok": True, "rows": [{"area": 0.0}]}
+        baseline = {
+            "schema": "aideal.sedonadb_alias_control_payload.v1",
+            "mode": "baseline",
+            "cases": [{**key, "alias_absent": True,
+                       "canonical_output": canonical_output,
+                       "canonical_error": canonical_error,
+                       "unrelated": unrelated}],
+        }
+        treatment = {
+            "schema": "aideal.sedonadb_alias_control_payload.v1",
+            "mode": "treatment",
+            "cases": [{**key, "source_forwarding": True,
+                       "output_equal": True, "error_equal": True, "smoke": True,
+                       "canonical_output": canonical_output,
+                       "canonical_error": canonical_error,
+                       "unrelated": unrelated}],
+        }
+        candidate = {
+            "aliases": [{"target_function": "sql:RS_Test",
+                         "name": "rs_clear_test"}],
+            "proofs": [{"target_function": "sql:RS_Test",
+                        "aliases": ["rs_clear_test"]}],
+        }
+        checks = calculate_checks(candidate, baseline, {"alias": treatment})
+        self.assertEqual(1, len(checks))
+        self.assertTrue(checks[0]["valid"])
 
     def test_overlapping_source_edits_fail_closed(self):
         with self.assertRaisesRegex(ValueError, "overlap"):

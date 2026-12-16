@@ -11,7 +11,7 @@ import subprocess
 import time
 
 from workflow.ablation import digest, load, verify_artifact
-from scripts.sedonadb.build_treatment_runtimes import bind, sha, tree_digest
+from scripts.sedonadb.build_treatment_runtimes import bind, sha, tree_digest, _git
 
 
 def atomic_json(path: Path, value) -> None:
@@ -58,15 +58,173 @@ def open_build(path: Path) -> dict:
             or value.get("status") != "built_unvalidated"
             or value.get("sha256") != digest(
                 {key: item for key, item in value.items() if key != "sha256"})
-            or set(value.get("runtimes", {})) !=
-            {"baseline", "alias", "hint", "combined"}):
+            or not set(value.get("available_factors", [])) <= {"alias", "hint"}
+            or not value.get("available_factors")
+            or len(value["available_factors"]) != len(set(value["available_factors"]))):
         raise ValueError("Changed or unsupported SedonaDB treatment build")
+    factors = set(value["available_factors"])
+    expected_runtimes = {"baseline"}
+    if "alias" in factors:
+        expected_runtimes.add("alias")
+    if "hint" in factors:
+        expected_runtimes.add("hint")
+    if factors == {"alias", "hint"}:
+        expected_runtimes.add("combined")
+    if (set(value.get("runtimes", {})) != expected_runtimes
+            or set(value.get("sources", {})) != expected_runtimes
+            or set(value.get("commands", {})) != expected_runtimes):
+        raise ValueError("SedonaDB build contains unjustified treatment runtimes")
+    inputs = load(value["inputs"]["path"])
+    if (bind(value["inputs"]["path"]) != value["inputs"]
+            or inputs.get("schema") != "aideal.sedonadb_treatment_build_inputs.v1"
+            or inputs.get("sha256") != digest(
+                {key: item for key, item in inputs.items() if key != "sha256"})
+            or inputs.get("source_revision") != value.get("source_revision")
+            or set(inputs.get("available_factors", [])) != factors
+            or inputs.get("alias_candidate") != value.get("alias_candidate")
+            or inputs.get("hint_proposal") != value.get("hint_proposal")):
+        raise ValueError("SedonaDB treatment build inputs changed")
+    cache = inputs.get("build_cache_policy", {})
+    expected_cache = str((path.parent / "cargo-target/shared").resolve())
+    if cache != {
+            "kind": "shared_cargo_target_sequential_builds",
+            "path": expected_cache,
+            "wheel_outputs_isolated": True,
+            "site_packages_isolated": True,
+    }:
+        raise ValueError("SedonaDB build does not bind the shared Cargo cache policy")
+    if (("alias" in factors) != bool(value.get("alias_candidate"))
+            or ("alias" in factors) != bool(value.get("alias_map"))
+            or ("alias" in factors) != bool(value.get("alias_interfaces"))
+            or ("alias" in factors) != bool(value.get("alias_treatment_sha256"))
+            or ("hint" in factors) != bool(value.get("hint_proposal"))
+            or ("hint" in factors) != bool(value.get("hint_treatment_sha256"))):
+        raise ValueError("SedonaDB treatment factors do not match their artifacts")
+    for name, source in value.get("sources", {}).items():
+        root = Path(source["root"]).resolve(strict=True)
+        if (_git(root, "rev-parse", "HEAD").strip() != value["source_revision"]
+                or {line[3:] for line in _git(
+                    root, "status", "--porcelain=v1", "--untracked-files=all").splitlines()}
+                != set(source["modified_files"])
+                or any(sha(root / path) != expected
+                       for path, expected in source["modified_files"].items())):
+            raise ValueError("Built SedonaDB source worktree changed: " + name)
     for runtime in value["runtimes"].values():
         if (not all(verify_artifact(runtime[key]) for key in
-                    ("wheel", "extension", "preflight"))
+                    ("wheel", "extension", "preflight", "site_packages_tree_manifest"))
                 or tree_digest(Path(runtime["site_packages"]))
                 != runtime["site_packages_tree_sha256"]):
             raise ValueError("Built SedonaDB wheel tree changed")
+        tree = load(runtime["site_packages_tree_manifest"]["path"])
+        rows = tree.get("files", [])
+        keys = [row.get("path") for row in rows if isinstance(row, dict)]
+        if (tree.get("schema") != "aideal.runtime_tree.v1"
+                or tree.get("root") != runtime["site_packages"]
+                or tree.get("tree_sha256") != runtime["site_packages_tree_sha256"]
+                or len(keys) != len(rows) or len(set(keys)) != len(keys)
+                or any(not isinstance(name, str) or not name
+                       or Path(name).is_absolute() or ".." in Path(name).parts
+                       or not isinstance(row.get("sha256"), str)
+                       for name, row in zip(keys, rows))
+                or digest([[row["path"], row["sha256"]] for row in rows])
+                != tree["tree_sha256"]):
+            raise ValueError("SedonaDB runtime tree manifest changed")
+    return value
+
+
+def _rows(payload: dict, expected: set[tuple[str, str]], mode: str) -> dict:
+    if (payload.get("schema") != "aideal.sedonadb_alias_control_payload.v1"
+            or payload.get("mode") != mode or not isinstance(payload.get("cases"), list)):
+        raise ValueError("Changed SQL alias control payload")
+    keyed = {}
+    for row in payload["cases"]:
+        key = row.get("target_function"), row.get("alias")
+        if key in keyed or key not in expected:
+            raise ValueError("Alias control has duplicate or unexpected coverage")
+        keyed[key] = row
+    if set(keyed) != expected:
+        raise ValueError("Alias control coverage is incomplete")
+    return keyed
+
+
+def calculate_checks(candidate: dict, baseline_payload: dict,
+                     treatment_payloads: dict[str, dict]) -> list[dict]:
+    proposed = {(row["target_function"], row["name"]) for row in candidate["aliases"]}
+    if len(proposed) != len(candidate["aliases"]):
+        raise ValueError("Alias candidate contains duplicate target/name pairs")
+    proofs = {(row["target_function"], alias)
+              for row in candidate["proofs"] for alias in row["aliases"]}
+    if proofs != proposed:
+        raise ValueError("Alias source-forwarding proof coverage changed")
+    baseline = _rows(baseline_payload, proposed, "baseline")
+    if any(not row["alias_absent"] or not row["canonical_output"].get("ok")
+           or row["canonical_error"].get("ok") for row in baseline.values()):
+        raise ValueError("Baseline alias absence/canonical controls did not hold")
+    checks = []
+    for variant in sorted(treatment_payloads):
+        rows = _rows(treatment_payloads[variant], proposed, "treatment")
+        for key in sorted(proposed):
+            base, row = baseline[key], rows[key]
+            canonical_unchanged = (
+                row["canonical_output"] == base["canonical_output"]
+                and row["canonical_error"] == base["canonical_error"])
+            unrelated_unchanged = row["unrelated"] == base["unrelated"]
+            valid = bool(row["source_forwarding"] and row["output_equal"]
+                         and row["error_equal"] and row["smoke"]
+                         and canonical_unchanged and unrelated_unchanged)
+            checks.append({
+                "runtime": variant, "target_function": key[0], "alias": key[1],
+                "forwarding": row["source_forwarding"],
+                "output_equal": row["output_equal"],
+                "error_equal": row["error_equal"], "smoke": row["smoke"],
+                "canonical_unchanged_from_baseline": canonical_unchanged,
+                "unrelated_unchanged": unrelated_unchanged, "valid": valid,
+            })
+    return checks
+
+
+def verify_alias_validation(path: Path, build_path: Path, candidate_path: Path) -> dict:
+    """Replay saved alias controls, coverage, and baseline comparisons."""
+    path, build_path, candidate_path = (Path(item).resolve(strict=True)
+                                        for item in (path, build_path, candidate_path))
+    value = load(path)
+    if (value.get("schema") != "aideal.sedonadb_alias_runtime_validation.v1"
+            or value.get("status") != "validated"
+            or value.get("sha256") != digest(
+                {key: item for key, item in value.items() if key != "sha256"})
+            or value.get("build") != bind(build_path)
+            or value.get("candidate") != bind(candidate_path)):
+        raise ValueError("Changed or incomplete SQL alias validation")
+    build = open_build(build_path)
+    treatment_variants = [name for name in ("alias", "combined")
+                          if name in build["runtimes"]]
+    expected_executions = {"baseline", *treatment_variants}
+    if not treatment_variants or set(value.get("executions", {})) != expected_executions:
+        raise ValueError("Changed or incomplete SQL alias validation")
+    candidate = load(candidate_path)
+    plan = load(value["plan"]["path"])
+    proposed = {(row["target_function"], row["name"]) for row in candidate["aliases"]}
+    planned = {(row["target_function"], row["alias"]) for row in plan["cases"]}
+    if proposed != planned or len(planned) != len(plan["cases"]):
+        raise ValueError("Saved alias plan coverage differs from candidate")
+    payloads = {}
+    for variant, execution in value["executions"].items():
+        for ref in execution.values():
+            if sha(Path(ref["path"])) != ref["sha256"]:
+                raise ValueError("Alias validation execution artifact changed")
+        request = load(execution["request"]["path"])
+        expected_request = {
+            "schema": "aideal.sedonadb_alias_control_request.v1",
+            "cases": plan["cases"],
+            "mode": "baseline" if variant == "baseline" else "treatment",
+        }
+        if request != expected_request:
+            raise ValueError("Alias validation request changed")
+        payloads[variant] = json.loads(Path(execution["stdout"]["path"]).read_text())
+    checks = calculate_checks(candidate, payloads["baseline"],
+                              {name: payloads[name] for name in treatment_variants})
+    if checks != value.get("checks") or not all(row["valid"] for row in checks):
+        raise ValueError("Alias validation verdict does not replay")
     return value
 
 
@@ -93,6 +251,9 @@ def main() -> int:
     if (plan.get("schema") != "aideal.sedonadb_alias_control_plan.v1"
             or plan.get("split") != "development"
             or plan.get("held_out_evidence_included") is not False
+            or plan.get("evidence_relation") != "adaptive_same_api_bank_prior_r0"
+            or plan.get("causal_scope") != "adaptive_same_bank"
+            or plan.get("fresh_evaluation_required") is not True
             or plan.get("sha256") != digest(
                 {key: item for key, item in plan.items() if key != "sha256"})
             or not isinstance(plan.get("cases"), list) or not plan["cases"]
@@ -111,33 +272,20 @@ def main() -> int:
     request_base = {"schema": "aideal.sedonadb_alias_control_request.v1",
                     "cases": plan["cases"]}
     executions = {}
-    for variant, mode in (("baseline", "baseline"), ("alias", "treatment"),
-                          ("combined", "treatment")):
+    treatment_variants = [name for name in ("alias", "combined")
+                          if name in build["runtimes"]]
+    if not treatment_variants:
+        raise ValueError("Alias validation requires an alias runtime")
+    for variant, mode in [("baseline", "baseline"), *[
+            (name, "treatment") for name in treatment_variants]]:
         runtime = build["runtimes"][variant]
         request = {**request_base, "mode": mode}
         executions[variant] = invoke(
             args.python.resolve(strict=True), args.worker.resolve(strict=True),
             Path(runtime["site_packages"]), request, output / variant, args.timeout)
-    baseline = executions["baseline"]["payload"]
-    if any(not row["alias_absent"] for row in baseline["cases"]):
-        raise ValueError("One treatment alias already exists in the baseline runtime")
-    base_unrelated = {(row["target_function"], row["alias"]): row["unrelated"]
-                      for row in baseline["cases"]}
-    checks = []
-    for variant in ("alias", "combined"):
-        rows = executions[variant]["payload"]["cases"]
-        for row in rows:
-            key = row["target_function"], row["alias"]
-            valid = bool(row["source_forwarding"] and row["output_equal"]
-                         and row["error_equal"] and row["smoke"]
-                         and row["unrelated"] == base_unrelated[key])
-            checks.append({"runtime": variant, "target_function": key[0],
-                           "alias": key[1], "forwarding": row["source_forwarding"],
-                           "output_equal": row["output_equal"],
-                           "error_equal": row["error_equal"],
-                           "smoke": row["smoke"],
-                           "unrelated_unchanged": row["unrelated"] == base_unrelated[key],
-                           "valid": valid})
+    checks = calculate_checks(
+        candidate, executions["baseline"]["payload"],
+        {name: executions[name]["payload"] for name in treatment_variants})
     status = "validated" if checks and all(row["valid"] for row in checks) else "rejected"
     receipt = {
         "schema": "aideal.sedonadb_alias_runtime_validation.v1",
@@ -151,6 +299,8 @@ def main() -> int:
     }
     receipt["sha256"] = digest(receipt)
     atomic_json(output / "VALIDATION.json", receipt)
+    verify_alias_validation(output / "VALIDATION.json", args.build,
+                            args.alias_candidate)
     print(json.dumps({"status": status, "checks": len(checks),
                       "validation": bind(output / "VALIDATION.json")}, indent=2))
     return 0 if status == "validated" else 1

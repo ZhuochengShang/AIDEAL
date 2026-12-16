@@ -14,6 +14,7 @@ import json
 import os
 from pathlib import Path
 import re
+import textwrap
 
 from workflow.ablation import bind, digest, load, verify_artifact
 
@@ -36,6 +37,9 @@ def open_ledger(path: Path) -> tuple[Path, dict]:
     if (value.get("schema") != "aideal.sedonadb_development_execution_ledger.v1"
             or value.get("split") != "development"
             or value.get("held_out_evidence_included") is not False
+            or value.get("evidence_relation") != "adaptive_same_api_bank_prior_r0"
+            or value.get("causal_scope") != "adaptive_same_bank"
+            or value.get("fresh_evaluation_required") is not True
             or value.get("sha256") != digest(
                 {key: item for key, item in value.items() if key != "sha256"})
             or not all(verify_artifact(ref) for ref in value.get("artifacts", []))
@@ -48,7 +52,7 @@ def open_ledger(path: Path) -> tuple[Path, dict]:
                 or not isinstance(row.get("api_id"), str)
                 or not row["api_id"].startswith("sql:")
                 or not all(verify_artifact(row.get(key, {}))
-                           for key in ("program", "process"))):
+                           for key in ("program", "process", "requested_target"))):
             raise ValueError("Development ledger has an unbound or unsupported record")
         process = load(row["process"]["path"])
         if (process.get("schema") != "aideal.sedonadb_development_execution.v1"
@@ -57,6 +61,37 @@ def open_ledger(path: Path) -> tuple[Path, dict]:
                     {key: item for key, item in process.items() if key != "sha256"})
                 or not all(verify_artifact(ref) for ref in process.get("artifacts", []))):
             raise ValueError("Development execution receipt is missing or changed")
+    split_ref = value.get("split_manifest", {})
+    if not verify_artifact(split_ref):
+        raise ValueError("Development ledger split designation changed")
+    split = load(split_ref["path"])
+    if (split.get("schema") != "aideal.sedonadb_development_split.v1"
+            or split.get("status") != "reviewed"
+            or split.get("held_out_evidence_included") is not False
+            or split.get("evidence_relation") != "adaptive_same_api_bank_prior_r0"
+            or split.get("causal_scope") != "adaptive_same_bank"
+            or split.get("fresh_evaluation_required") is not True
+            or not split.get("human_decision_reference")
+            or split.get("sha256") != digest(
+                {key: item for key, item in split.items() if key != "sha256"})
+            or {(ref["path"], ref["sha256"]) for ref in split.get("results", [])}
+            != {(ref["path"], ref["sha256"]) for ref in value.get("source_results", [])}):
+        raise ValueError("Development ledger does not match its reviewed split")
+    selected_ref = value.get("selected_manifest", {})
+    if (not verify_artifact(selected_ref)
+            or selected_ref != split.get("selected_manifest")
+            or value.get("coverage") != {
+                condition: 217 for condition in
+                {row["condition"] for row in value["records"]}}):
+        raise ValueError("Development ledger lacks exact selected-bank identity")
+    smoke = value.get("runtime_smoke", {})
+    if (not all(verify_artifact(smoke.get(key, {}))
+                for key in ("program", "requested_target"))
+            or not any(row["status"] == "pass" and row["api_id"] == smoke.get("api_id")
+                       and row["program"] == smoke["program"]
+                       and row["requested_target"] == smoke["requested_target"]
+                       for row in value["records"])):
+        raise ValueError("Development ledger lacks one bound passing runtime smoke")
     return path, value
 
 
@@ -87,6 +122,32 @@ def sql_queries(program: str, target: str | None = None) -> list[str]:
     return result
 
 
+def calls_function(sql: str, function: str) -> bool:
+    tokens = [item for item in TOKEN.finditer(sql)
+              if not item.group().startswith(("'", '"', "--", "/*"))]
+    return any(item.group().casefold() == function.casefold()
+               and index + 1 < len(tokens) and tokens[index + 1].group() == "("
+               for index, item in enumerate(tokens))
+
+
+def choose_unrelated(records: list[dict], api_id: str, canonical: str,
+                     alias: str) -> tuple[dict, str]:
+    """Choose one bound passing query that calls neither target nor alias."""
+    candidates = [row for row in records if row["status"] == "pass"
+                  and row["api_id"].casefold() != api_id.casefold()]
+    candidates.sort(key=lambda row: (row.get("condition", ""),
+                                     row.get("case_id", ""),
+                                     row["program"]["sha256"]))
+    for row in candidates:
+        queries = sql_queries(snippet(row["program"]["path"]))
+        if (len(queries) == 1
+                and not calls_function(queries[0], canonical)
+                and not calls_function(queries[0], alias)):
+            return row, queries[0]
+    raise ValueError(
+        "Alias validation needs one bound passing query that excludes target and alias")
+
+
 def template(sql: str, function: str) -> str:
     tokens = [item for item in TOKEN.finditer(sql)
               if not item.group().startswith(("'", '"', "--", "/*"))]
@@ -99,20 +160,42 @@ def template(sql: str, function: str) -> str:
     return sql[:match.start()] + "{function}" + sql[match.end():]
 
 
-def error_message(row: dict) -> str:
+def diagnostic(row: dict) -> tuple[str, str]:
     process = load(row["process"]["path"])
     payload = process.get("payload") if isinstance(process, dict) else None
     if not isinstance(payload, dict):
         payload = process if isinstance(process, dict) else {}
-    return str(payload.get("error_message") or "")
+    return str(payload.get("error_type") or ""), str(payload.get("error_message") or "")
+
+
+def normalize_code(text: str) -> str:
+    return "\n".join(line.rstrip() for line in
+                     textwrap.dedent(text).strip().splitlines())
+
+
+def validate_hint_trigger(hint: dict, trigger: dict) -> tuple[str, str]:
+    """Bind one proposed hint to the exact saved native failure."""
+    trigger_type, trigger_message = diagnostic(trigger)
+    if (trigger.get("failure_stage") != "runtime"
+            or trigger_type != "sedonadb._lib.SedonaError"
+            or hint.get("error_type") != trigger_type
+            or hint.get("original_message") != trigger_message
+            or normalize_code(hint.get("trigger_code", ""))
+            != normalize_code(snippet(trigger["program"]["path"]))):
+        raise ValueError(
+            "Hint trigger code and native diagnostic must match bound execution")
+    return trigger_type, trigger_message
 
 
 def choose(records: list[dict], api_id: str, status: str, *, exclude_message="") -> dict:
     candidates = [row for row in records if row["api_id"].casefold() == api_id.casefold()
                   and row["status"] == status]
     if status == "fail":
-        candidates = [row for row in candidates if row.get("failure_stage") == "runtime"
-                      and error_message(row) and error_message(row) != exclude_message]
+        candidates = [row for row in candidates
+                      if row.get("failure_stage") == "runtime"
+                      and diagnostic(row)[0] == "sedonadb._lib.SedonaError"
+                      and diagnostic(row)[1]
+                      and diagnostic(row)[1] != exclude_message]
     if not candidates:
         raise ValueError(f"No exact {status} development execution for {api_id}")
     # Stable order makes preparation reproducible and reviewable.
@@ -137,21 +220,17 @@ def prepare_alias(candidate_path: Path, ledger_path: Path, output: Path) -> dict
         canonical = api_id.removeprefix("sql:")
         passed = choose(ledger["records"], api_id, "pass")
         failed = choose(ledger["records"], api_id, "fail")
-        unrelated = next((row for row in ledger["records"]
-                          if row["status"] == "pass"
-                          and row["api_id"].casefold() != api_id.casefold()), None)
-        if unrelated is None:
-            raise ValueError("Alias validation needs one unrelated passing development query")
+        unrelated, unrelated_query = choose_unrelated(
+            ledger["records"], api_id, canonical, name)
         valid_queries = sql_queries(snippet(passed["program"]["path"]), canonical)
         error_queries = sql_queries(snippet(failed["program"]["path"]), canonical)
-        unrelated_queries = sql_queries(snippet(unrelated["program"]["path"]))
-        if len(valid_queries) != 1 or len(error_queries) != 1 or len(unrelated_queries) != 1:
+        if len(valid_queries) != 1 or len(error_queries) != 1:
             raise ValueError("Development program must expose one unambiguous SQL control query")
         cases.append({
             "target_function": api_id, "alias": name,
             "valid_sql_template": template(valid_queries[0], canonical),
             "error_sql_template": template(error_queries[0], canonical),
-            "unrelated_sql": unrelated_queries[0],
+            "unrelated_sql": unrelated_query,
         })
         evidence[name] = {
             "passing_program": passed["program"], "passing_process": passed["process"],
@@ -162,7 +241,11 @@ def prepare_alias(candidate_path: Path, ledger_path: Path, output: Path) -> dict
     plan = {
         "schema": "aideal.sedonadb_alias_control_plan.v1",
         "split": "development", "held_out_evidence_included": False,
+        "evidence_relation": "adaptive_same_api_bank_prior_r0",
+        "causal_scope": "adaptive_same_bank", "fresh_evaluation_required": True,
         "candidate": bind(candidate_path), "ledger": bind(ledger_path),
+        "selected_manifest": ledger["selected_manifest"],
+        "development_results": ledger["source_results"],
         "cases": cases, "evidence": evidence,
         "provider_calls": 0, "evaluation_trials": 0,
     }
@@ -187,9 +270,13 @@ def prepare_hints(proposal_path: Path, ledger_path: Path, output: Path) -> dict:
         if len(triggers) != 1 or triggers[0]["status"] != "fail":
             raise ValueError("Hint evidence ID must bind one failed development execution")
         trigger = triggers[0]
+        trigger_type, trigger_message = validate_hint_trigger(hint, trigger)
         passed = choose(ledger["records"], trigger["api_id"], "pass")
         nearby = choose(ledger["records"], trigger["api_id"], "fail",
                         exclude_message=hint["original_message"])
+        nearby_type, nearby_message = diagnostic(nearby)
+        if (nearby_type != trigger_type or nearby_message == trigger_message):
+            raise ValueError("Nearby-negative control must be a different same-API diagnostic")
         case_root = output / "hint-code" / hint["evidence_id"]
         case_root.mkdir(parents=True, exist_ok=True)
         valid_path, nearby_path = case_root / "valid.py", case_root / "nearby.py"
@@ -200,6 +287,14 @@ def prepare_hints(proposal_path: Path, ledger_path: Path, output: Path) -> dict:
             raise ValueError("Hint validation requires four distinct development programs")
         controls[hint["evidence_id"]] = {
             "valid_code": bind(valid_path), "nearby_code": bind(nearby_path),
+            "nearby_locality": {
+                "scope": "same_api_native_runtime_different_diagnostic",
+                "api_id": trigger["api_id"],
+                "trigger_error_type": trigger_type,
+                "trigger_error_message": trigger_message,
+                "nearby_error_type": nearby_type,
+                "nearby_error_message": nearby_message,
+            },
         }
         evidence[hint["evidence_id"]] = {
             "trigger_program": trigger["program"], "trigger_process": trigger["process"],
@@ -209,7 +304,11 @@ def prepare_hints(proposal_path: Path, ledger_path: Path, output: Path) -> dict:
     manifest = {
         "schema": "aideal.sedonadb_hint_independent_controls.v1",
         "split": "development", "held_out_evidence_included": False,
+        "evidence_relation": "adaptive_same_api_bank_prior_r0",
+        "causal_scope": "adaptive_same_bank", "fresh_evaluation_required": True,
         "proposal": bind(proposal_path), "ledger": bind(ledger_path),
+        "selected_manifest": ledger["selected_manifest"],
+        "development_results": ledger["source_results"],
         "controls": controls, "evidence": evidence,
         "provider_calls": 0, "evaluation_trials": 0,
     }
