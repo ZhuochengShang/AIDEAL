@@ -4,6 +4,14 @@ Open **By round** first. Each row shows one initial attempt or repair across the
 
 [December 16 progress and finish estimates](progress-2026-12-16.md) · [Time, passes, calls and tokens by round](round-timing-2026-12-16.csv)
 
+## What failed and what recovered?
+
+The [failure and recovery breakdown](failure-recovery.csv) groups initially unsuccessful API trials by their first recorded failure category. Filter by library, documentation, aliases and hints. The three outcome columns count trials that first passed on repair one, first passed on repair two, or finished without a pass. Their sum equals the initial nonpasses in that row. All 35 completed conditions reconcile with the condition totals below. The attempt files identify individual APIs. A category such as `compile` identifies where the program failed. A detailed diagnosis comes from its saved program and diagnostic. Some categories remain `unknown`. Counts in a hint-enabled or alias-enabled condition include trials that never encountered that resource.
+
+For example, in the generated README plus embedded hint condition on `mir_eval.transcription.validate`, the initial program passed different numbers of note intervals and pitches. The library emitted `[AIDEAL fix:interval_pitch_length_match]` with guidance to supply one pitch per interval. The first repair trimmed the arrays to matching lengths. This reached a second check and raised `ValueError: Reference contains at least one non-positive pitch value`. The second repair removed nonpositive pitches and the corresponding intervals together. The program then passed. With the generated README alone, this API still failed after two repairs. This is one native trial in each condition. [Per-attempt outcomes](attempts/mir_eval.csv)
+
+On MDAnalysis the alias `calculate_range_length` appeared in the request, but the generated program called the original `range_length`. Both versions passed immediately. The [saved imports and calls](../MDANALYSIS_ALIAS_EXPOSURE.json) tie that conclusion to the executed programs. The [independent task examples](../../independent_bank_candidates/2026-12-16-parallel/LIBRARY_EXAMPLES.md) document a different measurement in which the task supplies the expected answer.
+
 | Library | By round | All conditions and costs | Individual API attempts |
 |---|---|---|---|
 | RDPro (Java and Scala) | [By round](by-round/rdpro.csv) | [Conditions](comparisons/rdpro.csv) | [Attempts](attempts/rdpro.csv) |

@@ -1,6 +1,7 @@
 """Export one condition comparison and one attempt ledger per library. No model calls."""
 import argparse
 import csv
+from collections import Counter, defaultdict
 from decimal import Decimal
 import hashlib
 import json
@@ -114,6 +115,32 @@ def load_result(study, record):
     return data["rows"]
 
 
+def export_failure_recovery(directory):
+    """Follow each initially unsuccessful API to its first pass or terminal outcome."""
+    counts = defaultdict(Counter)
+    for library in dict.fromkeys(BANKS.values()):
+        chains = defaultdict(dict)
+        with (directory / "attempts" / (library + ".csv")).open(encoding="utf-8-sig", newline="") as stream:
+            for row in csv.DictReader(stream):
+                trial = tuple(row[key] for key in ("Bank", "Documentation", "Aliases", "Embedded hints", "API"))
+                stage = row["Attempt"]
+                if stage in chains[trial]:
+                    raise ValueError(f"Duplicate {stage} for {trial}")
+                chains[trial][stage] = row
+        for trial, chain in chains.items():
+            initial = chain[STAGES[0]]
+            if initial["Outcome"] == "pass":
+                continue
+            group = (*trial[:-1], initial["Failure category"])
+            repaired_at = next((stage for stage in STAGES[1:] if chain.get(stage, {}).get("Outcome") == "pass"), "No pass")
+            counts[group][repaired_at] += 1
+    write_csv(directory / "failure-recovery.csv",
+              ("Bank", "Documentation", "Aliases", "Embedded hints", "Initial failure category",
+               "Initial nonpasses", "Passed on first repair", "Passed on second repair", "Still without a pass"),
+              ((*group, sum(c.values()), c[STAGES[1]], c[STAGES[2]], c["No pass"])
+               for group, c in sorted(counts.items())))
+
+
 def collect(study, records):
     summary, attempts = [], []
     for bank, library in BANKS.items():
@@ -208,6 +235,7 @@ def main():
             write_csv(args.output / folder / (library + ".csv"), fields,
                       (r for owner, r in rows if owner == library))
     export_shared_repairs(args.output)
+    export_failure_recovery(args.output)
     print(f"Exported {len(source)} completed conditions and {len(attempts)} recorded program attempts.")
 
 
