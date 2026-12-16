@@ -14,12 +14,12 @@ parser.add_argument("--baseline-only", action="store_true",
                     help="Compile the pinned Original and check it before any treatment or model call")
 args = parser.parse_args()
 root = Path(__file__).resolve().parent
-baseline_probe = root/"original-wheel-check"
-out = baseline_probe if args.baseline_only else root/"s2-wheel-geos-matched"
+baseline_probe = root/"original-wheel-single-builder"
+out = baseline_probe if args.baseline_only else root/"s2-geos-matched-repair-policy"
 out.mkdir(exist_ok=True)
 lock = (out/"pipeline.lock").open("a+")
 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-release = Path("/home/zshan011/apps/aideal/releases/2026-12-15-sedonadb-treatments-b2ff592")
+release = Path("/home/zshan011/apps/aideal/releases/2026-12-16-sedonadb-treatments-fc8d660")
 sys.path.insert(0, str(release))
 from scripts.sedonadb.run_treatment_evaluation_controller import bind, verify_binding, load_plan
 
@@ -44,11 +44,20 @@ ev_path = checked(ready["evaluation_plan"])
 ledger = checked(ready["development_ledger"])
 ev = read(ev_path)
 orig_release = Path(ev["release_root"])
+audit_path = root/"BASELINE_FEEDBACK_AUDIT.json"
+if bind(audit_path)["sha256"] != "bb35b92565e473809c178873195983cd197f2c56297619613dff4e42a9c3cbe3":
+    raise ValueError("The offline baseline feedback audit changed")
+audit = read(audit_path)
+if any(row["differences"] for row in audit["conditions"].values()):
+    raise ValueError("The treatment and baseline prompts differ")
+
 for name, ref in ev["release_files"].items():
     verify_binding(ref)
     target = release/Path(ref["path"]).relative_to(orig_release)
     new = bind(target)
-    if name != "build_treatment_runtimes" and new["sha256"] != ref["sha256"]:
+    if name == "adapter" and new["sha256"] != audit["adapter_sha256"]:
+        raise ValueError("Planned adapter differs from the one checked on the saved requests")
+    if name not in {"build_treatment_runtimes", "adapter"} and new["sha256"] != ref["sha256"]:
         raise ValueError("Unexpected change to "+name)
     ev["release_files"][name] = new
 ev.update(release_root=str(release), controller_root=str(out/"evaluation-controller"),
@@ -104,18 +113,23 @@ def compare_original(path):
 native_proof = root/"source-build-openssl3-zlib/READY.json"
 if args.baseline_only:
     from scripts.sedonadb.build_treatment_runtimes import (
-        build_runtime, describe_python_entrypoint, stage_worktree, verify_clean_baseline)
+        build_runtime, describe_python_entrypoint, verify_clean_baseline)
     revision = "751453f04cd6e09842adf3073b2b3dac7d1777bc"
     base = root.parent/"sedonadb-treatments-2026-12-15/source-baseline"
-    probe_source = out/"source"
+    probe_source = root/"original-wheel-check/source"
     started = time.monotonic()
     try:
         os.environ.clear()
         os.environ.update(env)
         subprocess.run(["sha256sum", "--check", str(native_proof.parent/"dependency-hashes.txt")], check=True)
+        # The previous attempt had already staged this exact source and all
+        # submodules. Verify that tree again, retaining the failed build outputs.
+        cache_lock = (root/"source-build-check/fetch.lock").open("a+")
+        fcntl.flock(cache_lock, fcntl.LOCK_EX)
+        check = read(root/"REGISTRY_CHECK.json")
+        if not check["all_files_matched"] or check["locked_sha256"] != "f09fae7be8bb3174e05c6afdb34199e6dc0c7c04ba9fa237b1967adfbde27483":
+            raise ValueError("The cached dependency has not been verified against Cargo.lock")
         verify_clean_baseline(base, revision)
-        print("Staging verified Original source", flush=True)
-        stage_worktree(base, probe_source, revision, {})
         verify_clean_baseline(probe_source, revision)
         print("Building and installing isolated Original wheel", flush=True)
         result = build_runtime(probe_source, "baseline", out, tools/"maturin",
@@ -125,6 +139,7 @@ if args.baseline_only:
         match = compare_original(Path(result["preflight"]["path"]))
         record(out/"BUILD.json", result)
         record(out/"COMPLETE.json", {**match, "wheel":result["wheel"], "geos":bind(geos_path),
+            "registry_check":bind(root/"REGISTRY_CHECK.json"),
             "native_build":bind(native_proof), "elapsed_seconds":time.monotonic()-started,
             "provider_calls":0, "evaluation_trials":0})
     except Exception as exc:
@@ -143,7 +158,7 @@ while True:
     if not native_proof.is_file():
         os.kill(int((root/"openssl3-zlib-check.pid").read_text()),0)
     if (baseline_probe/"FAILED.json").exists():
-        raise RuntimeError("Original wheel preflight failed; see original-wheel-check/FAILED.json")
+        raise RuntimeError("Original wheel preflight failed; see original-wheel-single-builder/FAILED.json")
     if state["status"]=="complete" and (baseline_probe/"COMPLETE.json").is_file() and (out/"HANDOFF.json").is_file():
         break
     time.sleep(15)
@@ -152,6 +167,7 @@ if read(native_proof).get("s2_c_api_compiled") is not True or not read(native_pr
     raise ValueError("Unverified S2 and OpenSSL build")
 record(out/"toolchain.json",{"compile":bind(native_proof),"dependency_manifest":bind(native_proof.parent/"dependency-hashes.txt"),
     "geos":bind(geos_path),"standalone_baseline":bind(baseline_probe/"COMPLETE.json"),
+    "saved_feedback_audit":bind(audit_path),
     "cmake_toolchain":bind(Path(env["CMAKE_TOOLCHAIN_FILE"])),"original_runtime":bind(measured)})
 record(out/"authoring-source.json",{"state":bind(root/"authoring-controller/STATE.json"),
     "receipts":[bind(p) for p in (alias,*hints)],"s2":bind(s2root/"READY.json")})

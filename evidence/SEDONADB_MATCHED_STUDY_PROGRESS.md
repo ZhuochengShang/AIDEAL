@@ -41,10 +41,10 @@ Relative to `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonic
 | Exact alias and hint requests, within the study directory | `alias-readiness/REQUEST.json`, `hint-readiness/requests/batch-000{1,2,3}.json` |
 | Authoring status and calls | `authoring-controller/STATE.json` |
 | Original runtime and feature evidence | `s2-matched/original-runtime.json` |
-| Active downstream evaluation plan | `s2-wheel-geos-matched/evaluation-plan.json` |
-| Future admission, execution and verified report | `s2-wheel-geos-matched/admission/`, `s2-wheel-geos-matched/evaluation-results/`, `s2-wheel-geos-matched/final-report/` |
+| Active downstream evaluation plan | `s2-geos-matched-repair-policy/evaluation-plan.json` |
+| Future admission, execution and verified report | `s2-geos-matched-repair-policy/admission/`, `s2-geos-matched-repair-policy/evaluation-results/`, `s2-geos-matched-repair-policy/final-report/` |
 
-The authoring worker uses release `ebfb769`. Admission and evaluation use `b2ff592`, which includes the S2 build correction. The two November completion file hashes are `cb7d8b88f3b56b2fe48b07e9a9c169ef82b12abd50d2f708e67e1d0e87a599fc` and `f0a226e0bd81eb4158a28b738c21822f7489dca9e3e69b6b8c31ad7d13104ecc`, respectively.
+The authoring worker uses release `ebfb769`. Admission and evaluation use `fc8d660`, which retains the S2 build correction and restores the baseline repair instructions. The two November completion file hashes are `cb7d8b88f3b56b2fe48b07e9a9c169ef82b12abd50d2f708e67e1d0e87a599fc` and `f0a226e0bd81eb4158a28b738c21822f7489dca9e3e69b6b8c31ad7d13104ecc`, respectively.
 
 ## Subsequent lab build check, December 16 UTC
 
@@ -52,4 +52,17 @@ The S2 source probe failed with the host OpenSSL headers. A second probe bound t
 
 The lab's default `geos-config` reports 3.8.0. The pinned source requests GEOS 3.12 or newer, and Original uses the 3.14.1 libraries from its installed wheel. A compiled Rust program linked the two measured libraries and returned `3.14.1-CAPI-1.20.5` with inherited library search paths removed. The [GEOS receipt](recovery-2026-12-16-sedonadb/GEOS_BUILD_RESULT.json) identifies both binaries by hash.
 
-The lab started the full Original wheel check in parallel with the model queue. Inspect `wheel-preflight.log` and `original-wheel-check/{COMPLETE,FAILED}.json` for its outcome. The standalone check builds from the pinned source, installs in an isolated directory, and compares the SQL registry, features and operator checks with the recorded Original wheel. The downstream controller repeats that comparison on its actual evaluation build. Both builds share Cargo dependency intermediates and use separate wheel, installation and output directories. These checks make zero model requests. The active plan uses `s2-wheel-geos-matched/`.
+The first wheel build stopped when concurrent Cargo processes unpacked the same dependency. We checked the downloaded archive against `Cargo.lock` and verified all 2,012 extracted files in `aws-lc-sys 0.44.0`. The lab then started a single build against the checked source. Inspect `single-build.log` and `original-wheel-single-builder/{COMPLETE,FAILED}.json` for its outcome. The source comparison checks the SQL registry, features and operator results before evaluation. [Dependency receipt](recovery-2026-12-16-sedonadb/REGISTRY_CHECK.json)
+
+## Comparing the actual repair prompts
+
+The November baseline launcher replaced an obsolete instruction forbidding repairs with the two-repair policy. The initial treatment adapter loaded the saved configuration without that replacement. The corrected treatment adapter performs the same edit. We verified the effective execution instructions using both saved baseline configurations. The lab also replayed each baseline repair with the selected treatment feedback code and compared its output with the text in the recorded request.
+
+| Documentation | Initial requests verified | First repair feedback reproduced | Second repair feedback reproduced | All requests verified |
+|---|---:|---:|---:|---:|
+| Original | 217 | 137/137 | 85/85 | 439 |
+| Generated README | 217 | 116/116 | 58/58 | 391 |
+
+For each of the 830 requests we checked the target, model, output allowance and study instruction. For all 396 repairs, the prior program and diagnostic produced the same feedback bytes as the saved request. The audit recorded zero differences and used zero provider calls. Its scope is the set of observed baseline failures. A new alias or hint can produce a different program or diagnostic. [Audit record](recovery-2026-12-16-sedonadb/BASELINE_FEEDBACK_AUDIT.json)
+
+The independent Original wheel build and the authoring queue operate in parallel. The active evaluation namespace is `s2-geos-matched-repair-policy/`. The build and the admission checks use separate wheels, installations and output directories. Progress on compilation, software tests and prompt replay contributes no audience passes to the six pending conditions.
