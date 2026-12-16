@@ -1,7 +1,7 @@
 """Finish validation and evaluation using the measured S2 feature after authoring."""
+import argparse
 import datetime
 import fcntl
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -9,8 +9,13 @@ import subprocess
 import sys
 import time
 
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--baseline-only", action="store_true",
+                    help="Compile the pinned Original and check it before any treatment or model call")
+args = parser.parse_args()
 root = Path(__file__).resolve().parent
-out = root/"s2-openssl3-matched"
+baseline_probe = root/"original-wheel-check"
+out = baseline_probe if args.baseline_only else root/"s2-wheel-geos-matched"
 out.mkdir(exist_ok=True)
 lock = (out/"pipeline.lock").open("a+")
 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -50,8 +55,9 @@ ev.update(release_root=str(release), controller_root=str(out/"evaluation-control
           admission_complete=str(out/"admission/COMPLETE.json"),base_specs_root=str(out/"base-specs"),
           package=str(out/"evaluation-package"),output_root=str(out/"evaluation-results"))
 evaluation_plan = out/"evaluation-plan.json"
-record(evaluation_plan,ev)
-load_plan(evaluation_plan)
+if not args.baseline_only:
+    record(evaluation_plan, ev)
+    load_plan(evaluation_plan)
 env = {**os.environ,"PYTHONDONTWRITEBYTECODE":"1",
        "PYTHONPATH":str(release)+":"+str(release/"vendor/aideal_engine/src")}
 for key in ("GEMINI_API_KEY","GOOGLE_API_KEY"):
@@ -62,6 +68,15 @@ s2root=root/"native-s2-build"
 env.update(PATH=str(tools)+":"+env["PATH"],CMAKE_PREFIX_PATH=str(s2root/"prefix"),
            OPENSSL_ROOT_DIR="/home/zshan011/anaconda3", CMAKE_TOOLCHAIN_FILE=str(root/"source-build-openssl3-zlib/openssl.cmake"),
            CMAKE_BUILD_PARALLEL_LEVEL="3",CARGO_BUILD_JOBS="3")
+geos_path = root/"wheel-geos/READY.json"
+if bind(geos_path)["sha256"] != "0069827212f9f2c578b65696d70f79a92d2b7776afd287da25931d5750d3541d":
+    raise ValueError("The measured GEOS link receipt changed")
+geos = read(geos_path)
+for binary in geos["libraries"].values():
+    verify_binding(binary)
+if (root/"wheel-geos/libgeos_c.so").resolve(strict=True) != Path(geos["libraries"]["geos_c"]["path"]):
+    raise ValueError("The GEOS link name no longer resolves to Original")
+env.update(geos["build_environment"], CARGO_BUILD_BUILD_DIR=str(root/"cargo-intermediates"))
 alias=Path(auth["alias"]["output"])/"AUTHORING.json"
 hints=[Path(r["output"])/"AUTHORING.json" for r in auth["hints"]]
 
@@ -78,7 +93,46 @@ def step(label, cmd):
 measured = root/"s2-matched/original-runtime.json"
 if bind(measured)["sha256"] != "325d3c5342d8952234aa6cc179c7b62bc573e8534355ee6103655f7f9e6f2133":
     raise ValueError("Original runtime evidence changed")
-print("waiting for existing authoring, compiled OpenSSL 3 S2 target and handoff", flush=True)
+def compare_original(path):
+    original, rebuilt = read(measured), read(path)
+    for field in ("scalar_names", "aggregate_names", "features", "operator_smokes"):
+        if original[field] != rebuilt[field]:
+            raise ValueError("Built baseline differs from the Original wheel on " + field)
+    return {"installed_original": bind(measured), "source_build": bind(path),
+            "same_sql_registry_features_and_smoke_results": True}
+
+native_proof = root/"source-build-openssl3-zlib/READY.json"
+if args.baseline_only:
+    from scripts.sedonadb.build_treatment_runtimes import (
+        build_runtime, describe_python_entrypoint, stage_worktree, verify_clean_baseline)
+    revision = "751453f04cd6e09842adf3073b2b3dac7d1777bc"
+    base = root.parent/"sedonadb-treatments-2026-12-15/source-baseline"
+    probe_source = out/"source"
+    started = time.monotonic()
+    try:
+        os.environ.clear()
+        os.environ.update(env)
+        subprocess.run(["sha256sum", "--check", str(native_proof.parent/"dependency-hashes.txt")], check=True)
+        verify_clean_baseline(base, revision)
+        print("Staging verified Original source", flush=True)
+        stage_worktree(base, probe_source, revision, {})
+        verify_clean_baseline(probe_source, revision)
+        print("Building and installing isolated Original wheel", flush=True)
+        result = build_runtime(probe_source, "baseline", out, tools/"maturin",
+            describe_python_entrypoint(Path(runtime)), release/"scripts/sedonadb/preflight.py",
+            release/"studies/sedonadb/evidence/configured_registry.json", out/"cargo-target")
+        verify_clean_baseline(probe_source, revision)
+        match = compare_original(Path(result["preflight"]["path"]))
+        record(out/"BUILD.json", result)
+        record(out/"COMPLETE.json", {**match, "wheel":result["wheel"], "geos":bind(geos_path),
+            "native_build":bind(native_proof), "elapsed_seconds":time.monotonic()-started,
+            "provider_calls":0, "evaluation_trials":0})
+    except Exception as exc:
+        record(out/"FAILED.json", {"reason": str(exc), "elapsed_seconds": time.monotonic()-started})
+        raise
+    sys.exit(0)
+
+print("Waiting for authoring, verified Original wheel, and handoff", flush=True)
 while True:
     state=read(root/"authoring-controller/STATE.json")
     if state["plan_sha256"]!=ready["authoring_plan"]["sha256"] or state["status"]=="failed":
@@ -88,13 +142,16 @@ while True:
     native_proof=root/"source-build-openssl3-zlib/READY.json"
     if not native_proof.is_file():
         os.kill(int((root/"openssl3-zlib-check.pid").read_text()),0)
-    if state["status"]=="complete" and native_proof.is_file() and (out/"HANDOFF.json").is_file():
+    if (baseline_probe/"FAILED.json").exists():
+        raise RuntimeError("Original wheel preflight failed; see original-wheel-check/FAILED.json")
+    if state["status"]=="complete" and (baseline_probe/"COMPLETE.json").is_file() and (out/"HANDOFF.json").is_file():
         break
     time.sleep(15)
 subprocess.run(["sha256sum","--check",str(native_proof.parent/"dependency-hashes.txt")],check=True)
 if read(native_proof).get("s2_c_api_compiled") is not True or not read(native_proof).get("openssl3_static_extension_loaded"):
     raise ValueError("Unverified S2 and OpenSSL build")
 record(out/"toolchain.json",{"compile":bind(native_proof),"dependency_manifest":bind(native_proof.parent/"dependency-hashes.txt"),
+    "geos":bind(geos_path),"standalone_baseline":bind(baseline_probe/"COMPLETE.json"),
     "cmake_toolchain":bind(Path(env["CMAKE_TOOLCHAIN_FILE"])),"original_runtime":bind(measured)})
 record(out/"authoring-source.json",{"state":bind(root/"authoring-controller/STATE.json"),
     "receipts":[bind(p) for p in (alias,*hints)],"s2":bind(s2root/"READY.json")})
@@ -107,13 +164,7 @@ step("admission",[runtime,"-Bu","-m","scripts.sedonadb.run_treatment_admission",
     "--selected-manifest",ev["selected_manifest"]["path"],"--maturin",tools/"maturin","--python",runtime,
     "--expected-registry",release/"studies/sedonadb/evidence/configured_registry.json","--output",out/"admission"])
 baseline = out/"admission/build/preflight/baseline.json"
-if baseline.is_file():
-    old, new = read(measured), read(baseline)
-    for field in ("scalar_names","aggregate_names","features","operator_smokes"):
-        if old[field] != new[field]:
-            raise ValueError("Built baseline differs from the Original wheel on "+field)
-    record(out/"baseline-comparison.json",{"installed_original":bind(measured),"source_build":bind(baseline),
-        "same_sql_registry_features_and_smoke_results":True})
+record(out/"baseline-comparison.json", compare_original(baseline))
 step("evaluation",[sys.executable,"-Bu","-m","scripts.sedonadb.run_treatment_evaluation_controller",
                    "--plan",evaluation_plan])
 step("report",[sys.executable,"-Bu","-m","scripts.sedonadb.summarize_treatment_results",
