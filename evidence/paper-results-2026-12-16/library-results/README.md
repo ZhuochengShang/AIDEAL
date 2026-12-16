@@ -4,6 +4,17 @@ Open **By round** first. Each row shows one initial attempt or repair across the
 
 [December 16 progress and finish estimates](progress-2026-12-16.md) · [Time, passes, calls and tokens by round](round-timing-2026-12-16.csv)
 
+## Where are the test bank and revised README results?
+
+| Study stage | What to open | Status on December 16 |
+|---|---|---|
+| Main API evaluation | Per-library attempts and comparisons below | Eight conditions per bank compare the original and generated README, with and without aliases and embedded hints. The audience writes its own program and checks. |
+| Independent microbenchmarks and puzzles | [API assignments and microbenchmark coverage](https://github.com/ZhuochengShang/AIDEAL/tree/e7afe97/evidence/independent_bank_candidates/2026-12-16-parallel) · [Task examples and puzzle links for all six libraries](https://github.com/ZhuochengShang/AIDEAL/blob/e7afe97/evidence/independent_bank_candidates/2026-12-16-parallel/LIBRARY_EXAMPLES.md) | The assignments list 2,814 API targets. There are 17 checked microbenchmark candidates for 16 distinct APIs and six puzzle candidates. Task controls check the reference answer and reject deliberately wrong solutions. |
+| Independent audience pilot | [Thumbnailator results](https://github.com/ZhuochengShang/AIDEAL/blob/e7afe97/evidence/puzzle_d2_readiness/thumbnailator_v4/RESULT_SUMMARY.json) | One microbenchmark and one puzzle ran under each of the original and generated README versions. All four trials passed on the initial attempt. |
+| README revision and fresh evaluation | [Paper protocol](https://github.com/ZhuochengShang/AIDEAL/blob/e7afe97/evidence/paper-results-2026-12-16/experiment.tex#L38) · [Development and held-out bank requirements](https://github.com/ZhuochengShang/AIDEAL/blob/e7afe97/evidence/d2_split_readiness/2026-12-03/README.md) | Pending for all six libraries. The author uses a separate development set to revise the generated README after up to two program repairs. A fresh audience then evaluates the frozen revised document on held-out tasks. |
+
+For the README follow-up, keep the library source fixed within each comparison. Compare the first generated README (D1) with the revised README (D2) on unchanged source, then compare those same documents on source with both aliases and embedded hints. Report microbenchmarks and puzzles separately at the initial attempt and after up to two repairs. The older December 3 design also listed two possible follow-ups with only an alias or only a hint. The December 16 paper specifies the two comparisons above.
+
 ## What failed and what recovered?
 
 The [failure and recovery breakdown](failure-recovery.csv) groups initially unsuccessful API trials by their first recorded failure category. Filter by library, documentation, aliases and hints. The three outcome columns count trials that first passed on repair one, first passed on repair two, or finished without a pass. Their sum equals the initial nonpasses in that row. All 35 completed conditions reconcile with the condition totals below. The attempt files identify individual APIs. A category such as `compile` identifies where the program failed. A detailed diagnosis comes from its saved program and diagnostic. Some categories remain `unknown`. Counts in a hint-enabled or alias-enabled condition include trials that never encountered that resource.
@@ -33,9 +44,7 @@ The [shared repair comparison](shared-repairs.csv) counts the exact APIs that re
 
 The eight main conditions pair original or generated documentation with four source settings. Those settings are unchanged source, aliases only, embedded hints only, and both. For every condition, the initial attempt, first repair and second repair use the same document and source. A pass ends that trial. The logs use R0, R1 and R2 for these attempts.
 
-The logs call the generated README D1. After the two repair opportunities on separate development tasks, the author can revise specific entries and freeze the resulting README as D2. The planned follow-up starts fresh programs with the revised README on unchanged source and on source with both aliases and embedded hints.
-
-These files measure native acceptance of an audience-written program and its assertions. Each condition contributes one trial per target. [Independent task examples and expected outputs](../../independent_bank_candidates/2026-12-16-parallel/LIBRARY_EXAMPLES.md) use a separate checker.
+The main API files measure native acceptance of an audience-written program and its assertions. Each condition contributes one trial per target.
 
 ## Reproduce the CSVs
 
