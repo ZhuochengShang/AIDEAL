@@ -9,6 +9,12 @@ from pathlib import Path
 
 from workflow.ablation import bind, digest, load, verify_artifact
 from scripts.sedonadb.build_treatment_runtimes import tree_digest
+from scripts.sedonadb.python_entrypoint import (
+    describe_python_entrypoint,
+    python_entrypoint_artifacts,
+    python_entrypoint_path,
+    verify_python_entrypoint,
+)
 from scripts.sedonadb.validate_alias_runtimes import open_build
 
 
@@ -35,6 +41,13 @@ def main() -> int:
     if output.exists() or output.is_symlink():
         raise ValueError("Choose a new SedonaDB hint-control package directory")
     build = open_build(args.build)
+    build_inputs = load(build["inputs"]["path"])
+    python = describe_python_entrypoint(args.python)
+    if python != build_inputs["python"]:
+        raise ValueError("Hint-control Python differs from the treatment build")
+    python_helper = bind(Path(__file__).with_name("python_entrypoint.py"))
+    if python_helper != build_inputs["python_entrypoint_helper"]:
+        raise ValueError("Python entrypoint verifier differs from the treatment build")
     proposal = load(args.proposal.resolve(strict=True))
     if (proposal.get("schema_version") != 2 or proposal.get("status") != "unvalidated"
             or proposal.get("sha256") != build["hint_treatment_sha256"]
@@ -59,7 +72,8 @@ def main() -> int:
     candidate_sources = {row["path"]: row["candidate"] for row in proposal["sources"]}
     common_artifacts = [
         bind(args.build), bind(args.proposal), bind(args.independent_controls),
-        bind(args.python.resolve(strict=True)), bind(args.adapter.resolve(strict=True)),
+        *python_entrypoint_artifacts(python), python_helper,
+        bind(args.adapter.resolve(strict=True)),
         bind(args.runtime_helper.resolve(strict=True)), bind(args.scaffold.resolve(strict=True)),
     ]
     plans = {}
@@ -80,7 +94,7 @@ def main() -> int:
             }
         context = {
             "schema_version": 1, "language": "sedonadb-wheel",
-            "python": bind(args.python.resolve(strict=True)),
+            "python": verify_python_entrypoint(python),
             "source_revision": build["source_revision"],
             "runtimes": runtime_values,
             "runtime_helper": bind(args.runtime_helper.resolve(strict=True)),
@@ -129,10 +143,10 @@ def main() -> int:
         plan = {
             "schema_version": 1, "split": "development",
             "adapter": {
-                "command": [str(args.python.resolve(strict=True)),
+                "command": [str(python_entrypoint_path(python)),
                             str(args.adapter.resolve(strict=True))],
                 "timeout_s": args.timeout,
-                "artifacts": [bind(args.python.resolve(strict=True)),
+                "artifacts": [*python_entrypoint_artifacts(python),
                               bind(args.adapter.resolve(strict=True)),
                               bind(context_path), *common_artifacts],
             },

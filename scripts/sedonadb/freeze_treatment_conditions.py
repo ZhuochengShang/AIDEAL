@@ -10,6 +10,7 @@ factors, prepares each twice, and rejects any non-deterministic launch receipt.
 from __future__ import annotations
 
 from argparse import ArgumentParser
+import ast
 from copy import deepcopy
 import hashlib
 import json
@@ -22,6 +23,10 @@ import subprocess
 import time
 
 from scripts.sedonadb.validate_alias_runtimes import verify_alias_validation
+from scripts.sedonadb.python_entrypoint import (
+    python_entrypoint_artifacts,
+    verify_python_entrypoint,
+)
 
 
 CONDITIONS = {
@@ -42,6 +47,7 @@ ALIAS_ADMISSION_SCHEMA = "aideal.sedonadb_alias_admission.v1"
 HINT_ADMISSION_SCHEMA = "aideal.sedonadb_hint_admission.v1"
 RUNTIME_RECEIPT_SCHEMA = "aideal.sedonadb_treatment_runtime.v1"
 COMMAND_SMOKE_SCHEMA = "aideal.sedonadb_final_command_smoke.v1"
+BASE_DERIVATION_SCHEMA = "aideal.sedonadb_matched_base_derivation.v1"
 
 # These fields identify the document presented to the audience or the output
 # namespace.  Every other base-spec field must match byte-for-byte between the
@@ -51,6 +57,16 @@ DOCUMENT_OR_NAMESPACE_FIELDS = {
     "condition", "paper_condition", "output", "namespace_root",
     "generated_readme", "document_bindings",
 }
+PRIOR_OUTCOME_PREFIXES = ("predecessor", "imported")
+
+
+def reject_prior_outcome_fields(spec: dict) -> None:
+    """Prevent the shared runner from importing any earlier audience outcome."""
+    blocked = sorted(key for key in spec
+                     if key.lower().startswith(PRIOR_OUTCOME_PREFIXES))
+    if blocked:
+        raise ValueError("Fresh R0 base contains prior-outcome fields: "
+                         + ", ".join(blocked))
 
 
 def sha(path: Path) -> str:
@@ -80,6 +96,31 @@ def verify_binding(value: object) -> dict:
     if not path.is_file() or sha(path) != value["sha256"]:
         raise ValueError("Bound artifact is missing or changed: " + str(path))
     return value
+
+
+def verify_repair_policy(value: object) -> dict:
+    """Require the bound shared-runner policy to stop after R2.
+
+    Parse the literal without executing the module so a changed repair budget
+    is rejected before any paid evaluation begins.
+    """
+    value = verify_binding(value)
+    tree = ast.parse(Path(value["path"]).read_text(), filename=value["path"])
+    policies = []
+    for statement in tree.body:
+        if (isinstance(statement, ast.Assign)
+                and any(isinstance(target, ast.Name) and target.id == "POLICY"
+                        for target in statement.targets)):
+            try:
+                policies.append(ast.literal_eval(statement.value))
+            except (ValueError, TypeError, SyntaxError) as exc:
+                raise ValueError("Repair POLICY must be a literal dictionary") from exc
+    if (len(policies) != 1 or not isinstance(policies[0], dict)
+            or policies[0].get("version") != "matched-native-repair-3"
+            or type(policies[0].get("max_repairs")) is not int
+            or policies[0]["max_repairs"] != 2):
+        raise ValueError("Treatment evaluation requires exactly R0, R1, and R2")
+    return policies[0]
 
 
 def verify_artifact_binding(value: object) -> dict:
@@ -113,6 +154,31 @@ def verify_sealed(value: object, *, schema: str, status: str) -> dict:
             or value.get("sha256") != json_digest(
                 {key: item for key, item in value.items() if key != "sha256"})):
         raise ValueError(f"Changed or unsupported {schema} record")
+    return value
+
+
+def verify_base_derivation(path: Path, original: Path, generated: Path,
+                           selected_sha256: str) -> dict:
+    """Bind how condition-specific prior-result references were normalized."""
+    value = verify_sealed(
+        load(path.resolve(strict=True)), schema=BASE_DERIVATION_SCHEMA,
+        status="matched")
+    if (value.get("outputs") != {
+            "original": bind(original.resolve(strict=True)),
+            "generated_d1": bind(generated.resolve(strict=True)),
+            }
+            or value.get("selected_manifest", {}).get("sha256") != selected_sha256
+            or value.get("normalized_field") != "reference_bindings"
+            or value.get("normalization") != "verified_exact_union"
+            or value.get("execution_fields_changed") is not False
+            or value.get("audience_resources_changed") is not False
+            or value.get("prior_results_exposed_to_audience") is not False
+            or value.get("provider_calls") != 0
+            or value.get("evaluation_trials") != 0):
+        raise ValueError("Matched-base derivation does not justify this exact pair")
+    for ref in [*value.get("source_specs", {}).values(),
+                value.get("development_split"), value.get("selected_manifest")]:
+        verify_binding(ref)
     return value
 
 
@@ -275,7 +341,7 @@ def verify_command_smoke(ref: object, runtime_commands: dict[str, str]) -> dict:
 
 def frozen_runtime_command(receipt: dict) -> str:
     """Reconstruct the only admitted command from structured runtime inputs."""
-    python = verify_binding(receipt.get("python"))
+    python = verify_python_entrypoint(receipt.get("python"))
     launcher = verify_binding(receipt.get("runtime_launcher"))
     helper = verify_binding(receipt.get("runtime_helper"))
     site = Path(receipt.get("site_packages", "")).resolve(strict=True)
@@ -434,11 +500,16 @@ def validated_runtimes(path: Path, ids: list[str], selected_sha256: str) -> dict
                 or receipt.get("evaluation_trials") != 0):
             raise ValueError("Runtime receipt does not match the frozen treatment")
         for key in ("wheel", "extension", "preflight", "site_packages_tree_manifest",
-                    "final_command_smoke", "python", "runtime_launcher",
+                    "final_command_smoke", "python_entrypoint_helper", "runtime_launcher",
                     "runtime_helper"):
             exact = verify_binding(receipt.get(key))
             if exact not in runtime["files"]:
                 raise ValueError("Runtime files omit a receipt-bound artifact: " + key)
+        python = verify_python_entrypoint(receipt.get("python"))
+        for exact in python_entrypoint_artifacts(python):
+            if exact not in runtime["files"]:
+                raise ValueError(
+                    "Runtime files omit a Python entrypoint artifact: " + exact["path"])
         verify_tree(receipt["site_packages_tree_manifest"], receipt.get("site_packages", ""),
                     receipt.get("site_packages_tree_sha256", ""))
         smoke_refs.add((receipt["final_command_smoke"]["path"],
@@ -511,14 +582,16 @@ def verify_matched_base_specs(original: dict, generated: dict) -> None:
 def build_specs(original: dict, generated: dict, ids: list[str], selected_ref: dict,
                 runtime_manifest: dict, runtime_ref: dict, output_root: Path,
                 runner_ref: dict, adapter_ref: dict,
-                repair_context_ref: dict) -> dict[str, dict]:
+                repair_context_ref: dict, derivation_ref: dict) -> dict[str, dict]:
     """Construct the six exact-bank specs without touching their output roots."""
+    verify_repair_policy(repair_context_ref)
     if original.get("api_ids") != ids or generated.get("api_ids") != ids:
         raise ValueError("Original/D1 specifications do not share the selected bank")
     if original.get("generated_readme") is not None or not generated.get("generated_readme"):
         raise ValueError("Original/D1 documentation assignments are inconsistent")
     verify_matched_base_specs(original, generated)
     for value in (original, generated):
+        reject_prior_outcome_fields(value)
         if value.get("library") != "sedonadb" or value.get("trials") != 1:
             raise ValueError("Expected one-trial SedonaDB base specifications")
     specs = {}
@@ -527,9 +600,15 @@ def build_specs(original: dict, generated: dict, ids: list[str], selected_ref: d
             continue
         base = generated if choice["readme"] else original
         spec = deepcopy(base)
+        # Earlier result references are development provenance, never audience
+        # context.  Keep their verified derivation in the runtime file ledger,
+        # but remove both the references and derivation metadata from live specs.
+        spec.pop("reference_bindings", None)
+        spec.pop("base_spec_derivation", None)
         runtime = deepcopy(runtime_manifest["runtimes"][choice["runtime"]])
         runtime["files"] = list(runtime["files"])
-        for ref in (runtime_ref, runner_ref, adapter_ref, repair_context_ref):
+        for ref in (runtime_ref, runner_ref, adapter_ref, repair_context_ref,
+                    derivation_ref):
             if ref not in runtime["files"]:
                 runtime["files"].append(ref)
         spec.update({
@@ -546,6 +625,7 @@ def build_specs(original: dict, generated: dict, ids: list[str], selected_ref: d
                                    "fresh_r0_targets": len(ids),
                                    "imported_outcomes": 0},
         })
+        reject_prior_outcome_fields(spec)
         if RUNTIME_FLAGS[choice["runtime"]][0]:
             spec["alias_interfaces"] = runtime_manifest["alias_interfaces"]
         else:
@@ -568,10 +648,12 @@ def main() -> int:
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--original-spec", type=Path, required=True)
     parser.add_argument("--generated-spec", type=Path, required=True)
+    parser.add_argument("--base-derivation", type=Path, required=True)
     parser.add_argument("--selected-manifest", type=Path, required=True)
     parser.add_argument("--runtime-manifest", type=Path, required=True)
     parser.add_argument("--shared-runner", type=Path, required=True)
     parser.add_argument("--repair-context", type=Path, required=True)
+    parser.add_argument("--adapter", type=Path, required=True)
     parser.add_argument("--python", type=Path, required=True)
     parser.add_argument("--package", type=Path, required=True)
     parser.add_argument("--output-root", type=Path, required=True)
@@ -580,23 +662,28 @@ def main() -> int:
     output_root = args.output_root.absolute()
     if package.exists() or output_root.exists():
         raise FileExistsError("Package and evaluation output roots must both be new")
-    for path in (args.original_spec, args.generated_spec, args.selected_manifest,
+    for path in (args.original_spec, args.generated_spec, args.base_derivation,
+                 args.selected_manifest,
                  args.runtime_manifest, args.shared_runner, args.repair_context,
-                 args.python):
+                 args.adapter, args.python):
         path.resolve(strict=True)
     package.mkdir(parents=True)
     for folder in ("operator", "review", "runtime", "specs", "evidence"):
         (package / folder).mkdir()
     shutil.copy2(Path(__file__), package / "build_package.py")
-    shutil.copy2(Path(__file__).with_name("matched_treatment_repairs.py"),
-                 package / "operator/matched_treatment_repairs.py")
+    shutil.copy2(args.adapter, package / "operator/matched_treatment_repairs.py")
     shutil.copy2(args.shared_runner, package / "operator/matched_alias_repairs_v3.py")
     shutil.copy2(args.repair_context, package / "operator/repair_context.py")
     shutil.copy2(args.selected_manifest, package / "review/selected_manifest.json")
     shutil.copy2(args.runtime_manifest, package / "runtime/RUNTIMES.json")
+    shutil.copy2(args.base_derivation, package / "evidence/BASE_DERIVATION.json")
     ids = selected_ids(package / "review/selected_manifest.json")
     selected_ref = bind(package / "review/selected_manifest.json")
     runtime_ref = bind(package / "runtime/RUNTIMES.json")
+    derivation_ref = bind(package / "evidence/BASE_DERIVATION.json")
+    verify_base_derivation(
+        package / "evidence/BASE_DERIVATION.json", args.original_spec,
+        args.generated_spec, selected_ref["sha256"])
     runtimes = validated_runtimes(package / "runtime/RUNTIMES.json", ids,
                                   selected_ref["sha256"])
     runner_ref = bind(package / "operator/matched_alias_repairs_v3.py")
@@ -604,7 +691,7 @@ def main() -> int:
     repair_context_ref = bind(package / "operator/repair_context.py")
     specs = build_specs(load(args.original_spec), load(args.generated_spec), ids,
                         selected_ref, runtimes, runtime_ref, output_root,
-                        runner_ref, adapter_ref, repair_context_ref)
+                        runner_ref, adapter_ref, repair_context_ref, derivation_ref)
     spec_paths = {}
     for condition, spec in specs.items():
         path = package / "specs" / f"sedonadb.{condition}.json"

@@ -12,6 +12,11 @@ import time
 
 from workflow.ablation import digest, load, verify_artifact
 from scripts.sedonadb.build_treatment_runtimes import bind, sha, tree_digest, _git
+from scripts.sedonadb.python_entrypoint import (
+    describe_python_entrypoint,
+    python_entrypoint_path,
+    verify_python_entrypoint,
+)
 
 
 def atomic_json(path: Path, value) -> None:
@@ -76,7 +81,7 @@ def open_build(path: Path) -> dict:
         raise ValueError("SedonaDB build contains unjustified treatment runtimes")
     inputs = load(value["inputs"]["path"])
     if (bind(value["inputs"]["path"]) != value["inputs"]
-            or inputs.get("schema") != "aideal.sedonadb_treatment_build_inputs.v1"
+            or inputs.get("schema") != "aideal.sedonadb_treatment_build_inputs.v2"
             or inputs.get("sha256") != digest(
                 {key: item for key, item in inputs.items() if key != "sha256"})
             or inputs.get("source_revision") != value.get("source_revision")
@@ -85,6 +90,9 @@ def open_build(path: Path) -> dict:
             or inputs.get("alias_candidate") != value.get("alias_candidate")
             or inputs.get("hint_proposal") != value.get("hint_proposal")):
         raise ValueError("SedonaDB treatment build inputs changed")
+    verify_python_entrypoint(inputs.get("python"))
+    if not verify_artifact(inputs.get("python_entrypoint_helper", {})):
+        raise ValueError("Python entrypoint verifier changed after treatment build")
     cache = inputs.get("build_cache_policy", {})
     expected_cache = str((path.parent / "cargo-target/shared").resolve())
     if cache != {
@@ -282,6 +290,10 @@ def main() -> int:
     if output.exists() or output.is_symlink():
         raise ValueError("Choose a new alias-validation output directory")
     build = open_build(args.build)
+    build_inputs = load(build["inputs"]["path"])
+    python = describe_python_entrypoint(args.python)
+    if python != build_inputs["python"]:
+        raise ValueError("Alias validation Python differs from the treatment build")
     candidate = load(args.alias_candidate.resolve(strict=True))
     if (candidate.get("schema") != "aideal.registered-sql-alias-candidate/v1"
             or candidate.get("sha256") != build["alias_treatment_sha256"]
@@ -321,7 +333,7 @@ def main() -> int:
         runtime = build["runtimes"][variant]
         request = {**request_base, "mode": mode}
         executions[variant] = invoke(
-            args.python.resolve(strict=True), args.worker.resolve(strict=True),
+            python_entrypoint_path(python), args.worker.resolve(strict=True),
             Path(runtime["site_packages"]), request, output / variant, args.timeout)
     checks = calculate_checks(
         candidate, executions["baseline"]["payload"],

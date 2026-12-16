@@ -13,6 +13,10 @@ from scripts.sedonadb.freeze_treatment_conditions import (
     validated_runtimes,
     verify_spec_runtime_files,
 )
+from scripts.sedonadb.python_entrypoint import (
+    describe_python_entrypoint,
+    python_entrypoint_artifacts,
+)
 
 
 def digest(path):
@@ -51,7 +55,10 @@ class SedonaTreatmentFreezeTests(unittest.TestCase):
         self.receipts = {}
         self.runtime_file = self.root / "runtime.py"; self.runtime_file.write_text("# runtime\n")
         self.repair_context = self.root / "repair_context.py"
-        self.repair_context.write_text("# compact repair context\n")
+        self.repair_context.write_text(
+            "POLICY = {'version': 'matched-native-repair-3', 'max_repairs': 2}\n")
+        self.derivation = self.root / "DERIVATION.json"
+        self.derivation.write_text("{}")
         self.build = self.root / "build.json"; self.build.write_text("{}")
         self.plan = self.root / "plan.json"; self.plan.write_text("{}")
         self.process = self.root / "process.json"; self.process.write_text("{}")
@@ -59,6 +66,11 @@ class SedonaTreatmentFreezeTests(unittest.TestCase):
         self.stdout = self.root / "stdout.txt"; self.stdout.write_text("__DONE__\n")
         self.stderr = self.root / "stderr.txt"; self.stderr.write_text("")
         self.python = self.root / "python"; self.python.write_text("#!/bin/sh\n")
+        self.python.chmod(0o755)
+        self.python_identity = describe_python_entrypoint(self.python)
+        self.python_artifacts = python_entrypoint_artifacts(self.python_identity)
+        self.python_helper = self.root / "python_entrypoint.py"
+        self.python_helper.write_text("# entrypoint verifier\n")
         self.launcher = self.root / "launcher.py"; self.launcher.write_text("# launcher\n")
         self.helper = self.root / "helper.py"; self.helper.write_text("# helper\n")
 
@@ -144,7 +156,8 @@ class SedonaTreatmentFreezeTests(unittest.TestCase):
                 "preflight": binding(preflight),
                 "site_packages_tree_manifest": binding(tree),
                 "site_packages": str(site), "site_packages_tree_sha256": tree_sha,
-                "python": binding(self.python),
+                "python": self.python_identity,
+                "python_entrypoint_helper": binding(self.python_helper),
                 "runtime_launcher": binding(self.launcher),
                 "runtime_helper": binding(self.helper),
                 "alias_map": binding(self.alias_map) if aliases else None,
@@ -157,7 +170,8 @@ class SedonaTreatmentFreezeTests(unittest.TestCase):
             self.receipts[name] = receipt
             files = [binding(self.runtime_file), binding(receipt), binding(wheel),
                      binding(extension), binding(preflight), binding(tree),
-                     binding(self.command_smoke), binding(self.python),
+                     binding(self.command_smoke), *self.python_artifacts,
+                     binding(self.python_helper),
                      binding(self.launcher), binding(self.helper)]
             if aliases:
                 files.extend([binding(self.interface), binding(self.alias_map),
@@ -220,15 +234,17 @@ class SedonaTreatmentFreezeTests(unittest.TestCase):
         runtimes = validated_runtimes(self.manifest, ids, digest(self.selected))
         common = {"schema": 1, "library": "sedonadb", "trials": 1,
                   "api_ids": ids, "runtime": {}, "generated_readme": None,
-                  "document_bindings": [{"path": "original"}]}
+                  "document_bindings": [{"path": "original"}],
+                  "reference_bindings": [{"path": "prior-result", "sha256": "a" * 64}],
+                  "base_spec_derivation": {"prior_results_exposed_to_audience": False}}
         original = dict(common)
         generated = {**common, "generated_readme": {"path": "D1", "sha256": "d" * 64},
                      "document_bindings": [{"path": "original"}, {"path": "D1"}]}
         refs = [binding(self.selected), binding(self.manifest),
                 binding(self.runtime_file), binding(self.alias_treatment),
-                binding(self.repair_context)]
+                binding(self.repair_context), binding(self.derivation)]
         specs = build_specs(original, generated, ids, refs[0], runtimes, refs[1],
-                            self.root / "outputs", refs[2], refs[3], refs[4])
+                            self.root / "outputs", refs[2], refs[3], refs[4], refs[5])
         self.assertEqual(set(CONDITIONS), set(specs))
         self.assertNotIn("alias_interfaces", specs["error_hints"])
         self.assertNotIn("alias_interfaces", specs["readme_error_hints"])
@@ -237,6 +253,9 @@ class SedonaTreatmentFreezeTests(unittest.TestCase):
         self.assertIsNone(specs["alias_error_hints"]["generated_readme"])
         self.assertEqual({"path": "D1", "sha256": "d" * 64},
                          specs["combined"]["generated_readme"])
+        self.assertTrue(all("reference_bindings" not in spec
+                            and "base_spec_derivation" not in spec
+                            for spec in specs.values()))
         self.assertTrue(specs["aliases"]["runtime"]["aliases_installed"])
         self.assertFalse(specs["aliases"]["runtime"]["native_hints_installed"])
         self.assertFalse(specs["error_hints"]["runtime"]["aliases_installed"])
@@ -245,9 +264,50 @@ class SedonaTreatmentFreezeTests(unittest.TestCase):
         self.assertTrue(specs["combined"]["runtime"]["native_hints_installed"])
         self.assertTrue(all(refs[4] in spec["runtime"]["files"]
                             for spec in specs.values()))
+        self.assertTrue(all(refs[5] in spec["runtime"]["files"]
+                            for spec in specs.values()))
         self.repair_context.write_text("# changed after freeze\n")
         with self.assertRaisesRegex(ValueError, "missing or changed"):
             verify_spec_runtime_files(specs["combined"])
+
+    def test_fresh_specs_reject_predecessor_or_import_fields(self):
+        ids = selected_ids(self.selected)
+        runtimes = validated_runtimes(self.manifest, ids, digest(self.selected))
+        common = {"schema": 1, "library": "sedonadb", "trials": 1,
+                  "api_ids": ids, "runtime": {}, "generated_readme": None,
+                  "document_bindings": [{"path": "original"}],
+                  "reference_bindings": [{"path": "prior", "sha256": "a" * 64}],
+                  "base_spec_derivation": {"execution_fields_changed": False}}
+        refs = [binding(self.selected), binding(self.manifest),
+                binding(self.runtime_file), binding(self.alias_treatment),
+                binding(self.repair_context), binding(self.derivation)]
+        for forbidden in ("predecessor_output", "imported_rounds"):
+            original = {**common, forbidden: "prior" if forbidden.startswith("pre") else 1}
+            generated = {**original,
+                         "generated_readme": {"path": "D1", "sha256": "d" * 64},
+                         "document_bindings": [{"path": "original"}, {"path": "D1"}]}
+            with self.subTest(field=forbidden), self.assertRaisesRegex(
+                    ValueError, "prior-outcome"):
+                build_specs(original, generated, ids, refs[0], runtimes, refs[1],
+                            self.root / "outputs", refs[2], refs[3], refs[4], refs[5])
+
+    def test_freeze_rejects_a_repair_budget_other_than_r0_r1_r2(self):
+        ids = selected_ids(self.selected)
+        runtimes = validated_runtimes(self.manifest, ids, digest(self.selected))
+        common = {"schema": 1, "library": "sedonadb", "trials": 1,
+                  "api_ids": ids, "runtime": {}, "generated_readme": None,
+                  "document_bindings": [{"path": "original"}]}
+        generated = {**common,
+                     "generated_readme": {"path": "D1", "sha256": "d" * 64},
+                     "document_bindings": [{"path": "original"}, {"path": "D1"}]}
+        self.repair_context.write_text(
+            "POLICY = {'version': 'matched-native-repair-3', 'max_repairs': 3}\n")
+        refs = [binding(self.selected), binding(self.manifest),
+                binding(self.runtime_file), binding(self.alias_treatment),
+                binding(self.repair_context), binding(self.derivation)]
+        with self.assertRaisesRegex(ValueError, "exactly R0, R1, and R2"):
+            build_specs(common, generated, ids, refs[0], runtimes, refs[1],
+                        self.root / "outputs", refs[2], refs[3], refs[4], refs[5])
 
     def test_changed_binding_and_mixed_treatment_identity_fail_closed(self):
         self.runtime_file.write_text("changed\n")
@@ -303,7 +363,7 @@ class SedonaTreatmentFreezeTests(unittest.TestCase):
         # runtime receipt still binds the reviewed interpreter.
         value = json.loads(self.manifest.read_text())
         value["runtimes"]["alias"]["command"] = original_command.replace(
-            str(self.python.resolve()), "/tmp/other-python", 1)
+            self.python_identity["path"], "/tmp/other-python", 1)
         self.manifest.write_text(json.dumps(value))
         with self.assertRaisesRegex(ValueError, "exact bound inputs"):
             validated_runtimes(self.manifest, self.ids, digest(self.selected))
@@ -341,10 +401,10 @@ class SedonaTreatmentFreezeTests(unittest.TestCase):
                      "max_round": 1}
         refs = [binding(self.selected), binding(self.manifest),
                 binding(self.runtime_file), binding(self.alias_treatment),
-                binding(self.repair_context)]
+                binding(self.repair_context), binding(self.derivation)]
         with self.assertRaisesRegex(ValueError, "execution settings differ: max_round"):
             build_specs(common, generated, self.ids, refs[0], runtimes, refs[1],
-                        self.root / "outputs", refs[2], refs[3], refs[4])
+                        self.root / "outputs", refs[2], refs[3], refs[4], refs[5])
 
     def test_alias_only_admission_freezes_only_alias_conditions(self):
         native = json.loads(self.alias_native.read_text()); native.pop("sha256")
@@ -385,9 +445,9 @@ class SedonaTreatmentFreezeTests(unittest.TestCase):
                      "document_bindings": [{"path": "D1"}]}
         refs = [binding(self.selected), binding(self.manifest),
                 binding(self.runtime_file), binding(self.alias_treatment),
-                binding(self.repair_context)]
+                binding(self.repair_context), binding(self.derivation)]
         specs = build_specs(common, generated, self.ids, refs[0], runtimes, refs[1],
-                            self.root / "outputs", refs[2], refs[3], refs[4])
+                            self.root / "outputs", refs[2], refs[3], refs[4], refs[5])
         self.assertEqual({"aliases", "readme_alias"}, set(specs))
 
     def test_hint_only_admission_freezes_only_hint_conditions(self):
@@ -426,9 +486,9 @@ class SedonaTreatmentFreezeTests(unittest.TestCase):
                      "document_bindings": [{"path": "D1"}]}
         refs = [binding(self.selected), binding(self.manifest),
                 binding(self.runtime_file), binding(self.hint_proposal),
-                binding(self.repair_context)]
+                binding(self.repair_context), binding(self.derivation)]
         specs = build_specs(common, generated, self.ids, refs[0], runtimes, refs[1],
-                            self.root / "outputs", refs[2], refs[3], refs[4])
+                            self.root / "outputs", refs[2], refs[3], refs[4], refs[5])
         self.assertEqual({"error_hints", "readme_error_hints"}, set(specs))
 
     def test_thin_runner_adds_only_the_two_hint_only_conditions(self):

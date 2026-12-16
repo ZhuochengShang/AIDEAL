@@ -15,6 +15,11 @@ from pathlib import Path
 import subprocess
 import sys
 
+try:
+    from scripts.sedonadb.python_entrypoint import verify_python_entrypoint
+except ModuleNotFoundError:  # Direct script execution sets this directory on sys.path.
+    from python_entrypoint import verify_python_entrypoint
+
 
 def sha(path: Path) -> str:
     value = hashlib.sha256()
@@ -65,10 +70,11 @@ def main() -> int:
             or not isinstance(context["timeout_s"], int)
             or context["timeout_s"] <= 0
             or not all(verify(ref) for ref in [
-                context["python"], context["runtime_helper"], context["scaffold"],
+                context["runtime_helper"], context["scaffold"],
                 *context["artifacts"], *context["allowed_candidate_sources"].values(),
             ])):
         raise ValueError("Invalid SedonaDB control context")
+    python = verify_python_entrypoint(context["python"])
     source_root = Path(request["source_root"]).resolve(strict=True)
     revision = subprocess.run(
         ["git", "-C", str(source_root), "rev-parse", "HEAD"], text=True,
@@ -109,7 +115,7 @@ def main() -> int:
                OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
     try:
         child = subprocess.run(
-            [context["python"]["path"], program], cwd=Path.cwd(), env=env,
+            [python["path"], program], cwd=Path.cwd(), env=env,
             text=True, capture_output=True, timeout=context["timeout_s"])
         timed_out = False
     except subprocess.TimeoutExpired as exc:

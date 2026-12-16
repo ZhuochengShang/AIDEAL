@@ -20,6 +20,10 @@ import time
 from workflow.ablation import digest, load, verify_artifact
 from workflow.source_hint_controls import verify_source_hint_controls
 from scripts.sedonadb.build_treatment_runtimes import bind, sha, tree_digest
+from scripts.sedonadb.python_entrypoint import (
+    python_entrypoint_artifacts,
+    verify_python_entrypoint,
+)
 from scripts.sedonadb.freeze_treatment_conditions import SCHEMA, selected_ids
 from scripts.sedonadb.validate_alias_runtimes import open_build, verify_alias_validation
 from scripts.sedonadb.prepare_treatment_controls import open_ledger
@@ -212,10 +216,12 @@ def main() -> int:
         atomic_json(output / "HINT_VALIDATION.json", aggregate_hint)
 
     build_inputs = load(build["inputs"]["path"])
+    python = verify_python_entrypoint(build_inputs["python"])
     common = [
         bind(build_path), bind(selected_path), bind(build_inputs["runtime_helper"]["path"]),
         bind(build_inputs["runtime_launcher"]["path"]),
-        bind(build_inputs["python"]["path"]),
+        *python_entrypoint_artifacts(python),
+        bind(build_inputs["python_entrypoint_helper"]["path"]),
         bind(command_smoke),
     ]
     alias_files = ([bind(build["alias_map"]["path"]),
@@ -241,7 +247,8 @@ def main() -> int:
             "site_packages_tree_manifest": built["site_packages_tree_manifest"],
             "site_packages": built["site_packages"],
             "site_packages_tree_sha256": built["site_packages_tree_sha256"],
-            "python": build_inputs["python"],
+            "python": python,
+            "python_entrypoint_helper": build_inputs["python_entrypoint_helper"],
             "runtime_launcher": build_inputs["runtime_launcher"],
             "runtime_helper": build_inputs["runtime_helper"],
             "alias_map": (build["alias_map"] if aliases_installed else None),

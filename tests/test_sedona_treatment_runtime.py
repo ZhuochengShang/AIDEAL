@@ -9,6 +9,7 @@ import unittest
 from workflow.ablation import bind, digest
 from scripts.sedonadb.build_treatment_runtimes import sha, tree_digest
 from scripts.sedonadb.run_treatment_admission import run as run_admission_step
+from scripts.sedonadb.python_entrypoint import describe_python_entrypoint
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -64,7 +65,7 @@ class SedonaTreatmentRuntimeTests(unittest.TestCase):
         context = self.root / "context.json"
         context.write_text(json.dumps({
             "schema_version": 1, "language": "sedonadb-wheel",
-            "python": bind(Path(sys.executable).resolve()),
+            "python": describe_python_entrypoint(Path(sys.executable)),
             "source_revision": revision,
             "runtimes": {
                 "baseline": {"site_packages": str(baseline_site),

@@ -28,6 +28,12 @@ import subprocess
 import time
 
 from workflow.ablation import digest, load, verify_artifact
+from scripts.sedonadb.python_entrypoint import (
+    describe_python_entrypoint,
+    python_entrypoint_path,
+    resolved_python_path,
+    verify_python_entrypoint,
+)
 
 
 REVISION = re.compile(r"[0-9a-f]{40}\Z")
@@ -263,7 +269,7 @@ def stage_worktree(baseline_root: Path, destination: Path, revision: str,
 
 
 def build_runtime(source: Path, variant: str, output: Path, maturin: Path,
-                  python: Path, preflight: Path, expected_registry: Path,
+                  python: dict, preflight: Path, expected_registry: Path,
                   target_root: Path) -> dict:
     wheel_root = output / "wheels" / variant
     site_root = output / "site-packages" / variant
@@ -278,21 +284,28 @@ def build_runtime(source: Path, variant: str, output: Path, maturin: Path,
     # SedonaDB builds a CPython-specific PyO3 extension. Bind maturin to the
     # same measured interpreter used below for installation and preflight;
     # otherwise it can silently select another ``python3`` from PATH.
-    env["PYO3_PYTHON"] = str(python.resolve(strict=True))
+    # PyO3 needs the regular executable target, but pip, preflight, and later
+    # evaluation must invoke the original venv path so CPython sees pyvenv.cfg.
+    python_path = python_entrypoint_path(python)
+    env["PYO3_PYTHON"] = str(resolved_python_path(python))
+    verify_python_entrypoint(python)
     built = run([maturin, "build", "--release", "--locked", "--out", wheel_root],
                 cwd=source / "python/sedonadb", env=env, timeout=14400)
+    verify_python_entrypoint(python)
     wheels = sorted(wheel_root.glob("*.whl"))
     if len(wheels) != 1:
         raise ValueError("Each SedonaDB treatment must build exactly one wheel")
-    installed = run([python, "-m", "pip", "install", "--no-deps", "--target",
+    installed = run([python_path, "-m", "pip", "install", "--no-deps", "--target",
                      site_root, wheels[0]], timeout=1200)
+    verify_python_entrypoint(python)
     runtime_identity = output / "preflight" / f"{variant}.json"
     runtime_identity.parent.mkdir(parents=True, exist_ok=True)
     check_env = dict(os.environ)
     check_env.pop("PYTHONHOME", None)
     check_env["PYTHONPATH"] = str(site_root)
-    checked = run([python, preflight, "--output", runtime_identity,
+    checked = run([python_path, preflight, "--output", runtime_identity,
                    "--expected-registry", expected_registry], env=check_env, timeout=600)
+    verify_python_entrypoint(python)
     identity = load(runtime_identity)
     extension = Path(identity.get("extension", {}).get("path", "")).resolve(strict=True)
     if not identity.get("ready") or not extension.is_relative_to(site_root.resolve()):
@@ -343,9 +356,9 @@ def main() -> int:
     output = args.output.resolve()
     if output.exists() or output.is_symlink():
         raise ValueError("Choose a new SedonaDB treatment-build output directory")
-    for executable in (args.maturin, args.python):
-        if not executable.resolve(strict=True).is_file():
-            raise ValueError("Build executable is missing")
+    if not args.maturin.resolve(strict=True).is_file():
+        raise ValueError("Build executable is missing")
+    python = describe_python_entrypoint(args.python)
     for artifact in (args.preflight, args.expected_registry, args.runtime_helper,
                      args.runtime_launcher):
         artifact.resolve(strict=True)
@@ -367,7 +380,7 @@ def main() -> int:
         hint_value, hint_rows = None, {}
     output.mkdir(parents=True)
     inputs = {
-        "schema": "aideal.sedonadb_treatment_build_inputs.v1",
+        "schema": "aideal.sedonadb_treatment_build_inputs.v2",
         "source_revision": args.source_revision,
         "baseline_source": str(baseline),
         "available_factors": [name for name, enabled in
@@ -375,7 +388,8 @@ def main() -> int:
                               if enabled],
         "alias_candidate": (bind(args.alias_candidate) if alias_enabled else None),
         "hint_proposal": (bind(args.hint_proposal) if hint_enabled else None),
-        "maturin": bind(args.maturin), "python": bind(args.python),
+        "maturin": bind(args.maturin), "python": python,
+        "python_entrypoint_helper": bind(Path(__file__).with_name("python_entrypoint.py")),
         "preflight": bind(args.preflight),
         "expected_registry": bind(args.expected_registry),
         "runtime_helper": bind(args.runtime_helper),
@@ -402,7 +416,7 @@ def main() -> int:
     for variant in variants:
         runtime_receipts[variant] = build_runtime(
             output / "sources" / variant, variant, output,
-            args.maturin.resolve(strict=True), args.python.resolve(strict=True),
+            args.maturin.resolve(strict=True), python,
             args.preflight.resolve(strict=True),
             args.expected_registry.resolve(strict=True), output / "cargo-target")
         changed = {line[3:] for line in _git(
@@ -444,8 +458,9 @@ def main() -> int:
         atomic_json(alias_interfaces, interfaces)
     commands = {}
     for variant in variants:
+        verify_python_entrypoint(python)
         commands[variant] = runtime_command(
-            args.python.resolve(strict=True), args.runtime_launcher.resolve(strict=True),
+            python_entrypoint_path(python), args.runtime_launcher.resolve(strict=True),
             args.runtime_helper.resolve(strict=True),
             Path(runtime_receipts[variant]["site_packages"]),
             runtime_receipts[variant]["site_packages_tree_sha256"],

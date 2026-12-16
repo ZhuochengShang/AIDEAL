@@ -1,10 +1,12 @@
 import inspect
 import json
 from pathlib import Path
+import shlex
 import subprocess
 import sys
 import tempfile
 import unittest
+import venv
 
 from workflow.ablation import bind as full_bind, save, seal_record
 from scripts.sedonadb import build_treatment_runtimes as runtime_builder
@@ -19,6 +21,12 @@ from scripts.sedonadb.build_treatment_runtimes import (
 )
 from scripts.sedonadb.validate_alias_runtimes import verify_alias_static_evidence
 from scripts.sedonadb.validate_alias_runtimes import calculate_checks
+from scripts.sedonadb.python_entrypoint import (
+    describe_python_entrypoint,
+    python_entrypoint_path,
+    resolved_python_path,
+    verify_python_entrypoint,
+)
 
 
 class SedonaTreatmentBuildTests(unittest.TestCase):
@@ -125,7 +133,51 @@ class SedonaTreatmentBuildTests(unittest.TestCase):
     def test_native_build_binds_the_measured_python_interpreter(self):
         source = inspect.getsource(runtime_builder.build_runtime)
         self.assertIn(
-            'env["PYO3_PYTHON"] = str(python.resolve(strict=True))', source)
+            'env["PYO3_PYTHON"] = str(resolved_python_path(python))', source)
+        self.assertIn('[python_path, "-m", "pip"', source)
+        self.assertIn('[python_path, preflight', source)
+
+    def test_symlinked_venv_entrypoint_preserves_prefix_and_fails_closed(self):
+        base = self.root / "base-env"
+        venv.EnvBuilder(with_pip=False, symlinks=True).create(base)
+        measured = self.root / "measured-env"
+        (measured / "bin").mkdir(parents=True)
+        config_bytes = (base / "pyvenv.cfg").read_bytes()
+        (measured / "pyvenv.cfg").write_bytes(config_bytes)
+        entrypoint = measured / "bin/python"
+        entrypoint.symlink_to(base / "bin/python")
+
+        identity = describe_python_entrypoint(entrypoint)
+        self.assertEqual(str(entrypoint.absolute()), identity["path"])
+        self.assertGreaterEqual(len(identity["symlink_chain"]), 1)
+        self.assertEqual(str(measured / "pyvenv.cfg"),
+                         identity["pyvenv_cfg"]["path"])
+        verify_python_entrypoint(identity)
+
+        raw_prefix = subprocess.check_output([
+            python_entrypoint_path(identity), "-c", "import sys; print(sys.prefix)"
+        ], text=True).strip()
+        resolved_prefix = subprocess.check_output([
+            resolved_python_path(identity), "-c", "import sys; print(sys.prefix)"
+        ], text=True).strip()
+        self.assertEqual(measured.resolve(), Path(raw_prefix).resolve())
+        self.assertNotEqual(Path(raw_prefix).resolve(), Path(resolved_prefix).resolve())
+        command = runtime_command(
+            python_entrypoint_path(identity), self.root / "launcher.py",
+            self.root / "helper.py", self.root / "site", "a" * 64)
+        self.assertTrue(command.startswith(shlex.quote(identity["path"]) + " "))
+        self.assertFalse(command.startswith(
+            shlex.quote(identity["resolved"]["path"]) + " "))
+
+        (measured / "pyvenv.cfg").write_text("changed = true\n")
+        with self.assertRaisesRegex(ValueError, "changed"):
+            verify_python_entrypoint(identity)
+        (measured / "pyvenv.cfg").write_bytes(config_bytes)
+        resolved_target = Path(identity["resolved"]["path"])
+        entrypoint.unlink()
+        entrypoint.symlink_to(resolved_target)
+        with self.assertRaisesRegex(ValueError, "changed"):
+            verify_python_entrypoint(identity)
 
     def test_alias_replay_binds_plan_worker_and_development_evidence(self):
         artifact = self.root / "artifact.txt"; artifact.write_text("evidence\n")
