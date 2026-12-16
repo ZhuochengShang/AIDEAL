@@ -1,6 +1,6 @@
 # SedonaDB experiment
 
-Status at **December 15, 2026, 11:09 p.m. Pacific**. The 217-target SQL bank has completed the Original and generated README (D1) comparisons with Gemini 3.1 Flash-Lite. In each condition the audience wrote a SQL example and a check. It could revise a failing program twice. The score counts programs accepted by the native runner.
+Status at **December 15, 2026, 11:21 p.m. Pacific**. The 217-target SQL bank has completed the Original and generated README (D1) comparisons with Gemini 3.1 Flash-Lite. In each condition the audience wrote a SQL example and a check. It could revise a failing program twice. The score counts programs accepted by the native runner.
 
 | Condition | First attempt | After one repair | After two repairs | Audience calls | Recorded work | Token cost at study rates |
 |---|---:|---:|---:|---:|---:|---:|
@@ -45,6 +45,8 @@ These cases illustrate a gain and a regression. They were selected after inspect
 ## Aliases and embedded hints
 
 The six follow-ups compare Original and D1 with aliases, hints, or both. All six audience scores remain pending. The lab is building the two proposed aliases and one source hint for paired execution checks. Two MDAnalysis audience evaluations are running concurrently.
+
+On the independently compiled Original wheel, all four `RS_Tile` programs produced their expected behavior through the same adapter used for validation. Setting a nodata value with padding disabled raised the original error. Enabling padding returned one tile, a second valid input returned four, and zero tile width raised the separate dimension error. The paired check on the modified wheels and the audience evaluation are still pending. [Four original-wheel execution records](recovery-2026-12-16-sedonadb/BASELINE_HINT_CONTROLS.json)
 
 The model proposed `rs_fromgeotiff` and `st_fromgeoraster` as alternate names for `RS_FromGDALRaster`. They expose the same binary raster loader. A caller passing a path still needs a function that accepts paths. The first three hint proposals described edits to Rust code and supplied no executable SQL callers. A revised authoring request asked for a correction in the caller's language. Of three new examples, two imported an unavailable package named `sedona`. The third used the actual connection and executed `RS_Tile(RS_Example(), 128, 128, true, 0.0)`, yielding one tile. Its proposed guidance reads “Set pad_with_no_data to true or remove the no_data_value argument.” All three results remain recorded. Only the successful development caller advances to paired runtime checks. [Caller replay](recovery-2026-12-16-sedonadb/CALLER_REPLAY.json) · [Initial proposal review](recovery-2026-12-16-sedonadb/INITIAL_CALLER_REVIEW.json)
 
@@ -122,4 +124,4 @@ The ST_Y reference in the pinned release promises NULL for a non-point geometry.
 
 For 123 of the 152 alias-authoring targets, the lab reproduced a non-null result from a published one-expression SQL example and a native error on invalid arguments. The remaining 29 lacked a qualifying pair under this procedure. The report lists their target IDs. Once an alias is proposed, the paired checker compares the alias with its original function on the actual treatment wheel. These 123 reference pairs contribute no accepted aliases or evaluation passes. [Reference SQL, result fingerprints, errors and uncovered targets](https://github.com/ZhuochengShang/AIDEAL/blob/4bd9225/studies/sedonadb/evidence/alias_reference_replay.json)
 
-On December 16 UTC, the SedonaDB and source-authoring suites passed on both Mac and lab (108 tests plus seven subtests). The full Mac suite on the current release passed 894 tests and 444 subtests in 233.43 seconds. The lab verified the final alias reference file against the native replay. Later targeted tests for caller validation and cost accounting also passed on Mac and lab. The current admission build runs independently on the cluster.
+On December 16 UTC, the SedonaDB and source-authoring suites passed on both Mac and lab (108 tests plus seven subtests). On the earlier source revision the full Mac suite passed 894 tests and 444 subtests. On the current release the full Mac suite passed 896 tests and 448 subtests in 255.12 seconds. The lab verified the final alias reference file against the native replay. Later targeted tests for caller validation and cost accounting also passed on Mac and lab. The current admission build runs independently on the cluster.

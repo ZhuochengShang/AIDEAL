@@ -13,6 +13,23 @@ O uses original documentation. R uses the generated README. A adds aliases, H ad
 
 These runs check programs and assertions written by the audience model. [Runnable examples and independent task contracts](https://github.com/ZhuochengShang/AIDEAL/blob/codex/sedonadb-sql-treatments/evidence/independent_bank_candidates/2026-12-16-parallel/LIBRARY_EXAMPLES.md) show how a separate suite defines its expected outputs.
 
+## Which APIs changed outcome?
+
+We paired every Original trial with the D1 trial for the same API and counted whether each had passed by the second repair. Of 2,814 pairs, 1,498 passed under both documents and 749 passed under neither. Among the other 567 pairs, 288 passed only with D1 and 279 passed only with Original. These are observed differences from one trial under each document. Repeating the trials would help distinguish reproducible effects from variation in model output.
+
+| Library | Only D1 passed | Only Original passed | Net D1 change |
+|---|---:|---:|---:|
+| RDPro Java | 2 | 14 | −12 |
+| RDPro Scala | 14 | 26 | −12 |
+| SedonaDB | 34 | 16 | +18 |
+| MDAnalysis | 183 | 159 | +24 |
+| tslearn | 24 | 27 | −3 |
+| mir_eval | 9 | 10 | −1 |
+| Thumbnailator | 22 | 27 | −5 |
+| **All banks** | **288** | **279** | **+9** |
+
+[Download all three rounds, including both-pass and neither-pass counts](PAIRED_DOCUMENTATION_OUTCOMES.csv). [Reproduce the comparison from the 14 completed runs](compare_documentation_outcomes.py).
+
 ## What the comparison measures
 
 Each target contributes one Gemini 3.1 Flash-Lite trial per condition. The model writes both the program and its assertion. The native runner checks target use and execution. An independent microbenchmark instead supplies an input and checks the output against a separately specified answer. The six-library bank currently has 13 microbenchmark candidates covering 12 distinct targets and six puzzle candidates with passing controls. The only reported independent audience pilot covers two Thumbnailator tasks.
