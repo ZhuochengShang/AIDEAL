@@ -7,6 +7,7 @@ target identity even when an error came from a helper SQL function.
 import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+import csv
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -103,8 +104,43 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("baseline", type=Path)
     p.add_argument("output", type=Path)
+    p.add_argument("--pair-saved", type=Path,
+                   help="Produce the cross-tabulation of R0 outcomes from the saved diagnostic audit")
     args = p.parse_args()
     baseline = args.baseline.resolve(strict=True)
+    if args.pair_saved:
+        # A row follows the same API under both documents. A different error
+        # after changing documents is a nonpass even if the first error vanishes.
+        raw = args.pair_saved.read_bytes()
+        if sha256(raw).hexdigest() != "da71740f6c33390ace6d360fe48e2852ff2dd7a19dcb8a3cb724fef99e283241":
+            raise ValueError("Expected the published diagnostic audit for this cohort")
+        audit = json.loads(raw)
+        if audit["condition_sha256"] != HASHES:
+            raise ValueError("The saved audit uses different completions")
+        states = {}
+        for arm in ARMS:
+            _, rounds = load_condition(baseline, arm)
+            group = audit["conditions"][arm]
+            missing = {e["api"] for e in group["events"]
+                       if e["round"] == 0 and e["diagnostic"] == "rs_fromgeotiff"}
+            if (len(missing) != group["patterns"]["rs_fromgeotiff"]["R0_R1_R2"][0]
+                    or any(rounds[api] == 0 for api in missing)):
+                raise ValueError("Ambiguous first-attempt loader outcome")
+            states[arm] = {api: ("pass" if r == 0 else
+                                 "missing_loader" if api in missing else "other_nonpass")
+                           for api, r in rounds.items()}
+        original, d1 = (states[a] for a in ARMS)
+        if original.keys() != d1.keys():
+            raise ValueError("Baseline banks have different targets")
+        counts = Counter((state, d1[api]) for api, state in original.items())
+        categories = ("pass", "missing_loader", "other_nonpass")
+        with args.output.open("x", newline="") as f:
+            writer = csv.writer(f, lineterminator="\n")
+            writer.writerow(("original_R0", *("D1_" + name for name in categories), "targets"))
+            for before in categories:
+                cells = [counts[before, after] for after in categories]
+                writer.writerow((before, *cells, sum(cells)))
+        return
     report = {"condition_sha256": HASHES, "conditions": {}, "provider_calls_by_audit": 0,
               "scope": "Exact error patterns on native nonzero exits in referenced attempts. "
                        "Other failure modes, unexecuted code and hypothetical effects are outside this count."}

@@ -68,6 +68,8 @@ Development uses the 137 Original failures at the first attempt on this same API
 
 The loader name appears in programs testing many raster APIs. A single alias might help callers reach those APIs, although the input contract still matters. We reran the loader expression from the failed `RS_DimSize` example five ways on the pinned Original. Replacing only the outer name exposed the missing inner function `ST_ReadRaster`. Passing a path directly to the canonical loader raised a type error. Passing the file bytes, or using the documented path loader, gave the expected width of 10. The one padding failure received its original diagnostic at R1 and still failed by R2. Each of the five SQL checks ran offline without model calls. [All matched diagnostics and next repairs](recovery-2026-12-16-sedonadb/BASELINE_TREATMENT_OPPORTUNITIES.json) · [Five SQL expression controls](recovery-2026-12-16-sedonadb/RASTER_LOADER_CONTROLS.json)
 
+Of the 58 Original first attempts that hit the missing GeoTIFF loader, 22 passed with D1, 19 hit the same error and 17 had a different nonpass. These 22 account for just over half of the 42 targets that initially passed only with D1. Two other targets first encountered the missing loader under D1. [Initial outcomes paired by target](recovery-2026-12-16-sedonadb/PAIRED_LOADER_R0.csv)
+
 | Source-bound hint candidate | Misuse in the development run | Diagnostic in the pinned library |
 |---|---|---|
 | `rs_ensureloaded` | Passed a text value where the function expects raster data | The planner requires a Raster struct and reports the supplied type |
