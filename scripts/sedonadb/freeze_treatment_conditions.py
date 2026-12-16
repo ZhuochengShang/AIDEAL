@@ -22,6 +22,7 @@ import shutil
 import subprocess
 import time
 
+from scripts.sedonadb.build_treatment_runtimes import alias_resources
 from scripts.sedonadb.validate_alias_runtimes import verify_alias_validation
 from scripts.sedonadb.python_entrypoint import (
     python_entrypoint_artifacts,
@@ -579,6 +580,31 @@ def verify_matched_base_specs(original: dict, generated: dict) -> None:
         raise ValueError("Original/D1 execution settings differ: " + ", ".join(differing))
 
 
+def freeze_alias_interfaces(manifest: dict, destination: Path) -> dict:
+    """Bind complete audience instructions to the names proven by the native controls."""
+    rows = load(Path(verify_binding(manifest["alias_treatment"])["path"]))["aliases"]
+    names, descriptions = alias_resources(rows)
+    installed = load(Path(verify_binding(manifest["alias_map"])["path"]))["aliases_by_target"]
+    if not rows or names != installed:
+        raise ValueError("Proposed alias names differ from the installed SQL map")
+    if any(len(text) > 4000 for text in descriptions.values()):
+        raise ValueError("Complete alias instructions exceed the audience limit")
+    reference = verify_binding(manifest["alias_interfaces"])
+    saved = load(Path(reference["path"]))
+    if saved == descriptions:
+        return reference
+    # Earlier builds saved only the last description for each target. Reuse
+    # their validated wheels, preserve the receipt, and bind the complete text
+    # in the new evaluation package. Reject any other unexplained difference.
+    last_per_target = {row["target_function"]: row for row in rows}
+    if saved != alias_resources(last_per_target.values())[1]:
+        raise ValueError("Saved alias descriptions disagree with the validated proposals")
+    if destination.exists() or destination.is_symlink():
+        raise FileExistsError(destination)
+    atomic_json(destination, descriptions)
+    return bind(destination)
+
+
 def build_specs(original: dict, generated: dict, ids: list[str], selected_ref: dict,
                 runtime_manifest: dict, runtime_ref: dict, output_root: Path,
                 runner_ref: dict, adapter_ref: dict,
@@ -594,6 +620,10 @@ def build_specs(original: dict, generated: dict, ids: list[str], selected_ref: d
         reject_prior_outcome_fields(value)
         if value.get("library") != "sedonadb" or value.get("trials") != 1:
             raise ValueError("Expected one-trial SedonaDB base specifications")
+    audience_aliases = None
+    if "alias" in runtime_manifest["runtimes"]:
+        audience_aliases = freeze_alias_interfaces(
+            runtime_manifest, Path(runtime_ref["path"]).parent / "audience_alias_interfaces.json")
     specs = {}
     for condition, choice in CONDITIONS.items():
         if choice["runtime"] not in runtime_manifest["runtimes"]:
@@ -627,7 +657,9 @@ def build_specs(original: dict, generated: dict, ids: list[str], selected_ref: d
         })
         reject_prior_outcome_fields(spec)
         if RUNTIME_FLAGS[choice["runtime"]][0]:
-            spec["alias_interfaces"] = runtime_manifest["alias_interfaces"]
+            spec["alias_interfaces"] = audience_aliases
+            if audience_aliases not in runtime["files"]:
+                runtime["files"].append(audience_aliases)
         else:
             spec.pop("alias_interfaces", None)
         specs[condition] = spec

@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 
 from scripts.sedonadb.freeze_treatment_conditions import (
-    CONDITIONS, build_specs, frozen_runtime_command, json_digest, selected_ids,
+    CONDITIONS, build_specs, freeze_alias_interfaces, frozen_runtime_command, json_digest, selected_ids,
     validated_runtimes,
     verify_spec_runtime_files,
 )
@@ -44,13 +44,15 @@ class SedonaTreatmentFreezeTests(unittest.TestCase):
         self.selected = self.root / "selected.json"
         self.selected.write_text(json.dumps(self.ids))
         self.interface = self.root / "aliases.json"
-        self.interface.write_text(json.dumps({self.ids[0]: "Installed alias: ST_ClearTest(...)"}))
+        self.interface.write_text(json.dumps({self.ids[0]:
+            "Installed SQL alias: ST_ClearTest(...) delegates to ST_Test_000(...). A clearer name."}))
         self.alias_map = self.root / "alias-map.json"
         self.alias_map.write_text(json.dumps({"schema_version": 1,
             "aliases_by_target": {"ST_Test_000": ["ST_ClearTest"]}}))
         self.alias_sha = "a" * 64; self.hint_sha = "b" * 64
         self.alias_treatment = self.root / "alias-candidate.json"
-        write_json(self.alias_treatment, {"sha256": self.alias_sha})
+        write_json(self.alias_treatment, {"sha256": self.alias_sha, "aliases": [
+            {"name": "ST_ClearTest", "target_function": self.ids[0], "rationale": "A clearer name."}]})
         self.hint_proposal = self.root / "hint-proposal.json"
         write_json(self.hint_proposal, {"sha256": self.hint_sha})
         self.receipts = {}
@@ -320,6 +322,44 @@ class SedonaTreatmentFreezeTests(unittest.TestCase):
         self.manifest.write_text(json.dumps(value))
         with self.assertRaisesRegex(ValueError, "runtime contract"):
             validated_runtimes(self.manifest, self.ids, digest(self.selected))
+
+    def test_two_names_for_one_target_reach_only_alias_conditions(self):
+        # Reproduce a legacy receipt with both native aliases installed but
+        # only the last name in its audience text.
+        manifest = json.loads(self.manifest.read_text())
+        old_text = self.interface.read_bytes()
+        candidate = json.loads(self.alias_treatment.read_text())
+        candidate["aliases"].insert(0, {
+            "name": "ST_First", "target_function": self.ids[0], "rationale": "First name."})
+        write_json(self.alias_treatment, candidate)
+        manifest["alias_treatment"] = binding(self.alias_treatment)
+        alias_map = {"schema_version": 1, "aliases_by_target": {
+            "ST_Test_000": ["ST_ClearTest", "ST_First"]}}
+        write_json(self.alias_map, alias_map)
+        manifest["alias_map"] = binding(self.alias_map)
+        original = {"schema": 1, "library": "sedonadb", "trials": 1, "api_ids": self.ids,
+                    "generated_readme": None}
+        generated = {**original, "generated_readme": {"path": "D1"}}
+        specs = build_specs(original, generated, self.ids, binding(self.selected),
+                            manifest, binding(self.manifest), self.root / "outputs",
+                            binding(self.runtime_file), binding(self.runtime_file),
+                            binding(self.repair_context), binding(self.derivation))
+        audience = binding(self.root / "audience_alias_interfaces.json")
+        self.assertEqual(old_text, self.interface.read_bytes())
+        lines = json.loads(Path(audience["path"]).read_text())[self.ids[0]].splitlines()
+        self.assertEqual([
+            "Installed SQL alias: ST_First(...) delegates to ST_Test_000(...). First name.",
+            "Installed SQL alias: ST_ClearTest(...) delegates to ST_Test_000(...). A clearer name."
+        ], lines)
+        for name, spec in specs.items():
+            enabled = name in {"aliases", "readme_alias", "alias_error_hints", "combined"}
+            self.assertEqual(audience if enabled else None, spec.get("alias_interfaces"))
+            self.assertEqual(enabled, audience in spec["runtime"]["files"])
+        alias_map["aliases_by_target"]["ST_Test_000"].pop()
+        write_json(self.alias_map, alias_map)
+        manifest["alias_map"] = binding(self.alias_map)
+        with self.assertRaisesRegex(ValueError, "installed SQL map"):
+            freeze_alias_interfaces(manifest, self.root / "invalid.json")
 
     def test_alias_interfaces_must_target_selected_bank(self):
         self.interface.write_text(json.dumps({"sql:ST_Outside": "Installed alias: outside"}))

@@ -51,6 +51,19 @@ def enabled_variants(alias_enabled: bool, hint_enabled: bool) -> tuple[str, ...]
         or (name == "combined" and alias_enabled and hint_enabled)))
 
 
+def alias_resources(rows):
+    """Describe every registered name, including synonyms for the same SQL target."""
+    names, descriptions = {}, {}
+    for row in rows:
+        api = row["target_function"]
+        target = api.removeprefix("sql:")
+        names.setdefault(target, []).append(row["name"])
+        text = f'Installed SQL alias: {row["name"]}(...) delegates to {target}(...). {row["rationale"]}'
+        descriptions.setdefault(api, []).append(text)
+    return ({target: sorted(values) for target, values in names.items()},
+            {api: "\n".join(lines) for api, lines in descriptions.items()})
+
+
 def sha(path: Path) -> str:
     value = hashlib.sha256()
     with Path(path).open("rb") as stream:
@@ -446,16 +459,7 @@ def main() -> int:
         if hint_enabled and names["combined"] != names["alias"]:
             raise ValueError("Combined runtime changed the alias registry")
 
-    aliases_by_target = {}
-    interfaces = {}
-    for row in (alias_value or {}).get("aliases", []):
-        target = row["target_function"].removeprefix("sql:")
-        aliases_by_target.setdefault(target, []).append(row["name"])
-        interfaces[row["target_function"]] = (
-            "Installed SQL alias: " + row["name"] + "(...) delegates to "
-            + target + "(...). " + row["rationale"])
-    for value in aliases_by_target.values():
-        value.sort()
+    aliases_by_target, interfaces = alias_resources((alias_value or {}).get("aliases", []))
     alias_map = output / "treatment/alias_map.json"
     alias_interfaces = output / "treatment/alias_interfaces.json"
     if alias_enabled:
