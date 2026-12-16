@@ -384,9 +384,22 @@ def summarize_condition(condition: str, paper: str, completion_ref: dict,
 
 def summarize_authoring(paths: list[Path], input_rate: Decimal,
                         output_rate: Decimal) -> list[dict]:
+    def authoring_file(ref: dict) -> Path:
+        # Development receipts also bind file size. Older receipts bind only the hash.
+        if isinstance(ref, dict) and set(ref) == {"path", "sha256", "bytes"}:
+            path = Path(verify_binding({k: ref[k] for k in ("path", "sha256")})["path"])
+            if type(ref["bytes"]) is not int or path.stat().st_size != ref["bytes"]:
+                raise ValueError("Authoring file size differs from the recorded size")
+            return path
+        return Path(verify_binding(ref)["path"])
+
     rows = []
+    seen = set()
     for path in paths:
         path = path.resolve(strict=True)
+        if path in seen:
+            raise ValueError("Duplicate authoring receipt: " + str(path))
+        seen.add(path)
         value = load(path)
         if (value.get("schema") not in AUTHORING_SCHEMAS
                 or value.get("provider_calls") != 1
@@ -398,16 +411,14 @@ def summarize_authoring(paths: list[Path], input_rate: Decimal,
                 or type(usage.get("input_tokens")) is not int or usage["input_tokens"] < 0
                 or type(usage.get("output_tokens")) is not int or usage["output_tokens"] < 0):
             raise ValueError("Authoring receipt lacks complete usage: " + str(path))
-        request_ref = verify_binding(value.get("request"))
-        request = load(Path(request_ref["path"]))
+        request = load(authoring_file(value.get("request")))
         if request.get("model") != PROVIDER_MODEL:
             raise ValueError("Authoring receipt used another model: " + str(path))
         process_refs = [ref for ref in value.get("artifacts", [])
                         if isinstance(ref, dict) and Path(ref.get("path", "")).name == "process.json"]
         if len(process_refs) != 1:
             raise ValueError("Authoring receipt must bind one provider process: " + str(path))
-        verify_binding(process_refs[0])
-        process = load(Path(process_refs[0]["path"]))
+        process = load(authoring_file(process_refs[0]))
         seconds = number(process.get("seconds", process.get("wall_s")),
                          "authoring provider seconds")
         rows.append({

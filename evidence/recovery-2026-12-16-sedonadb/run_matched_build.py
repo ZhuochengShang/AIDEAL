@@ -90,6 +90,11 @@ if (root/"wheel-geos/libgeos_c.so").resolve(strict=True) != Path(geos["libraries
 env.update(geos["build_environment"], CARGO_BUILD_BUILD_DIR=str(root/"cargo-intermediates"))
 alias=Path(auth["alias"]["output"])/"AUTHORING.json"
 hints=[Path(r["output"])/"AUTHORING.json" for r in auth["hints"]]
+charged = [alias, *hints]
+if "authoring_cost_receipts" in ready:
+    charged = [checked(ref) for ref in ready["authoring_cost_receipts"]]
+    if len(set(charged)) != len(charged) or not {alias, *hints}.issubset(charged):
+        raise ValueError("Each development call must be counted once, including rejected proposals")
 
 def step(label, cmd):
     start=time.monotonic()
@@ -187,5 +192,5 @@ step("evaluation",[sys.executable,"-Bu","-m","scripts.sedonadb.run_treatment_eva
                    "--plan",evaluation_plan])
 step("report",[sys.executable,"-Bu","-m","scripts.sedonadb.summarize_treatment_results",
     "--controller-completion",out/"evaluation-controller/COMPLETION.json",
-    *[v for p in [alias,*hints] for v in ["--authoring",p]],
+    *[v for p in charged for v in ["--authoring",p]],
     "--input-price","0.25","--output-price","1.50","--output",out/"final-report"])

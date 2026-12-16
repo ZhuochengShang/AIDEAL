@@ -10,6 +10,7 @@ from scripts.sedonadb.summarize_treatment_results import (
     json_digest,
     markdown,
     provider_record,
+    summarize_authoring,
     verify_round,
 )
 
@@ -131,6 +132,22 @@ class SedonaTreatmentResultReportTests(unittest.TestCase):
         receipt = self.root / "authoring/AUTHORING.json"
         write(receipt, {**body, "sha256": json_digest(body)})
         return receipt
+
+    def test_authoring_receipts_from_cluster_bind_both_file_size_and_hash(self):
+        receipt = self.authoring_receipt()
+        body = json.loads(receipt.read_text())
+        del body["sha256"]
+        for ref in [body["request"], *body["artifacts"]]:
+            ref["bytes"] = Path(ref["path"]).stat().st_size
+        write(receipt, {**body, "sha256": json_digest(body)})
+        rates = Decimal("0.25"), Decimal("1.50")
+        self.assertEqual(100, summarize_authoring([receipt], *rates)[0]["input_tokens"])
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            summarize_authoring([receipt, receipt], *rates)
+        body["artifacts"][0]["bytes"] += 1
+        write(receipt, {**body, "sha256": json_digest(body)})
+        with self.assertRaisesRegex(ValueError, "size"):
+            summarize_authoring([receipt], *rates)
 
     def test_recomputes_round_accuracy_usage_time_and_separate_authoring(self):
         report = build_report(self.controller, [self.authoring_receipt()],
