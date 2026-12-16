@@ -21,7 +21,7 @@ ALIAS_ERROR = re.compile(r"\bInvalid function '(rs_fromgeotiff|st_fromgeoraster)
 HINT_ERROR = "RS_Tile: nodata is only meaningful with pad_with_nodata = true"
 
 
-def source_error(stderr):
+def source_error(stderr, hint_message=None):
     """Tracebacks quote programs too. Inspect only reported engine exception lines."""
     found = {}
     for line in stderr.splitlines():
@@ -32,6 +32,8 @@ def source_error(stderr):
             found[alias.group(1).lower()] = alias.group(0)
         if HINT_ERROR in line:
             found["rs_tile_nodata"] = HINT_ERROR
+        if hint_message and hint_message in line:
+            found["embedded_hint"] = hint_message
     return found
 
 
@@ -42,7 +44,7 @@ def verified(path, references):
     return raw
 
 
-def audit_chain(item):
+def audit_chain(item, *, hint_message=None):
     root, api, chain = item
     events = []
     counts = Counter()
@@ -64,6 +66,9 @@ def audit_chain(item):
         delivered = json.loads(context)["ordinary_execution_feedback"] if number else ""
         if not isinstance(delivered, str):
             raise ValueError("Unexpected diagnostic format")
+        if hint_message and hint_message in delivered and not any(
+                event["diagnostic"] == "embedded_hint" for event in prior):
+            counts["feedback_copies_without_preceding_native_emission"] += 1
         attempts = result["attempt_evidence"]
         latest = []
         for attempt_index, directory in enumerate(attempts):
@@ -72,6 +77,8 @@ def audit_chain(item):
             request = json.loads(verified(attempt / "request.json", bindings))
             if request["api"] != api or (number and context not in request["user"]):
                 raise ValueError(f"Saved request lacks the recorded feedback for {api}")
+            if hint_message and number == 0 and hint_message in request["user"]:
+                raise ValueError(f"Initial request already contains the embedded hint for {api}")
             counts["referenced_attempts"] += 1
             execution = attempt / "execution.json"
             if execution not in bindings:
@@ -84,7 +91,7 @@ def audit_chain(item):
                 continue
             counts["nonzero_exits"] += 1
             stderr = attempt / "stderr.txt"
-            for reason, text in source_error(verified(stderr, bindings).decode()).items():
+            for reason, text in source_error(verified(stderr, bindings).decode(), hint_message).items():
                 event = {"api": api, "round": number, "diagnostic": reason, "text": text,
                          "stderr_sha256": bindings[stderr], "attempt": str(attempt.relative_to(root)),
                          "next_round": None, "delivered_in_next_feedback": None,

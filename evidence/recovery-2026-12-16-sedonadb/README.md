@@ -109,4 +109,6 @@ The study runs under `review_snapshot/operator/sedonadb-treatments-matched-r0-20
 | Completed scores, tokens and time | `validated-isolated-wheels/final-report/condition_rounds.csv` |
 | Failure of the post-build driver | `validated-isolated-wheels/STOPPED.json` |
 
+The hint analysis follows the error from the engine to the next repair request. For each condition it counts native exceptions carrying the exact installed message, subsequent attempts that received it, and passes on those attempts. A message emitted on the last repair has no subsequent attempt. A quoted copy in a later diagnostic receives its own count. The audit found zero instances of the installed guidance in the two documentation baselines across 830 requests and 829 native executions. The ordinary padding error did reach the original audience once. The [audit](audit_treatment_hint_delivery.py) reads finished run evidence and makes zero model calls. Its output is `hint-delivery/hint_delivery.csv` alongside the validated run and a JSON file identifying each observed event.
+
 The separate third-repair follow-up continues from checked failures in the two original documentation conditions. Its results and costs belong to its own [study folder](../repair-depth-followup-2026-12-16/README.md).
