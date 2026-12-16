@@ -30,17 +30,17 @@ def recovery(row):
 
 lines = [r"""\begin{table*}[t]
 \centering
-\caption{Native program acceptance, repair success, and evaluation cost}
+\caption{Programs accepted at each attempt, tokens, and time}
 \label{tab:repair-gains}\label{tab:documentation-resources}
 \footnotesize
-\setlength{\tabcolsep}{3.4pt}
-\begin{tabular}{@{}llrrr@{\hspace{1em}}rr@{\hspace{1em}}rrr@{}}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llrr@{\hspace{0.8em}}rr@{\hspace{0.8em}}r@{\hspace{0.8em}}rrr@{}}
 \toprule
-& & & \multicolumn{2}{c}{Accepted (\% of all APIs)} &
-\multicolumn{2}{c}{New passes / repairs attempted (\%)} &
-\multicolumn{3}{c}{Mean cost per scheduled API} \\
-\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(l){8-10}
-Library bank & README & APIs & First try & By repair 2 & First repair & Second repair &
+& & & \multicolumn{1}{c}{First try} &
+\multicolumn{2}{c}{New passes / attempted (\%)} &
+\multicolumn{1}{c}{By repair 2} & \multicolumn{3}{c}{Mean per scheduled API} \\
+\cmidrule(lr){4-4}\cmidrule(lr){5-6}\cmidrule(lr){7-7}\cmidrule(l){8-10}
+Library bank & README & APIs & Passes (\%) & First repair & Second repair & Passes (\%) &
 \shortstack{Input\\(k tokens)} & \shortstack{Output\\(k tokens)} & Time (s) \\
 \midrule"""]
 for bank in (*BANKS, "All APIs"):
@@ -54,13 +54,14 @@ for bank in (*BANKS, "All APIs"):
         n = stages["R0"]["attempted_targets"]
         if n != records[bank, "O"]["R0"]["attempted_targets"]:
             raise ValueError("Document versions need the same API bank")
-        final = f"{100*counts[index]/n:.1f}"
+        first = stages["R0"]["new_passes"]
+        final = f"{counts[index]:,} ({100*counts[index]/n:.1f})"
         if counts[index] == max(counts):
             final = r"\textbf{" + final + "}"
         shared = bank.replace("_",r"\_") if index == 0 else ""
         label = "Original" if doc == "O" else "Generated"
-        cells = [shared, label, f"{n:,}" if index==0 else "", f"{100*stages['R0']['new_passes']/n:.1f}",
-                 final, recovery(stages["R1"]), recovery(stages["R2"])]
+        cells = [shared, label, f"{n:,}" if index==0 else "", f"{first:,} ({100*first/n:.1f})",
+                 recovery(stages["R1"]), recovery(stages["R2"]), final]
         for key in ("input_tokens","output_tokens","recorded_seconds"):
             mean = sum(r[key] for r in stages.values()) / n
             cells.append(f"{mean:.1f}" if key=="recorded_seconds" else f"{mean/1000:.2f}")

@@ -1,41 +1,41 @@
 \begin{table*}[t]
 \centering
-\caption{Native program acceptance, repair success, and evaluation cost}
+\caption{Programs accepted at each attempt, tokens, and time}
 \label{tab:repair-gains}\label{tab:documentation-resources}
 \footnotesize
-\setlength{\tabcolsep}{3.4pt}
-\begin{tabular}{@{}llrrr@{\hspace{1em}}rr@{\hspace{1em}}rrr@{}}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llrr@{\hspace{0.8em}}rr@{\hspace{0.8em}}r@{\hspace{0.8em}}rrr@{}}
 \toprule
-& & & \multicolumn{2}{c}{Accepted (\% of all APIs)} &
-\multicolumn{2}{c}{New passes / repairs attempted (\%)} &
-\multicolumn{3}{c}{Mean cost per scheduled API} \\
-\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(l){8-10}
-Library bank & README & APIs & First try & By repair 2 & First repair & Second repair &
+& & & \multicolumn{1}{c}{First try} &
+\multicolumn{2}{c}{New passes / attempted (\%)} &
+\multicolumn{1}{c}{By repair 2} & \multicolumn{3}{c}{Mean per scheduled API} \\
+\cmidrule(lr){4-4}\cmidrule(lr){5-6}\cmidrule(lr){7-7}\cmidrule(l){8-10}
+Library bank & README & APIs & Passes (\%) & First repair & Second repair & Passes (\%) &
 \shortstack{Input\\(k tokens)} & \shortstack{Output\\(k tokens)} & Time (s) \\
 \midrule
-RDPro Java & Original & 69 & 15.9 & \textbf{53.6} & 17/58 (29.3) & 9/41 (22.0) & 7.40 & 0.56 & 47.9 \\
- & Generated &  & 5.8 & 36.2 & 15/65 (23.1) & 6/50 (12.0) & 7.88 & 0.68 & 36.4 \\
+RDPro Java & Original & 69 & 11 (15.9) & 17/58 (29.3) & 9/41 (22.0) & \textbf{37 (53.6)} & 7.40 & 0.56 & 47.9 \\
+ & Generated &  & 4 (5.8) & 15/65 (23.1) & 6/50 (12.0) & 25 (36.2) & 7.88 & 0.68 & 36.4 \\
 \addlinespace[1.5pt]
-RDPro Scala & Original & 261 & 8.4 & \textbf{19.2} & 19/239 (7.9) & 9/219 (4.1) & 8.92 & 0.79 & 39.1 \\
- & Generated &  & 5.4 & 14.6 & 18/247 (7.3) & 6/229 (2.6) & 9.48 & 0.84 & 39.1 \\
+RDPro Scala & Original & 261 & 22 (8.4) & 19/239 (7.9) & 9/219 (4.1) & \textbf{50 (19.2)} & 8.92 & 0.79 & 39.1 \\
+ & Generated &  & 14 (5.4) & 18/247 (7.3) & 6/229 (2.6) & 38 (14.6) & 9.48 & 0.84 & 39.1 \\
 \addlinespace[1.5pt]
-SedonaDB & Original & 217 & 36.9 & 73.3 & 52/137 (38.0) & 27/85 (31.8) & 13.28 & 0.64 & 6.0 \\
- & Generated &  & 46.5 & \textbf{81.6} & 58/116 (50.0) & 18/58 (31.0) & 5.67 & 0.55 & 5.3 \\
+SedonaDB & Original & 217 & 80 (36.9) & 52/137 (38.0) & 27/85 (31.8) & 159 (73.3) & 13.28 & 0.64 & 6.0 \\
+ & Generated &  & 101 (46.5) & 58/116 (50.0) & 18/58 (31.0) & \textbf{177 (81.6)} & 5.67 & 0.55 & 5.3 \\
 \addlinespace[1.5pt]
-MDAnalysis & Original & 1,514 & 40.9 & 61.4 & 213/895 (23.8) & 97/682 (14.2) & 12.51 & 0.53 & 11.0 \\
- & Generated &  & 42.0 & \textbf{62.9} & 197/878 (22.4) & 120/680 (17.6) & 6.70 & 0.58 & 12.0 \\
+MDAnalysis & Original & 1,514 & 619 (40.9) & 213/895 (23.8) & 97/682 (14.2) & 929 (61.4) & 12.51 & 0.53 & 11.0 \\
+ & Generated &  & 636 (42.0) & 197/878 (22.4) & 120/680 (17.6) & \textbf{953 (62.9)} & 6.70 & 0.58 & 12.0 \\
 \addlinespace[1.5pt]
-tslearn & Original & 354 & 60.5 & \textbf{82.8} & 53/140 (37.9) & 26/87 (29.9) & 9.87 & 0.49 & 20.0 \\
- & Generated &  & 63.0 & 81.9 & 50/131 (38.2) & 17/81 (21.0) & 4.92 & 0.50 & 20.2 \\
+tslearn & Original & 354 & 214 (60.5) & 53/140 (37.9) & 26/87 (29.9) & \textbf{293 (82.8)} & 9.87 & 0.49 & 20.0 \\
+ & Generated &  & 223 (63.0) & 50/131 (38.2) & 17/81 (21.0) & 290 (81.9) & 4.92 & 0.50 & 20.2 \\
 \addlinespace[1.5pt]
-mir\_eval & Original & 178 & 72.5 & \textbf{88.2} & 20/49 (40.8) & 8/29 (27.6) & 3.92 & 0.38 & 5.4 \\
- & Generated &  & 76.4 & 87.6 & 17/42 (40.5) & 3/25 (12.0) & 3.98 & 0.39 & 5.3 \\
+mir\_eval & Original & 178 & 129 (72.5) & 20/49 (40.8) & 8/29 (27.6) & \textbf{157 (88.2)} & 3.92 & 0.38 & 5.4 \\
+ & Generated &  & 136 (76.4) & 17/42 (40.5) & 3/25 (12.0) & 156 (87.6) & 3.98 & 0.39 & 5.3 \\
 \addlinespace[1.5pt]
-Thumbnailator & Original & 221 & 33.5 & \textbf{68.8} & 56/147 (38.1) & 22/91 (24.2) & 6.07 & 0.49 & 6.2 \\
- & Generated &  & 28.1 & 66.5 & 60/159 (37.7) & 25/99 (25.3) & 5.79 & 0.58 & 6.6 \\
+Thumbnailator & Original & 221 & 74 (33.5) & 56/147 (38.1) & 22/91 (24.2) & \textbf{152 (68.8)} & 6.07 & 0.49 & 6.2 \\
+ & Generated &  & 62 (28.1) & 60/159 (37.7) & 25/99 (25.3) & 147 (66.5) & 5.79 & 0.58 & 6.6 \\
 \midrule
-All APIs & Original & 2,814 & 40.8 & 63.1 & 430/1,665 (25.8) & 198/1,234 (16.0) & 10.73 & 0.54 & 14.5 \\
- & Generated &  & 41.8 & \textbf{63.5} & 415/1,638 (25.3) & 195/1,222 (16.0) & 6.44 & 0.58 & 14.8 \\
+All APIs & Original & 2,814 & 1,149 (40.8) & 430/1,665 (25.8) & 198/1,234 (16.0) & 1,777 (63.1) & 10.73 & 0.54 & 14.5 \\
+ & Generated &  & 1,176 (41.8) & 415/1,638 (25.3) & 195/1,222 (16.0) & \textbf{1,786 (63.5)} & 6.44 & 0.58 & 14.8 \\
 \bottomrule
 \end{tabular}
 \end{table*}
