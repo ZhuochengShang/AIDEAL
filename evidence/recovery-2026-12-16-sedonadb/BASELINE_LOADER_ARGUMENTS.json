@@ -1,0 +1,1263 @@
+{
+  "scope": "R0 native missing-loader diagnostics and literal call shapes in the saved programs. Planner probes check inner name resolution on Original. These are not new audience outcomes.",
+  "summary": {
+    "original": {
+      "rs_fromgeotiff": {
+        "all visible calls use an unavailable inner name": 57,
+        "other or unresolved": 1
+      },
+      "st_fromgeoraster": {
+        "all visible calls use an unavailable inner name": 1
+      }
+    },
+    "generated_d1": {
+      "rs_fromgeotiff": {
+        "other or unresolved": 4,
+        "all visible calls use an unavailable inner name": 17
+      }
+    }
+  },
+  "probes": {
+    "aideal_missing_name_control": {
+      "query": "EXPLAIN SELECT aideal_missing_name_control(NULL)",
+      "missing_name": true,
+      "diagnostic": "Error during planning: Invalid function 'aideal_missing_name_control'.\nDid you mean 'array_distinct'?"
+    },
+    "rs_fromgdalraster": {
+      "query": "EXPLAIN SELECT rs_fromgdalraster(NULL)",
+      "missing_name": false,
+      "diagnostic": ""
+    },
+    "rs_readfile": {
+      "query": "EXPLAIN SELECT rs_readfile(NULL)",
+      "missing_name": true,
+      "diagnostic": "Error during planning: Invalid function 'rs_readfile'.\nDid you mean 'rs_resample'?"
+    },
+    "st_readfromfile": {
+      "query": "EXPLAIN SELECT st_readfromfile(NULL)",
+      "missing_name": true,
+      "diagnostic": "Error during planning: Invalid function 'st_readfromfile'.\nDid you mean 'st_geomfromtext'?"
+    },
+    "rs_read": {
+      "query": "EXPLAIN SELECT rs_read(NULL)",
+      "missing_name": true,
+      "diagnostic": "Error during planning: Invalid function 'rs_read'.\nDid you mean 'rs_srid'?"
+    },
+    "st_read": {
+      "query": "EXPLAIN SELECT st_read(NULL)",
+      "missing_name": true,
+      "diagnostic": "Error during planning: Invalid function 'st_read'.\nDid you mean 'st_area'?"
+    },
+    "st_readraster": {
+      "query": "EXPLAIN SELECT st_readraster(NULL)",
+      "missing_name": true,
+      "diagnostic": "Error during planning: Invalid function 'st_readraster'.\nDid you mean 'st_relate'?"
+    },
+    "rs_readfromfile": {
+      "query": "EXPLAIN SELECT rs_readfromfile(NULL)",
+      "missing_name": true,
+      "diagnostic": "Error during planning: Invalid function 'rs_readfromfile'.\nDid you mean 'rs_resample'?"
+    },
+    "st_makeenvelope": {
+      "query": "EXPLAIN SELECT st_makeenvelope(NULL)",
+      "missing_name": false,
+      "diagnostic": "st_makeenvelope(null): No kernel matching arguments"
+    },
+    "st_makeemptyraster": {
+      "query": "EXPLAIN SELECT st_makeemptyraster(NULL)",
+      "missing_name": true,
+      "diagnostic": "Error during planning: Invalid function 'st_makeemptyraster'.\nDid you mean 'rs_makeemptyraster'?"
+    },
+    "binary_file_read": {
+      "query": "EXPLAIN SELECT binary_file_read(NULL)",
+      "missing_name": true,
+      "diagnostic": "Error during planning: Invalid function 'binary_file_read'.\nDid you mean 'array_filter'?"
+    },
+    "rs_makeemptyraster": {
+      "query": "EXPLAIN SELECT rs_makeemptyraster(NULL)",
+      "missing_name": false,
+      "diagnostic": "rs_makeemptyraster(null): No kernel matching arguments"
+    },
+    "rs_makebinary": {
+      "query": "EXPLAIN SELECT rs_makebinary(NULL)",
+      "missing_name": true,
+      "diagnostic": "Error during planning: Invalid function 'rs_makebinary'.\nDid you mean 'st_asbinary'?"
+    },
+    "read_binary": {
+      "query": "EXPLAIN SELECT read_binary(NULL)",
+      "missing_name": true,
+      "diagnostic": "Error during planning: Invalid function 'read_binary'.\nDid you mean 'st_asbinary'?"
+    }
+  },
+  "name_substitution_checks": {
+    "original/sql:RS_SRID": {
+      "expression": "RS_FromGeoTiff(ST_MakeEnvelope(0, 0, 10, 10, 4326))",
+      "outcomes": {
+        "RS_FromGeoTiff": {
+          "diagnostic": "Error during planning: Invalid function 'rs_fromgeotiff'.\nDid you mean 'rs_asgeotiff'?"
+        },
+        "RS_FromGDALRaster": {
+          "diagnostic": "rs_fromgdalraster(geometry): No kernel matching arguments"
+        }
+      }
+    },
+    "generated_d1/sql:RS_AsGeoTiff": {
+      "expression": "RS_FromGeoTiff(ST_MakeEnvelope(0, 0, 10, 10, 4326), '{raster_cea_tif}')",
+      "outcomes": {
+        "RS_FromGeoTiff": {
+          "diagnostic": "Error during planning: Invalid function 'rs_fromgeotiff'.\nDid you mean 'rs_asgeotiff'?"
+        },
+        "RS_FromGDALRaster": {
+          "diagnostic": "rs_fromgdalraster(geometry, utf8): No kernel matching arguments"
+        }
+      }
+    },
+    "generated_d1/sql:RS_Clip": {
+      "expression": "RS_FromGeoTiff(ST_MakeEnvelope(0, 0, 100, 100, 4326), '{raster_test4_tif}')",
+      "outcomes": {
+        "RS_FromGeoTiff": {
+          "diagnostic": "Error during planning: Invalid function 'rs_fromgeotiff'.\nDid you mean 'rs_asgeotiff'?"
+        },
+        "RS_FromGDALRaster": {
+          "diagnostic": "rs_fromgdalraster(geometry, utf8): No kernel matching arguments"
+        }
+      }
+    },
+    "generated_d1/sql:RS_Slice": {
+      "expression": "RS_FromGeoTiff(RS_MakeEmptyRaster(1, 'd', 0, 0, 1, 1, 0, 0, 0, 0, 4326))",
+      "outcomes": {
+        "RS_FromGeoTiff": {
+          "diagnostic": "Error during planning: Invalid function 'rs_fromgeotiff'.\nDid you mean 'rs_asgeotiff'?"
+        },
+        "RS_FromGDALRaster": {
+          "diagnostic": "rs_fromgdalraster(raster): No kernel matching arguments"
+        }
+      }
+    },
+    "generated_d1/sql:RS_Stack": {
+      "expression": "RS_FromGeoTiff(path) as rast FROM (SELECT '{raster_cea_tif}' as path UNION ALL SELECT '{raster_test4_tif}' as path)",
+      "outcomes": {
+        "RS_FromGeoTiff": {
+          "diagnostic": "Error during planning: Invalid function 'rs_fromgeotiff'.\nDid you mean 'rs_asgeotiff'?"
+        },
+        "RS_FromGDALRaster": {
+          "diagnostic": "rs_fromgdalraster(utf8): No kernel matching arguments"
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "condition": "original",
+      "api": "sql:RS_AsGeoTiff",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_readfile"
+      ],
+      "unavailable_inner_names": [
+        "rs_readfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "f60deaeb0fca1e7fa25bbfc7f9e803dece5533c19f516c0119805df09660b318",
+      "attempt": "apis/ef4c8603bac37a37f00d/round_00/execution/run_sql_RS_AsGeoTiff--ef4c8603bac37a37f00dd09b9798b2952260278e4db13828f11595fc0cd52ca7/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_BandIsNoData",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "st_readfromfile"
+      ],
+      "unavailable_inner_names": [
+        "st_readfromfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "efd391a79fb2d7581c35f2e669d1425d7772e205590a5b00cb1ff537e990acea",
+      "attempt": "apis/ef417f195b90488b67d7/round_00/execution/run_sql_RS_BandIsNoData--ef417f195b90488b67d773857e91fc7aca0a38a9aa94b7a7cc2afada5a1fee8f/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_BandNoDataValue",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_read"
+      ],
+      "unavailable_inner_names": [
+        "rs_read"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "e1fc8d85e3ace611c9fe9ed3208200b233bb88a5ff2a18c7f7de74e725cfeff5",
+      "attempt": "apis/af9ebd6cdd16f9d11f9c/round_00/execution/run_sql_RS_BandNoDataValue--af9ebd6cdd16f9d11f9c1badbecee1c44058e4ba09fa8ee41c733d6c23dc7f11/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_BandPath",
+      "missing_loader": "st_fromgeoraster",
+      "inner_names": [
+        "st_read"
+      ],
+      "unavailable_inner_names": [
+        "st_read"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "dc85bc95ca27c61704e7714f261097a3e6e6e1e6308e38288dc39ffd5392e627",
+      "attempt": "apis/70c30a94ff883ecdc21f/round_00/execution/run_sql_RS_BandPath--70c30a94ff883ecdc21fa04c591a8161e786d78cb2bbb428c95758e15e4ecd74/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_BandPixelType",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "st_readraster"
+      ],
+      "unavailable_inner_names": [
+        "st_readraster"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "740e5a7def2c73ceeb8e4adfb2ec1274bb0de3708efccd87f2dfef0a6df587c5",
+      "attempt": "apis/f93d4b04f50ee28f5736/round_00/execution/run_sql_RS_BandPixelType--f93d4b04f50ee28f57364f336c8ba2d70c9971e2fbbd75cd1444b07e40008c45/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_BandToDim",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "st_read"
+      ],
+      "unavailable_inner_names": [
+        "st_read"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "cec72a141a9889869fefa7e8d709a0bf2030f5c078a1e15ada93ac6e374510e0",
+      "attempt": "apis/693e2c18dbbd839e930a/round_00/execution/run_sql_RS_BandToDim--693e2c18dbbd839e930afb5ca9578295de1e241cc267dd9d1c4a6ab7c15bd959/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_Clip",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_readfile"
+      ],
+      "unavailable_inner_names": [
+        "rs_readfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "c973cbc4ad2139efa527769baab7d4606580e5ed77a60724f0784d329c8ac535",
+      "attempt": "apis/d1bc4aa96a49daa6b00e/round_00/execution/run_sql_RS_Clip--d1bc4aa96a49daa6b00ea91b6a696bc8408e157d62cdf5d52f9dc5ad2472773b/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_Contains",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "st_readfromfile"
+      ],
+      "unavailable_inner_names": [
+        "st_readfromfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "8bbced256999943cd6b114094075d11a7e17d1cfb1ce7f69226f1538168f8857",
+      "attempt": "apis/a29417c8d67cbd8a5264/round_00/execution/run_sql_RS_Contains--a29417c8d67cbd8a5264eba9b8f20994a73d34cb95e2fcc903dff3e5f40b955f/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_ConvexHull",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_read"
+      ],
+      "unavailable_inner_names": [
+        "rs_read"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "6f54844f2ba61000fa40b077d9d47019a9e27abb17fa3e21e03ec3b77f14f51d",
+      "attempt": "apis/c6df15278bfa79e4dc75/round_00/execution/run_sql_RS_ConvexHull--c6df15278bfa79e4dc7595b438bf3ad9216e6c8b3682cc4c67e2c0855da99cc3/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_CRS",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_read"
+      ],
+      "unavailable_inner_names": [
+        "rs_read"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "fcbcd4363cd738228682da12b8d621625cd48daf9e4193aac8a5ce60edb47f43",
+      "attempt": "apis/cfa45437d99482236b48/round_00/execution/run_sql_RS_CRS--cfa45437d99482236b48e9808fd41fd4e92a85df16f0a77f1c1b5377fee6ea7c/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_DimNames",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_read"
+      ],
+      "unavailable_inner_names": [
+        "rs_read"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "bf6a8f8dee032b530c8358052749773f5d10650ed73e4c439fe15fdd29c6943c",
+      "attempt": "apis/d71c2b61c98734bedb6f/round_00/execution/run_sql_RS_DimNames--d71c2b61c98734bedb6f945de24273f6826e7f2f44a405f9dd73e91352287f6a/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_DimSize",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "st_readraster"
+      ],
+      "unavailable_inner_names": [
+        "st_readraster"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "a56b68ad5cfc8c1efe8dd91a7eca8f0fe3c5982bab41e88c1adda7f30bd46e2b",
+      "attempt": "apis/e2a0ead71eeaf1bc5820/round_00/execution/run_sql_RS_DimSize--e2a0ead71eeaf1bc582096bada62c442f92371f455e9bf8b65c3aa415c9f91cd/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_DimToBand",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_read"
+      ],
+      "unavailable_inner_names": [
+        "rs_read"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "393a5a5fd9587c8a1773b76076ef9965ceee3e1efef7694605bdf2d576927f61",
+      "attempt": "apis/e91a6367075de129387c/round_00/execution/run_sql_RS_DimToBand--e91a6367075de129387c36c1a50a92c630a26f3ce598038034e7f3323e5d94eb/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_Envelope",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_readfile"
+      ],
+      "unavailable_inner_names": [
+        "rs_readfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "d56e9b11d2c55e27bee8c6297dcf989c892393ae908ffce035b78b905422ba91",
+      "attempt": "apis/4b46911eb1fbf15c24a6/round_00/execution/run_sql_RS_Envelope--4b46911eb1fbf15c24a60c5d0b80993023d0d05122f22cabc6c8304a80e62d5f/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_GeoReference",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_read"
+      ],
+      "unavailable_inner_names": [
+        "rs_read"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "e8e11a60255346ad18dbcc23a787d4658b901d04a7766972e6d2bddd3b98ba40",
+      "attempt": "apis/7067cb4613fc32448dfc/round_00/execution/run_sql_RS_GeoReference--7067cb4613fc32448dfc34d4bf942494a5fe89d80758bed42b20b9f8c89a7d97/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_GeoTransform",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_read"
+      ],
+      "unavailable_inner_names": [
+        "rs_read"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "eee348c25678632c30984d221cab1351a38e0a288da8ca6a5d42cd6e057f1bc9",
+      "attempt": "apis/7a616e779e4fafb5f5d0/round_00/execution/run_sql_RS_GeoTransform--7a616e779e4fafb5f5d0332777a91fe49ee683777b3dd3727314c5a9ea115d05/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_Height",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_read"
+      ],
+      "unavailable_inner_names": [
+        "rs_read"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "c8b46ba08e72e59da40ba375d01dc35f0c3da8380925abe1c4650ff379f48831",
+      "attempt": "apis/5b74108dcd4cea3cb9d9/round_00/execution/run_sql_RS_Height--5b74108dcd4cea3cb9d928517efdb683a4b9937601a11ca8c8bea9f994a99ee8/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_Intersects",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "st_readraster"
+      ],
+      "unavailable_inner_names": [
+        "st_readraster"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "49ac741e823c4f97a41bb4a14a957e7afce6d0f35c0cbcbc7af8f811d3bd89fd",
+      "attempt": "apis/ca0c44a6c4f13b69cb3a/round_00/execution/run_sql_RS_Intersects--ca0c44a6c4f13b69cb3a82c114ae95ae8b1dbeb1579ca489e0e17a024e6124dc/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_IsEmpty",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_read"
+      ],
+      "unavailable_inner_names": [
+        "rs_read"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "c10505e76c622946c313b9d0822dfc5aaa7d45a2d2576a7fcced0d12c0fc5d58",
+      "attempt": "apis/9b2043d0dd293e59734d/round_00/execution/run_sql_RS_IsEmpty--9b2043d0dd293e59734dec9b25cf1e356acc843f2da0654d2434bc98c4d0187e/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_MinConvexHull",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_read"
+      ],
+      "unavailable_inner_names": [
+        "rs_read"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "d3d7e1dfd0836e5793646673e896efd939f1cc8cdac61ff16ae955612177c509",
+      "attempt": "apis/b18d067d04648e203f9a/round_00/execution/run_sql_RS_MinConvexHull--b18d067d04648e203f9aa2707a8ce92190026acd4f6bbf030790dbfe0c38c763/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_NumBands",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_read"
+      ],
+      "unavailable_inner_names": [
+        "rs_read"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "c483a41dfa9c69c86a2ef8c7f17ef81c8290c27fc673d276154df15e4086e537",
+      "attempt": "apis/2f7e0148ae84b070e778/round_00/execution/run_sql_RS_NumBands--2f7e0148ae84b070e778dbe6b55f72a8b897548ba2f4a3c7c0e8e6379a1bd5f4/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_NumDimensions",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "st_readfromfile"
+      ],
+      "unavailable_inner_names": [
+        "st_readfromfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "e8a29889112019210fab39d450d7b9b56353a9c05a8d6600eb2191964c3aa10f",
+      "attempt": "apis/8711bd51baec22288b7f/round_00/execution/run_sql_RS_NumDimensions--8711bd51baec22288b7f4a3652c3f321cd0393b26b00e56f266c001a8b525c7b/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_PixelAsCentroid",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "st_read"
+      ],
+      "unavailable_inner_names": [
+        "st_read"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "4d7da722534e17aa5d3be9f9a544c11660829272879b2825934d8207ddb5f347",
+      "attempt": "apis/1986e6150e8dc3165ecb/round_00/execution/run_sql_RS_PixelAsCentroid--1986e6150e8dc3165ecba692843f8d0f1ce13fc696073a562f3f0041c1bc48e9/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_PixelAsPoint",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "st_readfromfile"
+      ],
+      "unavailable_inner_names": [
+        "st_readfromfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "eb6900740eaf4db31b0360bf3f11822719e65ed01371b041624cdba5a9c4ee22",
+      "attempt": "apis/2d01936f70f9980dad2e/round_00/execution/run_sql_RS_PixelAsPoint--2d01936f70f9980dad2e801749ca289285a22ceddd689f3d801904f17b7eb755/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_PixelAsPolygon",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_readfromfile"
+      ],
+      "unavailable_inner_names": [
+        "rs_readfromfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "e75ceb167f0e981e83b2760abb3c01a9d4793d2c1a192373968f865b2b645949",
+      "attempt": "apis/b4c8de12d57d4cc99422/round_00/execution/run_sql_RS_PixelAsPolygon--b4c8de12d57d4cc99422d6154d14b81dd8841c60ba77d47b6774ac1a6b1647e0/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_Polygonize",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "st_readraster"
+      ],
+      "unavailable_inner_names": [
+        "st_readraster"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "87829e4ef34c27406805b733208cd7a975d16c07ab80feac26b4e17873230d7d",
+      "attempt": "apis/38b00cc298d71688e97c/round_00/execution/run_sql_RS_Polygonize--38b00cc298d71688e97ca6af0b2273930e3493e09ce014ec32cda4e0b8254754/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_RasterToWorldCoord",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_read"
+      ],
+      "unavailable_inner_names": [
+        "rs_read"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "cb8d7a6243ddd4d17858124a70baa14efbeab4bf26d4e81ad6d898f78c687d55",
+      "attempt": "apis/771e320c4aef740a0e62/round_00/execution/run_sql_RS_RasterToWorldCoord--771e320c4aef740a0e62f3de89d138b26b3a996e35757c3b149bf3939d6c3eb7/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_RasterToWorldCoordX",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_readfile"
+      ],
+      "unavailable_inner_names": [
+        "rs_readfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "66985931ff9b43863ef9410a0ea50d7a0b2534aa3d675104b3a092119c872021",
+      "attempt": "apis/da14c22dd13badf55c6f/round_00/execution/run_sql_RS_RasterToWorldCoordX--da14c22dd13badf55c6fb682e01d6c8e02fc2a005330b8202c44fe8a2d79bd5f/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_RasterToWorldCoordY",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_readfromfile"
+      ],
+      "unavailable_inner_names": [
+        "rs_readfromfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "75a105bd5cf3adfbee81e6ee5a533cf69a0b1f405e6b2a315467f191cf0408b8",
+      "attempt": "apis/a2fefa2f8e347c2bf788/round_00/execution/run_sql_RS_RasterToWorldCoordY--a2fefa2f8e347c2bf7880033686d10a08b3c2d2bdc62200b217e0affedec92bc/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_ReplaceBandNoDataValue",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_readfile"
+      ],
+      "unavailable_inner_names": [
+        "rs_readfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "9e81a00b23c556d6be779e5acbfac5e3f2806d22a57e73f45a1060624e02d97b",
+      "attempt": "apis/30d0b3d2dfaca9912f6d/round_00/execution/run_sql_RS_ReplaceBandNoDataValue--30d0b3d2dfaca9912f6db9862bf674286cabb0a78a7d4fc0511bf4d038f2bc36/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_ReprojectMatch",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_readfile"
+      ],
+      "unavailable_inner_names": [
+        "rs_readfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "610b26e5450b61ac784f1cff0e72b71010fc50c78369762e25ec48b1d36171ad",
+      "attempt": "apis/8b850dbb37f3f90db0bb/round_00/execution/run_sql_RS_ReprojectMatch--8b850dbb37f3f90db0bb890c604ac75a70c7f5033f87f40aef30701bc94e3f2f/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_Resample",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_read"
+      ],
+      "unavailable_inner_names": [
+        "rs_read"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "cfdcc42132e71b5db966b36a072e9eae940853357d5d113fb3a7cb40f8f8d396",
+      "attempt": "apis/86d38c55d9006ed20dce/round_00/execution/run_sql_RS_Resample--86d38c55d9006ed20dce875e43556bb1980bd1a4ba6904286e3f181d033449d8/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_Rotation",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_read"
+      ],
+      "unavailable_inner_names": [
+        "rs_read"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "0a557fb0bac067ec9c30a21e6dd3a61305ed15cc45f6d540e5823f33dc1f0e70",
+      "attempt": "apis/c11b218df4c761e9ff0f/round_00/execution/run_sql_RS_Rotation--c11b218df4c761e9ff0f26f87511813d279d75187956e557628702e6eb0acd40/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_ScaleX",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_readfromfile"
+      ],
+      "unavailable_inner_names": [
+        "rs_readfromfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "7e07a3d9a8f3e09e8e934def0c41ee91480d045442c0c152dbd75dd7a27ad736",
+      "attempt": "apis/2d380ed7551991ef1be5/round_00/execution/run_sql_RS_ScaleX--2d380ed7551991ef1be5443b2d7bffc2be6dc51c2d8c9fb1029d81a65c1b26fc/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_ScaleY",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "st_readfromfile"
+      ],
+      "unavailable_inner_names": [
+        "st_readfromfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "ae04b3c369e6501baf40aa6f0d93d05827f53c0585d1ac765bdcdad62ea4d8a0",
+      "attempt": "apis/8799ec4a624be142590d/round_00/execution/run_sql_RS_ScaleY--8799ec4a624be142590d6c2d4e5040ecc67479b8a66f4f5c70218ebc02d7d6f2/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_SetBandNoDataValue",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_read"
+      ],
+      "unavailable_inner_names": [
+        "rs_read"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "748a863b52b948d9d45b71dc69463959667630a69dd0b6e5b721452a0985648e",
+      "attempt": "apis/c0c7a033b0a7bc531284/round_00/execution/run_sql_RS_SetBandNoDataValue--c0c7a033b0a7bc531284a93e3aa4cbe748f0ea389617dc960750b4de17047778/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_SetCRS",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_readfile"
+      ],
+      "unavailable_inner_names": [
+        "rs_readfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "01a8d1323b4363818fdbac8d750b88f323909d014ed542cdc3a855d544810e50",
+      "attempt": "apis/8fd42af8d0d2e043f897/round_00/execution/run_sql_RS_SetCRS--8fd42af8d0d2e043f89796b369475bfb0a3a2d990a26274a6ddb443b5c375f7f/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_SetGeoReference",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_read"
+      ],
+      "unavailable_inner_names": [
+        "rs_read"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "159589c1760cad19c43ac96cae5363ecf74533846e329b78635110649dc06652",
+      "attempt": "apis/16ccdf782a8e152cfda2/round_00/execution/run_sql_RS_SetGeoReference--16ccdf782a8e152cfda2287a6fe8498842d46f6da16f9ccea4b6144fde8c79c3/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_SetSRID",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_readfile"
+      ],
+      "unavailable_inner_names": [
+        "rs_readfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "6e2eb8cb7e0d62560ff6bb675f2c35d973d7e03a9f724642e8a1590aeff983fc",
+      "attempt": "apis/f7ea5b22421143ff26ba/round_00/execution/run_sql_RS_SetSRID--f7ea5b22421143ff26ba24710f7d268eed71de803711c31aa62536f3a71d5ad7/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_Shape",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "st_readfromfile"
+      ],
+      "unavailable_inner_names": [
+        "st_readfromfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "5d480d09ec9727bd7983938dd2b9033c1f65d0922fc964e4ceb71659a67cd485",
+      "attempt": "apis/435557e62eed03a95f03/round_00/execution/run_sql_RS_Shape--435557e62eed03a95f0364d56cd3dba93eb6bea386894c6565bf74dd26b45ab6/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_SkewX",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "st_readfromfile"
+      ],
+      "unavailable_inner_names": [
+        "st_readfromfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "a1230bc7152505fbb8a9d5c6fb032150aa03be875e9535afaf6e74141826de97",
+      "attempt": "apis/da485ec539de018dbc68/round_00/execution/run_sql_RS_SkewX--da485ec539de018dbc6879ee529eed309fdb01d3f308e92115e06dd7adc40503/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_SkewY",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "st_readfromfile"
+      ],
+      "unavailable_inner_names": [
+        "st_readfromfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "9ed70a2d9b17883fed38a16cb50f48d32d7bf9108d9b6779fd3ef37508ac8b8f",
+      "attempt": "apis/4d1522f0bf4931e13ed3/round_00/execution/run_sql_RS_SkewY--4d1522f0bf4931e13ed3c02f5b96e8ad984d1053b9c4ec550f055ec9542903cc/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_Slice",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "st_readfromfile"
+      ],
+      "unavailable_inner_names": [
+        "st_readfromfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "06026ce3a52b0f2a33f77550bb1ff94b52affee715a5fb693350fc55e1cc7439",
+      "attempt": "apis/0bea67beb44b00bd2ab2/round_00/execution/run_sql_RS_Slice--0bea67beb44b00bd2ab23e2609e1859f30c28ffc2753a1504f41071733150088/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_SliceRange",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_readfile"
+      ],
+      "unavailable_inner_names": [
+        "rs_readfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "54e59035f8d27b3087052d77e7576d7c4e7f37ced9e4787e28a55067a831c31a",
+      "attempt": "apis/f5be1269724a766d429c/round_00/execution/run_sql_RS_SliceRange--f5be1269724a766d429c08b9684e3eaaae92fd5d589c5bb85145a9fcffab8c56/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_SRID",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "st_makeenvelope"
+      ],
+      "unavailable_inner_names": [],
+      "finding": "other or unresolved",
+      "program_sha256": "3c756c76c8fe94f4ec0dcc6eef1743a1332afd9cbf38f666979ffae63da8bdae",
+      "attempt": "apis/9277396cc3aada03731c/round_00/execution/run_sql_RS_SRID--9277396cc3aada03731cde695ad4291acc801129c86583f50b87948be91295b3/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_Stack",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "st_readfromfile"
+      ],
+      "unavailable_inner_names": [
+        "st_readfromfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "3780363881c9621164587b81c1c24d7cc7e3d3ebf657296fd75f1d4573da8862",
+      "attempt": "apis/2df133366223f0bae6bb/round_00/execution/run_sql_RS_Stack--2df133366223f0bae6bb1c72a7769cb89790ff5da73f8ea02db67147a4dc946b/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_SummaryStats",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "st_readfromfile"
+      ],
+      "unavailable_inner_names": [
+        "st_readfromfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "635b7ef099470b66d369d4dae9dc81c738498ef033201c9905731e56651b47f1",
+      "attempt": "apis/e73ddadb720938f64a86/round_00/execution/run_sql_RS_SummaryStats--e73ddadb720938f64a8680ea191d370aef46d76c1d199e05df9894c306bbb3f3/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_SummaryStatsAll",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "st_readfromfile"
+      ],
+      "unavailable_inner_names": [
+        "st_readfromfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "55a3c395663a3aae14e5f7f626ef7e6734cfb535ec0eb26505bd784cdb37093a",
+      "attempt": "apis/f1347a70d8632de06ebc/round_00/execution/run_sql_RS_SummaryStatsAll--f1347a70d8632de06ebcddda6cb3513d14ef9761d68b4ced6b9236bf9dbe1a87/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_UpperLeftX",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_read"
+      ],
+      "unavailable_inner_names": [
+        "rs_read"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "0ac243ff72091b0c150ad7f6f5bebfcd70737c193088c577c70716f237c32b9b",
+      "attempt": "apis/d83da27e765614f32d02/round_00/execution/run_sql_RS_UpperLeftX--d83da27e765614f32d020fc53b0e7aaed8674d6b8cf4ab69caa7684b0a99dac4/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_UpperLeftY",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_read"
+      ],
+      "unavailable_inner_names": [
+        "rs_read"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "9a1dd5364f92501fe84f2a8ba3ab902f66cc38a304b7ba5ef3039d5bb4d6e500",
+      "attempt": "apis/d7465e7e0e18c302b7ac/round_00/execution/run_sql_RS_UpperLeftY--d7465e7e0e18c302b7ac5a78cf68a92a4b07504e967097d8f19bcf8a691cfe7e/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_Value",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "st_readraster"
+      ],
+      "unavailable_inner_names": [
+        "st_readraster"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "fe0de3f4ad3772b139a6fae0356aacb9d044747fe76f7ae226180f7c2dc49c47",
+      "attempt": "apis/0acf9c49aff19b6cf259/round_00/execution/run_sql_RS_Value--0acf9c49aff19b6cf2597dad8cb10972a34ebe1789f86646404dd15d9fbcea50/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_Values",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "st_readfromfile"
+      ],
+      "unavailable_inner_names": [
+        "st_readfromfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "f271e74e0dfb8f19b4b51dc54c43a55c2f40098cc1b3e4acfc24c7e2bc45e653",
+      "attempt": "apis/842fa06245910edf734c/round_00/execution/run_sql_RS_Values--842fa06245910edf734cd5e9e3697d56db2e324eaaf9b3655c9a7dbdf7394b29/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_Width",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_read"
+      ],
+      "unavailable_inner_names": [
+        "rs_read"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "8295c50d4d02b641ecb35ae79e69365f66b664a0e9984f49c2f3367fedf11ded",
+      "attempt": "apis/81f0bc50ea42364a1b2a/round_00/execution/run_sql_RS_Width--81f0bc50ea42364a1b2af26b563d79a33b6d1797600f3acb389e580c89681fd6/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_Within",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "st_readfromfile"
+      ],
+      "unavailable_inner_names": [
+        "st_readfromfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "38ab9a562ebc5dab782b2a0d2c48794104636c1b015d656ad45bda1ba39c5b67",
+      "attempt": "apis/f46ef83dc94aa5e63527/round_00/execution/run_sql_RS_Within--f46ef83dc94aa5e635279fabc2fcb9581833ebe64d40fa769629d5f60de99962/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_WorldToRasterCoord",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_read"
+      ],
+      "unavailable_inner_names": [
+        "rs_read"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "b95bdbefe19f90ad54ff879e62fd065e8bca188fc3c22113bab35587a8dfef16",
+      "attempt": "apis/784d63eb4ba7a8961497/round_00/execution/run_sql_RS_WorldToRasterCoord--784d63eb4ba7a8961497b117b03313c78f0e6099b6832b058d8ff7c301f369cf/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_WorldToRasterCoordX",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_read"
+      ],
+      "unavailable_inner_names": [
+        "rs_read"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "90d422b4cc8adcb60d7c3120a402d45128c3dab05d2cec5337a291847a0af07b",
+      "attempt": "apis/8cf3ea0dd43486c4fdb2/round_00/execution/run_sql_RS_WorldToRasterCoordX--8cf3ea0dd43486c4fdb235585b7286e92a3e823f9b208243de0681c0ab6b5cab/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_WorldToRasterCoordY",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_readfile"
+      ],
+      "unavailable_inner_names": [
+        "rs_readfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "f3b6b53b8e0e8e6b2920c5b2b2fd95e7a75e50954ac18c12cc0d5b3b5c04510b",
+      "attempt": "apis/174eb33f5ddcb36872fd/round_00/execution/run_sql_RS_WorldToRasterCoordY--174eb33f5ddcb36872fded2dbcb6f467922bdf54fd6e75d2dde5a08a8f41d215/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_ZonalStats",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "st_readraster"
+      ],
+      "unavailable_inner_names": [
+        "st_readraster"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "f240046fcfb6617272250ff6548f4d8f13f5597bba6d28e60eeba1397da8174c",
+      "attempt": "apis/4f4b4af270c804139d53/round_00/execution/run_sql_RS_ZonalStats--4f4b4af270c804139d53307d81fda314ef1414c0f12e49a702af722d560c19bd/attempt_0001"
+    },
+    {
+      "condition": "original",
+      "api": "sql:RS_ZonalStatsAll",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "st_readfromfile"
+      ],
+      "unavailable_inner_names": [
+        "st_readfromfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "0bccf10202d2f4a75aee62ddf7b6abc75b2536a17d28f371919a4f21e61c7505",
+      "attempt": "apis/146fec610a0053a05a94/round_00/execution/run_sql_RS_ZonalStatsAll--146fec610a0053a05a944890850d2c3ecd2da0f3c71298e3a3791a8d7019f518/attempt_0001"
+    },
+    {
+      "condition": "generated_d1",
+      "api": "sql:RS_AsGeoTiff",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "st_makeenvelope"
+      ],
+      "unavailable_inner_names": [],
+      "finding": "other or unresolved",
+      "program_sha256": "58b8ad417e135ba63afa6af4ae82dbc093a1d117f3120fa91e191c10aac0ba4f",
+      "attempt": "apis/ef4c8603bac37a37f00d/round_00/execution/run_sql_RS_AsGeoTiff--ef4c8603bac37a37f00dd09b9798b2952260278e4db13828f11595fc0cd52ca7/attempt_0001"
+    },
+    {
+      "condition": "generated_d1",
+      "api": "sql:RS_BandPath",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "st_makeemptyraster"
+      ],
+      "unavailable_inner_names": [
+        "st_makeemptyraster"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "df6825be17c89cea1dd956ff3b257fd92fb9820f3a9acffdd5cf08c0e01f4487",
+      "attempt": "apis/70c30a94ff883ecdc21f/round_00/execution/run_sql_RS_BandPath--70c30a94ff883ecdc21fa04c591a8161e786d78cb2bbb428c95758e15e4ecd74/attempt_0001"
+    },
+    {
+      "condition": "generated_d1",
+      "api": "sql:RS_BandToDim",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "st_readfromfile"
+      ],
+      "unavailable_inner_names": [
+        "st_readfromfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "f01cdc1287fbb90ae7fe3e33a8c0d0986996b997349b52f7451e55ee8f313730",
+      "attempt": "apis/693e2c18dbbd839e930a/round_00/execution/run_sql_RS_BandToDim--693e2c18dbbd839e930afb5ca9578295de1e241cc267dd9d1c4a6ab7c15bd959/attempt_0001"
+    },
+    {
+      "condition": "generated_d1",
+      "api": "sql:RS_Clip",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "st_makeenvelope"
+      ],
+      "unavailable_inner_names": [],
+      "finding": "other or unresolved",
+      "program_sha256": "db2f4ae7dda038a75ea589efd9aeea1b5c7f45308a02cf4c32fd167bd4f10bd2",
+      "attempt": "apis/d1bc4aa96a49daa6b00e/round_00/execution/run_sql_RS_Clip--d1bc4aa96a49daa6b00ea91b6a696bc8408e157d62cdf5d52f9dc5ad2472773b/attempt_0001"
+    },
+    {
+      "condition": "generated_d1",
+      "api": "sql:RS_IsEmpty",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_read"
+      ],
+      "unavailable_inner_names": [
+        "rs_read"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "514b39e2bd5826aeee3c4c655df1875be02b1a5c112bc0ff96ebf41e2816a3bc",
+      "attempt": "apis/9b2043d0dd293e59734d/round_00/execution/run_sql_RS_IsEmpty--9b2043d0dd293e59734dec9b25cf1e356acc843f2da0654d2434bc98c4d0187e/attempt_0001"
+    },
+    {
+      "condition": "generated_d1",
+      "api": "sql:RS_MinConvexHull",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "binary_file_read"
+      ],
+      "unavailable_inner_names": [
+        "binary_file_read"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "e84abb4e13590d62e8f73a5ef92d40a66ae2a7dc99153b2f75d067655f19b236",
+      "attempt": "apis/b18d067d04648e203f9a/round_00/execution/run_sql_RS_MinConvexHull--b18d067d04648e203f9aa2707a8ce92190026acd4f6bbf030790dbfe0c38c763/attempt_0001"
+    },
+    {
+      "condition": "generated_d1",
+      "api": "sql:RS_PixelAsPolygon",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "st_readfromfile"
+      ],
+      "unavailable_inner_names": [
+        "st_readfromfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "ecdc1da79750c4a9d4544fe3d1f13b8bbdeda34d3bd4932eb5c48986c9b9278b",
+      "attempt": "apis/b4c8de12d57d4cc99422/round_00/execution/run_sql_RS_PixelAsPolygon--b4c8de12d57d4cc99422d6154d14b81dd8841c60ba77d47b6774ac1a6b1647e0/attempt_0001"
+    },
+    {
+      "condition": "generated_d1",
+      "api": "sql:RS_ReplaceBandNoDataValue",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_readfromfile"
+      ],
+      "unavailable_inner_names": [
+        "rs_readfromfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "212ed08c6b2c4b7f0a992d50d296d88b47fe5ba6125a033e03f8fae9d72bedf0",
+      "attempt": "apis/30d0b3d2dfaca9912f6d/round_00/execution/run_sql_RS_ReplaceBandNoDataValue--30d0b3d2dfaca9912f6db9862bf674286cabb0a78a7d4fc0511bf4d038f2bc36/attempt_0001"
+    },
+    {
+      "condition": "generated_d1",
+      "api": "sql:RS_Resample",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_readfile"
+      ],
+      "unavailable_inner_names": [
+        "rs_readfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "166022f6d02b4862eada5942cf7a55dd6e4383e1946629dfd72988a79a9cf6f4",
+      "attempt": "apis/86d38c55d9006ed20dce/round_00/execution/run_sql_RS_Resample--86d38c55d9006ed20dce875e43556bb1980bd1a4ba6904286e3f181d033449d8/attempt_0001"
+    },
+    {
+      "condition": "generated_d1",
+      "api": "sql:RS_SetCRS",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_read"
+      ],
+      "unavailable_inner_names": [
+        "rs_read"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "1183ff1f47106ca99da44d52f2f741d37e2855728f1d2f1b7ed44f41398f64e7",
+      "attempt": "apis/8fd42af8d0d2e043f897/round_00/execution/run_sql_RS_SetCRS--8fd42af8d0d2e043f89796b369475bfb0a3a2d990a26274a6ddb443b5c375f7f/attempt_0001"
+    },
+    {
+      "condition": "generated_d1",
+      "api": "sql:RS_SetGeoReference",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_read"
+      ],
+      "unavailable_inner_names": [
+        "rs_read"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "7b9fe31c16d309c57bcb9b9e9c1b1b7fd42decb1114b513a0046b034cf0516cb",
+      "attempt": "apis/16ccdf782a8e152cfda2/round_00/execution/run_sql_RS_SetGeoReference--16ccdf782a8e152cfda2287a6fe8498842d46f6da16f9ccea4b6144fde8c79c3/attempt_0001"
+    },
+    {
+      "condition": "generated_d1",
+      "api": "sql:RS_Slice",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_makeemptyraster"
+      ],
+      "unavailable_inner_names": [],
+      "finding": "other or unresolved",
+      "program_sha256": "aad26304316d4afdc8486cb7b639440ff713d5a0d6a8b64b7a1e507688664955",
+      "attempt": "apis/0bea67beb44b00bd2ab2/round_00/execution/run_sql_RS_Slice--0bea67beb44b00bd2ab23e2609e1859f30c28ffc2753a1504f41071733150088/attempt_0001"
+    },
+    {
+      "condition": "generated_d1",
+      "api": "sql:RS_SliceRange",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "st_readfromfile"
+      ],
+      "unavailable_inner_names": [
+        "st_readfromfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "915f4d463983c917391c8b9ef9a7e7367c48bfe16ec146b589a5d958267a3d47",
+      "attempt": "apis/f5be1269724a766d429c/round_00/execution/run_sql_RS_SliceRange--f5be1269724a766d429c08b9684e3eaaae92fd5d589c5bb85145a9fcffab8c56/attempt_0001"
+    },
+    {
+      "condition": "generated_d1",
+      "api": "sql:RS_Stack",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "(other argument)"
+      ],
+      "unavailable_inner_names": [],
+      "finding": "other or unresolved",
+      "program_sha256": "29e4c3646537cd46386539ac9c206928597072b8b967a99f7bd89e5699306ee6",
+      "attempt": "apis/2df133366223f0bae6bb/round_00/execution/run_sql_RS_Stack--2df133366223f0bae6bb1c72a7769cb89790ff5da73f8ea02db67147a4dc946b/attempt_0001"
+    },
+    {
+      "condition": "generated_d1",
+      "api": "sql:RS_SummaryStats",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_read"
+      ],
+      "unavailable_inner_names": [
+        "rs_read"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "f65589091344fb7eee4e78d131fa0ec3f81ec9ba1660b811f1daf2188138c9c3",
+      "attempt": "apis/e73ddadb720938f64a86/round_00/execution/run_sql_RS_SummaryStats--e73ddadb720938f64a8680ea191d370aef46d76c1d199e05df9894c306bbb3f3/attempt_0001"
+    },
+    {
+      "condition": "generated_d1",
+      "api": "sql:RS_SummaryStatsAll",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_makebinary"
+      ],
+      "unavailable_inner_names": [
+        "rs_makebinary"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "a4f7f0b43d5cae4ad719e602f8b4f3350751d34f9cec02431003efa1e83b8a18",
+      "attempt": "apis/f1347a70d8632de06ebc/round_00/execution/run_sql_RS_SummaryStatsAll--f1347a70d8632de06ebcddda6cb3513d14ef9761d68b4ced6b9236bf9dbe1a87/attempt_0001"
+    },
+    {
+      "condition": "generated_d1",
+      "api": "sql:RS_Tile",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "st_readfromfile"
+      ],
+      "unavailable_inner_names": [
+        "st_readfromfile"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "542fd7fb414cfb42e0fd0ce532f7cc103b99c0baa40b36dbad296d1e54c2c998",
+      "attempt": "apis/7a8814b166fb0ca8965b/round_00/execution/run_sql_RS_Tile--7a8814b166fb0ca8965bab61a6c2f1ce3988d282cfb4713fb9e6feb673cc578a/attempt_0001"
+    },
+    {
+      "condition": "generated_d1",
+      "api": "sql:RS_Values",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "read_binary"
+      ],
+      "unavailable_inner_names": [
+        "read_binary"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "cc1543e6340272f32cff68942a7fdb946020472b053e3dd4140b72de1df107f0",
+      "attempt": "apis/842fa06245910edf734c/round_00/execution/run_sql_RS_Values--842fa06245910edf734cd5e9e3697d56db2e324eaaf9b3655c9a7dbdf7394b29/attempt_0001"
+    },
+    {
+      "condition": "generated_d1",
+      "api": "sql:RS_WorldToRasterCoord",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_read"
+      ],
+      "unavailable_inner_names": [
+        "rs_read"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "2f2d14ecf6876772b003f75a62ae98c06060c7a5054755e0828163afbe59d813",
+      "attempt": "apis/784d63eb4ba7a8961497/round_00/execution/run_sql_RS_WorldToRasterCoord--784d63eb4ba7a8961497b117b03313c78f0e6099b6832b058d8ff7c301f369cf/attempt_0001"
+    },
+    {
+      "condition": "generated_d1",
+      "api": "sql:RS_ZonalStats",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "rs_read"
+      ],
+      "unavailable_inner_names": [
+        "rs_read"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "a9a95da148b060d34a20afa602e0c0ac6028f9977f0ed0e3ca0e63b12846ad12",
+      "attempt": "apis/4f4b4af270c804139d53/round_00/execution/run_sql_RS_ZonalStats--4f4b4af270c804139d53307d81fda314ef1414c0f12e49a702af722d560c19bd/attempt_0001"
+    },
+    {
+      "condition": "generated_d1",
+      "api": "sql:RS_ZonalStatsAll",
+      "missing_loader": "rs_fromgeotiff",
+      "inner_names": [
+        "read_binary"
+      ],
+      "unavailable_inner_names": [
+        "read_binary"
+      ],
+      "finding": "all visible calls use an unavailable inner name",
+      "program_sha256": "0c386558208cef7dfd0f83222427f64885ab3485ee0c5b34f13afa4044fb4873",
+      "attempt": "apis/146fec610a0053a05a94/round_00/execution/run_sql_RS_ZonalStatsAll--146fec610a0053a05a944890850d2c3ecd2da0f3c71298e3a3791a8d7019f518/attempt_0001"
+    }
+  ],
+  "model_calls": 0,
+  "scored_trials": 0
+}
