@@ -11,6 +11,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from scripts.sedonadb import sedona_runtime
 from scripts.sedonadb.prepare_treatment_controls import check_corrected_caller
 
 
@@ -51,7 +52,7 @@ def main():
     parser.add_argument("--runtime-python", required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    helper = Path(__file__).resolve().parents[2] / "scripts/sedonadb"
+    helper = Path(sedona_runtime.__file__).resolve().parent
     records = []
     for job in json.loads(load(args.authoring_plan))["hints"]:
         package = json.loads(load(job["readiness"]["path"]))
