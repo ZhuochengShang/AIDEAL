@@ -46,6 +46,16 @@ These cases illustrate a gain and a regression. They were selected after inspect
 
 The six follow-ups compare Original and D1 with aliases, hints, or both. All six audience scores remain pending. The lab is building the two proposed aliases and one source hint for paired execution checks. Two MDAnalysis audience evaluations are running concurrently.
 
+### Inspect the two proposed source edits
+
+The loader change registers two names with SedonaDB's existing SQL function. The tile change adds one sentence to the existing error inside `explode_raster_tiles`. The combined source differs from Original on exactly those two lines. [Exact proposed Rust changes](recovery-2026-12-16-sedonadb/CANDIDATE_SOURCE.patch)
+
+We checked the experimental repository against the live build inputs. The public Original snapshot and the pinned Apache commit `751453f` have the same Git source tree, `6df26bb6d03c599737addb7002b41d37806c1889`. The public D1 snapshot adds one file, `docs/LLM_readme.md`. Its 691,431 bytes match the document used by the measured D1 run (SHA-256 `27b3059378679f01cd7343a0fbb110dcd1e0a4161d45e15e6ad4c1f2e6515e63`). Applying the proposed patch to fresh copies of the two affected files from either snapshot reproduced the cluster's candidate files byte for byte. The November alias, hint and combined branches still point at the corresponding baseline snapshots. [Original snapshot](https://github.com/ZhuochengShang/AIDEAL-SedonaDB/tree/64d0e42731f4014da53aed40ae7bd9e2964330ab) · [Generated README](https://github.com/ZhuochengShang/AIDEAL-SedonaDB/blob/3c55de8b087ec181741c4890241f8cedb00de499/docs/LLM_readme.md)
+
+The frozen audience scaffold checks that a query using the requested SQL function materializes a result. It records the program and diagnostic, but its final print statement contains only `__DONE__`. Consequently, an alias name in the program by itself cannot establish that the call succeeded. This matters when the alias is nested in the query for another API. The source patch, paired behavior checks and audience outcomes each answer a separate question.
+
+### Build and evaluation status
+
 The first treatment build stopped before any audience call. CMake picked an incomplete installed S2 configuration and could not resolve the geometry library. With the same input paths, the old setup reproduced the failure. The corrected setup selected the pinned S2 source and generated its build target. The lab restarted all variants in a fresh build directory with the same two alias proposals, one hint proposal, and evaluation settings. [Dependency comparison](recovery-2026-12-16-sedonadb/S2_RESOLUTION_CHECK.json)
 
 The corrected run staged all four source variants. At 11:52 p.m. the locked release build was compiling Rust and C dependencies for the baseline wheel. The treatment wheels and their paired checks are still pending. In parallel, four independent geometry microbenchmark candidates passed 24 software controls in 11.79 seconds using two workers. These checks used no model calls. [Four public task contracts and receipts](https://github.com/ZhuochengShang/AIDEAL/blob/2df5a13/evidence/independent_bank_candidates/2026-12-16-parallel/sedonadb/FOUR_GEOMETRY_CASES.json)

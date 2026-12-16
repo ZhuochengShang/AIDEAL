@@ -1,0 +1,18 @@
+diff --git a/rust/sedona-raster-gdal/src/rs_from_gdal_raster.rs b/rust/sedona-raster-gdal/src/rs_from_gdal_raster.rs
+index 47c4d2a5625704cb620a3cc51ada87b694bb7f27..06cab28fd678f9ef8b7fec81b116dee25a6b6265 100644
+--- a/rust/sedona-raster-gdal/src/rs_from_gdal_raster.rs
++++ b/rust/sedona-raster-gdal/src/rs_from_gdal_raster.rs
+@@ -62,3 +62,3 @@ pub fn rs_from_gdal_raster_udf() -> SedonaScalarUDF {
+     // and NEEDS_PIXELS_METADATA_KEY does not apply.
+-    .with_metadata(RETURNS_BYTES_METADATA_KEY, "true")
++    .with_metadata(RETURNS_BYTES_METADATA_KEY, "true").with_aliases(vec!["rs_fromgeotiff".to_string(), "st_fromgeoraster".to_string()])
+ }
+diff --git a/rust/sedona-raster-gdal/src/rs_tile.rs b/rust/sedona-raster-gdal/src/rs_tile.rs
+index c5f59486628352aa8f208f4386f01130ddd676a6..a5c7b665fda7772b4d2bb1c2bf9c1c6c4d48bb5b 100644
+--- a/rust/sedona-raster-gdal/src/rs_tile.rs
++++ b/rust/sedona-raster-gdal/src/rs_tile.rs
+@@ -398,3 +398,3 @@ fn explode_raster_tiles(
+     if params.nodata.is_some() && !params.pad_with_nodata {
+-        return exec_err!("RS_Tile: nodata is only meaningful with pad_with_nodata = true");
++        return exec_err!("RS_Tile: nodata is only meaningful with pad_with_nodata = true [AIDEAL fix:RS_Tile_nodata_constraint] Set pad_with_no_data to true or remove the no_data_value argument.");
+     }
