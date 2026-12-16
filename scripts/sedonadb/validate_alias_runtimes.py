@@ -81,6 +81,7 @@ def open_build(path: Path) -> dict:
                 {key: item for key, item in inputs.items() if key != "sha256"})
             or inputs.get("source_revision") != value.get("source_revision")
             or set(inputs.get("available_factors", [])) != factors
+            or inputs.get("baseline_policy") != "compile_from_pinned_worktree"
             or inputs.get("alias_candidate") != value.get("alias_candidate")
             or inputs.get("hint_proposal") != value.get("hint_proposal")):
         raise ValueError("SedonaDB treatment build inputs changed")
@@ -183,6 +184,46 @@ def calculate_checks(candidate: dict, baseline_payload: dict,
     return checks
 
 
+def verify_alias_static_evidence(value: dict, candidate_path: Path) -> tuple[dict, dict]:
+    """Verify the candidate, control plan, worker, and all bound development evidence."""
+    candidate_path = Path(candidate_path).resolve(strict=True)
+    candidate = load(candidate_path)
+    if (candidate.get("schema") != "aideal.registered-sql-alias-candidate/v1"
+            or candidate.get("status") != "unvalidated"
+            or candidate.get("sha256") != digest(
+                {key: item for key, item in candidate.items() if key != "sha256"})
+            or not all(verify_artifact(ref) for ref in candidate.get("artifacts", []))):
+        raise ValueError("Alias validation candidate changed")
+    for key in ("plan", "worker"):
+        ref = value.get(key, {})
+        if (not isinstance(ref, dict) or set(ref) != {"path", "sha256"}
+                or bind(ref.get("path", "")) != ref):
+            raise ValueError("Alias validation plan or worker changed")
+    plan = load(value["plan"]["path"])
+    if (plan.get("schema") != "aideal.sedonadb_alias_control_plan.v1"
+            or plan.get("split") != "development"
+            or plan.get("held_out_evidence_included") is not False
+            or plan.get("evidence_relation") != "adaptive_same_api_bank_prior_r0"
+            or plan.get("causal_scope") != "adaptive_same_bank"
+            or plan.get("fresh_evaluation_required") is not True
+            or plan.get("sha256") != digest(
+                {key: item for key, item in plan.items() if key != "sha256"})
+            or not isinstance(plan.get("cases"), list) or not plan["cases"]
+            or not all(verify_artifact(ref)
+                       for rows in plan.get("evidence", {}).values()
+                       for ref in rows.values())
+            or not all(verify_artifact(plan.get(key, {}))
+                       for key in ("candidate", "ledger", "selected_manifest"))
+            or not all(verify_artifact(ref)
+                       for ref in plan.get("development_results", []))):
+        raise ValueError("Alias validation control plan changed")
+    plan_candidate = plan["candidate"]
+    if (plan_candidate.get("path") != str(candidate_path)
+            or plan_candidate.get("sha256") != bind(candidate_path)["sha256"]):
+        raise ValueError("Alias control plan belongs to another candidate")
+    return candidate, plan
+
+
 def verify_alias_validation(path: Path, build_path: Path, candidate_path: Path) -> dict:
     """Replay saved alias controls, coverage, and baseline comparisons."""
     path, build_path, candidate_path = (Path(item).resolve(strict=True)
@@ -201,8 +242,7 @@ def verify_alias_validation(path: Path, build_path: Path, candidate_path: Path) 
     expected_executions = {"baseline", *treatment_variants}
     if not treatment_variants or set(value.get("executions", {})) != expected_executions:
         raise ValueError("Changed or incomplete SQL alias validation")
-    candidate = load(candidate_path)
-    plan = load(value["plan"]["path"])
+    candidate, plan = verify_alias_static_evidence(value, candidate_path)
     proposed = {(row["target_function"], row["name"]) for row in candidate["aliases"]}
     planned = {(row["target_function"], row["alias"]) for row in plan["cases"]}
     if proposed != planned or len(planned) != len(plan["cases"]):

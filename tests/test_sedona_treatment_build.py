@@ -5,7 +5,7 @@ import sys
 import tempfile
 import unittest
 
-from workflow.ablation import bind as full_bind
+from workflow.ablation import bind as full_bind, save, seal_record
 from scripts.sedonadb.build_treatment_runtimes import (
     _expected_variant_bytes,
     enabled_variants,
@@ -13,7 +13,9 @@ from scripts.sedonadb.build_treatment_runtimes import (
     runtime_command,
     stage_worktree,
     verify_clean_baseline,
+    bind as runtime_bind,
 )
+from scripts.sedonadb.validate_alias_runtimes import verify_alias_static_evidence
 from scripts.sedonadb.validate_alias_runtimes import calculate_checks
 
 
@@ -117,6 +119,43 @@ class SedonaTreatmentBuildTests(unittest.TestCase):
         self.assertIn("--alias-map-sha256", command)
         self.assertIn("--site-sha256", command)
         self.assertIn('"{test_file}"', command)
+
+    def test_alias_replay_binds_plan_worker_and_development_evidence(self):
+        artifact = self.root / "artifact.txt"; artifact.write_text("evidence\n")
+        candidate = self.root / "candidate.json"
+        save(candidate, seal_record({
+            "schema": "aideal.registered-sql-alias-candidate/v1",
+            "status": "unvalidated", "aliases": [], "proofs": [],
+            "sources": [], "artifacts": [full_bind(artifact)],
+        }))
+        ledger = self.root / "ledger.json"; ledger.write_text("{}\n")
+        selected = self.root / "selected.json"; selected.write_text("[]\n")
+        result = self.root / "result.json"; result.write_text("{}\n")
+        plan = self.root / "plan.json"
+        save(plan, seal_record({
+            "schema": "aideal.sedonadb_alias_control_plan.v1",
+            "split": "development", "held_out_evidence_included": False,
+            "evidence_relation": "adaptive_same_api_bank_prior_r0",
+            "causal_scope": "adaptive_same_bank", "fresh_evaluation_required": True,
+            "candidate": full_bind(candidate), "ledger": full_bind(ledger),
+            "selected_manifest": full_bind(selected),
+            "development_results": [full_bind(result)],
+            "cases": [{"target_function": "sql:ST_Test", "alias": "ST_Clear"}],
+            "evidence": {"ST_Clear": {"program": full_bind(artifact)}},
+        }))
+        worker = self.root / "worker.py"; worker.write_text("# worker\n")
+        validation = {"plan": runtime_bind(plan), "worker": runtime_bind(worker)}
+        opened_candidate, opened_plan = verify_alias_static_evidence(
+            validation, candidate)
+        self.assertEqual("unvalidated", opened_candidate["status"])
+        self.assertEqual("development", opened_plan["split"])
+        worker.write_text("# changed worker\n")
+        with self.assertRaisesRegex(ValueError, "plan or worker changed"):
+            verify_alias_static_evidence(validation, candidate)
+        worker.write_text("# worker\n")
+        plan.write_text(plan.read_text() + "\n")
+        with self.assertRaisesRegex(ValueError, "plan or worker changed"):
+            verify_alias_static_evidence(validation, candidate)
 
 
 if __name__ == "__main__":

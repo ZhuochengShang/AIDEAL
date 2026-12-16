@@ -102,7 +102,8 @@ is usable, only its two conditions (`A`/`D1+A` or `H`/`D1+H`) are admitted.
 
 Builds share the sequential Cargo cache `cargo-target/shared`; source worktrees,
 wheels, installed trees, commands, and receipts remain isolated and hash-bound.
-A reused baseline wheel requires a `record_baseline_wheel.py` receipt.
+Admission always compiles the baseline from its clean pinned worktree. An
+external wheel or smoke build is never reused as the admitted baseline.
 
 ```sh
 python -m scripts.sedonadb.record_development_split \
@@ -119,7 +120,6 @@ python -m scripts.sedonadb.run_treatment_admission \
   --source-revision 751453f04cd6e09842adf3073b2b3dac7d1777bc \
   --selected-manifest SELECTED_API_BANK.json --maturin MATURIN \
   --python MEASURED_PYTHON --expected-registry EXPECTED_REGISTRY.json \
-  --baseline-wheel BASELINE.whl --baseline-wheel-receipt BASELINE_BUILD.json \
   --output NEW_ADMISSION_DIRECTORY
 ```
 

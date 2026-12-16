@@ -6,6 +6,7 @@ import shlex
 import shutil
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from scripts.sedonadb.freeze_treatment_conditions import (
     CONDITIONS, build_specs, frozen_runtime_command, json_digest, selected_ids,
@@ -207,6 +208,12 @@ class SedonaTreatmentFreezeTests(unittest.TestCase):
             "hint_treatment_sha256": self.hint_sha,
             "runtimes": runtimes,
         }))
+        replay_patch = patch(
+            "scripts.sedonadb.freeze_treatment_conditions.verify_alias_validation",
+            side_effect=lambda path, build, candidate: json.loads(Path(path).read_text()),
+        )
+        self.alias_replay = replay_patch.start()
+        self.addCleanup(replay_patch.stop)
 
     def test_six_specs_keep_documents_and_treatments_orthogonal(self):
         ids = selected_ids(self.selected)
@@ -272,6 +279,12 @@ class SedonaTreatmentFreezeTests(unittest.TestCase):
         self.assertIn(digest(self.alias_map), value["runtimes"]["alias"]["command"])
         validated = validated_runtimes(self.manifest, self.ids, digest(self.selected))
         self.assertEqual("validated", validated["status"])
+        self.assertGreater(self.alias_replay.call_count, 0)
+
+    def test_alias_replay_failure_blocks_freeze(self):
+        self.alias_replay.side_effect = ValueError("alias plan changed")
+        with self.assertRaisesRegex(ValueError, "alias plan changed"):
+            validated_runtimes(self.manifest, self.ids, digest(self.selected))
 
     def test_runtime_tree_is_replayed_at_freeze(self):
         (self.root / "site-alias/sedonadb.py").write_text("# changed after admission\n")

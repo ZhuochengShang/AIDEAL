@@ -21,6 +21,8 @@ import shutil
 import subprocess
 import time
 
+from scripts.sedonadb.validate_alias_runtimes import verify_alias_validation
+
 
 CONDITIONS = {
     "aliases": {"paper": "A", "readme": False, "runtime": "alias"},
@@ -173,6 +175,13 @@ def verify_alias_admission(ref: object, *, combined_expected: bool) -> dict:
     validation = verify_sealed(
         load(Path(value["validation"]["path"])),
         schema="aideal.sedonadb_alias_runtime_validation.v1", status="validated")
+    replayed = verify_alias_validation(
+        Path(value["validation"]["path"]),
+        Path(value["build"]["path"]),
+        Path(value["candidate"]["path"]),
+    )
+    if replayed != validation:
+        raise ValueError("Alias admission replay differs from its saved validation")
     expected_executions = {"baseline", "alias"} | \
         ({"combined"} if combined_expected else set())
     if (validation.get("build") != value["build"]

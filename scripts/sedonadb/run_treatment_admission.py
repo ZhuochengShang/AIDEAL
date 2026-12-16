@@ -161,8 +161,6 @@ def main() -> int:
     parser.add_argument("--maturin", type=Path, required=True)
     parser.add_argument("--python", type=Path, required=True)
     parser.add_argument("--expected-registry", type=Path, required=True)
-    parser.add_argument("--baseline-wheel", type=Path)
-    parser.add_argument("--baseline-wheel-receipt", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--wait-seconds", type=int, default=86400)
     parser.add_argument("--poll-seconds", type=int, default=10)
@@ -275,13 +273,6 @@ def main() -> int:
         build_argv.extend(["--alias-candidate", alias_candidate])
     if hint_available:
         build_argv.extend(["--hint-proposal", hint_proposal])
-    if args.baseline_wheel:
-        if not args.baseline_wheel_receipt:
-            parser.error("--baseline-wheel requires --baseline-wheel-receipt")
-        build_argv.extend(["--baseline-wheel", args.baseline_wheel,
-                           "--baseline-wheel-receipt", args.baseline_wheel_receipt])
-    elif args.baseline_wheel_receipt:
-        parser.error("--baseline-wheel-receipt requires --baseline-wheel")
     run(build_argv, output / "steps/01-build.json")
     build = build_root / "BUILD.json"
 

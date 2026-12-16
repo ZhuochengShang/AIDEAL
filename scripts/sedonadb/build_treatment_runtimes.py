@@ -24,7 +24,6 @@ import os
 from pathlib import Path
 import re
 import shlex
-import shutil
 import subprocess
 import time
 
@@ -83,20 +82,6 @@ def write_tree_manifest(root: Path, path: Path) -> dict:
              "files": rows}
     atomic_json(path, value)
     return bind(path)
-
-
-def open_baseline_wheel_receipt(path: Path, wheel: Path, revision: str) -> dict:
-    path, wheel = path.resolve(strict=True), wheel.resolve(strict=True)
-    value = load(path)
-    if (value.get("schema") != "aideal.sedonadb_baseline_wheel.v1"
-            or value.get("status") != "built"
-            or value.get("source_revision") != revision
-            or value.get("wheel") != bind(wheel)
-            or value.get("sha256") != digest(
-                {key: item for key, item in value.items() if key != "sha256"})
-            or not all(verify_artifact(ref) for ref in value.get("artifacts", []))):
-        raise ValueError("Reused baseline wheel lacks exact source/build provenance")
-    return value
 
 
 def atomic_json(path: Path, value) -> None:
@@ -279,8 +264,7 @@ def stage_worktree(baseline_root: Path, destination: Path, revision: str,
 
 def build_runtime(source: Path, variant: str, output: Path, maturin: Path,
                   python: Path, preflight: Path, expected_registry: Path,
-                  target_root: Path, existing_wheel: Path | None = None,
-                  existing_receipt: Path | None = None) -> dict:
+                  target_root: Path) -> dict:
     wheel_root = output / "wheels" / variant
     site_root = output / "site-packages" / variant
     wheel_root.mkdir(parents=True)
@@ -291,17 +275,8 @@ def build_runtime(source: Path, variant: str, output: Path, maturin: Path,
     # wheel, source, installation, and validation receipts remain isolated.
     env["CARGO_TARGET_DIR"] = str(target_root / "shared")
     env["CARGO_TERM_COLOR"] = "never"
-    if existing_wheel is None:
-        built = run([maturin, "build", "--release", "--locked", "--out", wheel_root],
-                    cwd=source / "python/sedonadb", env=env, timeout=14400)
-    else:
-        existing_wheel = existing_wheel.resolve(strict=True)
-        destination = wheel_root / existing_wheel.name
-        shutil.copy2(existing_wheel, destination)
-        built = {"argv": [], "cwd": None, "returncode": 0, "stdout": "",
-                 "stderr": "", "seconds": 0.0,
-                 "reused_existing_baseline_wheel": bind(existing_wheel),
-                 "baseline_build_receipt": bind(existing_receipt)}
+    built = run([maturin, "build", "--release", "--locked", "--out", wheel_root],
+                cwd=source / "python/sedonadb", env=env, timeout=14400)
     wheels = sorted(wheel_root.glob("*.whl"))
     if len(wheels) != 1:
         raise ValueError("Each SedonaDB treatment must build exactly one wheel")
@@ -358,10 +333,6 @@ def main() -> int:
     parser.add_argument("--expected-registry", type=Path, required=True)
     parser.add_argument("--runtime-helper", type=Path, required=True)
     parser.add_argument("--runtime-launcher", type=Path, required=True)
-    parser.add_argument("--baseline-wheel", type=Path,
-                        help="Reuse an already built exact-revision baseline wheel")
-    parser.add_argument("--baseline-wheel-receipt", type=Path,
-                        help="Hash-bound source/build receipt for --baseline-wheel")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     baseline = args.baseline_source.resolve(strict=True)
@@ -377,11 +348,6 @@ def main() -> int:
     verify_clean_baseline(baseline, args.source_revision)
     if args.alias_candidate is None and args.hint_proposal is None:
         raise ValueError("At least one SedonaDB treatment factor is required")
-    if bool(args.baseline_wheel) != bool(args.baseline_wheel_receipt):
-        raise ValueError("Reuse requires both baseline wheel and its build receipt")
-    if args.baseline_wheel:
-        open_baseline_wheel_receipt(args.baseline_wheel_receipt,
-                                    args.baseline_wheel, args.source_revision)
     alias_enabled = args.alias_candidate is not None
     hint_enabled = args.hint_proposal is not None
     variants = enabled_variants(alias_enabled, hint_enabled)
@@ -416,10 +382,7 @@ def main() -> int:
             "wheel_outputs_isolated": True,
             "site_packages_isolated": True,
         },
-        "reused_baseline_wheel": (bind(args.baseline_wheel)
-                                   if args.baseline_wheel else None),
-        "reused_baseline_wheel_receipt": (bind(args.baseline_wheel_receipt)
-                                           if args.baseline_wheel_receipt else None),
+        "baseline_policy": "compile_from_pinned_worktree",
         "provider_calls": 0, "evaluation_trials": 0,
     }
     inputs["sha256"] = digest(inputs)
@@ -437,9 +400,7 @@ def main() -> int:
             output / "sources" / variant, variant, output,
             args.maturin.resolve(strict=True), args.python.resolve(strict=True),
             args.preflight.resolve(strict=True),
-            args.expected_registry.resolve(strict=True), output / "cargo-target",
-            (args.baseline_wheel if variant == "baseline" else None),
-            (args.baseline_wheel_receipt if variant == "baseline" else None))
+            args.expected_registry.resolve(strict=True), output / "cargo-target")
         changed = {line[3:] for line in _git(
             output / "sources" / variant, "status", "--porcelain=v1",
             "--untracked-files=all").splitlines()}
