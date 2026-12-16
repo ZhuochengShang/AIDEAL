@@ -2,7 +2,7 @@
 
 [Open the paper in Overleaf](https://www.overleaf.com/project/6994c3a9272624262d5bba44). The three LaTeX files in this snapshot belong to the full manuscript. Table 5 compares native acceptance. Table 6 describes the independent tasks and library treatments.
 
-[Download the 33 verified results](NATIVE_RESULT_SOURCES.csv). Each row identifies one completed library, language and condition. It includes the API count, cumulative passes at each round, and the study-relative path and SHA-256 digests for the completion record and its launch. The lab study root is `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical`. All 33 completion records reconcile with the selected targets and have zero pending provider or infrastructure outcomes.
+[Download the 34 verified results](NATIVE_RESULT_SOURCES.csv). Each row identifies one completed library, language and condition. It includes the API count, cumulative passes at each round, and the study-relative path and SHA-256 digests for the completion record and its launch. The lab study root is `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical`. All 34 completion records reconcile with the selected targets and have zero pending provider or infrastructure outcomes.
 
 O uses original documentation. R uses the generated README. A adds aliases, H adds source-embedded hints, and combinations enable their named resources. The Table 5 footnote identifies RDPro comparisons with different repair policies. R0 is the initial program. R1 and R2 include earlier successes and up to one or two repairs, respectively.
 
@@ -11,4 +11,39 @@ O uses original documentation. R uses the generated README. A adds aliases, H ad
 | Original | 2,814 | 1,149 | 1,579 | 1,777 |
 | Generated README | 2,814 | 1,176 | 1,591 | 1,786 |
 
-These runs check programs and assertions written by the audience model. [Runnable examples and independent task contracts](https://github.com/ZhuochengShang/AIDEAL/blob/8e7f6cd5c487438d3ea6b088a34719ded096083b/evidence/independent_bank_candidates/2026-12-16-parallel/LIBRARY_EXAMPLES.md) show how a separate suite defines its expected outputs.
+These runs check programs and assertions written by the audience model. [Runnable examples and independent task contracts](https://github.com/ZhuochengShang/AIDEAL/blob/codex/sedonadb-sql-treatments/evidence/independent_bank_candidates/2026-12-16-parallel/LIBRARY_EXAMPLES.md) show how a separate suite defines its expected outputs.
+
+## What the comparison measures
+
+Each target contributes one Gemini 3.1 Flash-Lite trial per condition. The model writes both the program and its assertion. The native runner checks target use and execution. An independent microbenchmark instead supplies an input and checks the output against a separately specified answer. The six-library bank currently has 13 microbenchmark candidates covering 12 distinct targets and six puzzle candidates with passing controls. The only reported independent audience pilot covers two Thumbnailator tasks.
+
+| Library or language | Selected APIs | Original, after two repairs | Generated README, after two repairs | Difference in accepted targets |
+|---|---:|---:|---:|---:|
+| RDPro Java | 69 | 37 | 25 | −12 |
+| RDPro Scala | 261 | 50 | 38 | −12 |
+| SedonaDB | 217 | 159 | 177 | +18 |
+| MDAnalysis | 1,514 | 929 | 953 | +24 |
+| tslearn | 354 | 293 | 290 | −3 |
+| mir_eval | 178 | 157 | 156 | −1 |
+| Thumbnailator | 221 | 152 | 147 | −5 |
+
+Across the 2,814 targets, program repair recovered 628 initially unsuccessful programs with Original and 610 with D1. The document comparison depends on the library and on the round. In mir_eval, the initial seven-program D1 advantage vanished as the Original programs recovered more often. The final difference across all banks was nine programs in favor of D1.
+
+The SedonaDB traces show both mechanisms. A documented raster loader helped the agent reach its target on the first attempt. A whitespace assumption in another generated example caused the agent to reject the correct geometry. A separate Original test followed the documented behavior for a line passed to ST_Y, yet the pinned library raised an exception. Each case identifies a concrete source of failure. None alone explains every difference in a bank. [Matched SQL counts and traces](../recovery-2026-12-16-sedonadb/PAIRED_DOCUMENTATION.json) · [Original diagnostic replay](../recovery-2026-12-16-sedonadb/ORIGINAL_TRIGGER_REPLAY.json)
+
+For aliases and hints, the native treatment table indicates which repair policies match. In Thumbnailator, no completed hint condition emitted the added message. In mir_eval, the message about matching interval and pitch counts was observed, and two treatment combinations recovered that case where their paired baselines failed. Both observations matter when interpreting differences from a single trial per target. [Full condition table](tables/completed_single_factor.tex) · [Code, public inputs, expected outputs, puzzles and treatment examples for all six libraries](https://github.com/ZhuochengShang/AIDEAL/blob/codex/sedonadb-sql-treatments/evidence/independent_bank_candidates/2026-12-16-parallel/LIBRARY_EXAMPLES.md)
+
+The completed RDPro Scala run with D1 and aliases accepted 14 programs initially, 33 after the first repair and 40 after the second, out of 261. Its repair policy differs from that of the D1-only baseline. Table 5 marks this result with a dagger.
+
+## Cluster progress at 11:09 p.m. Pacific on December 15
+
+| Library | Completed configurations out of eight per bank | Current work |
+|---|---|---|
+| RDPro | Java 4/8 and Scala 4/8 | Both alias and D1 plus alias comparisons finished. Neither bank has an admitted embedded hint. |
+| SedonaDB | 2/8 | The Original source build matched the measured wheel. Two aliases and one hint are in native build and behavioral validation. The six audience runs depend on these checks. |
+| MDAnalysis | 4/8 | Two workers run concurrently. Alias has completed 1,111/1,514 targets and D1 plus alias 1,177/1,514. |
+| tslearn | 4/8 | The proposed hint failed validation. The four configurations requiring a hint remain unavailable. |
+| mir_eval | 8/8 | All native configurations complete. |
+| Thumbnailator | 8/8 | All native configurations complete. |
+
+The 34 complete configurations cover 12,418 API/condition runs. Partial jobs are excluded from the percentages. The native ablation, independent task bank and later revised README (D2) are separate parts of the study. D2 has no fresh six-library comparison to report.

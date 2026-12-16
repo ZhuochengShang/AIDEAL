@@ -12,11 +12,35 @@
       "command": "python -m pytest -q -p no:cacheprovider --tb=short tests",
       "summary": "886 passed, 444 subtests passed in 348.78s (0:05:48)",
       "log_sha256": "dfd9f62a3347ab4defe3520d370a315e1c1a7193d23fa7dc2d0a8e744a437a09"
+    },
+    {
+      "system": "Mac study checkout, release code 4bd9225",
+      "command": "python -m pytest -q -p no:cacheprovider --tb=short tests",
+      "summary": "894 passed, 444 subtests passed in 233.43s (0:03:53)",
+      "log_sha256": "177cebc010e458a9db070314754bbee6ac790a78013f4361aebc8ce452296ece"
     }
   ],
   "sedonadb_tests": {
     "Mac": "83 passed, 7 subtests passed",
     "lab_deployed_runtime": "83 passed, 7 subtests passed"
   },
-  "scope": "On Mac, the full suite ran without inherited Git configuration overrides. The lab deployment only includes active study files, so the full suite used its pinned release source with the historical fixtures. These tests cover the software, not the scientific effect of unrun treatment conditions."
+  "scope": "On Mac, the full suite ran without inherited Git configuration overrides. The lab deployment only includes active study files, so the full suite used its pinned release source with the historical fixtures. These tests cover the software, not the scientific effect of unrun treatment conditions.",
+  "current_source_and_sedonadb_checks": {
+    "release": "4bd9225",
+    "Mac": "108 passed, 7 subtests passed",
+    "lab_deployed_runtime": "108 passed, 7 subtests passed",
+    "original_triggers_reproduced": 3,
+    "original_valid_and_nearby_reference_queries": 6,
+    "original_alias_targets_with_valid_and_invalid_reference_queries": 123
+  },
+  "caller_and_cost_followup": {
+    "a8951cd": {
+      "local_and_lab": "26 tests and 4 subtests passed for control preparation and source authoring"
+    },
+    "ce36ac6": {
+      "local_and_lab": "18 tests and 4 subtests passed for cost reporting and control preparation"
+    },
+    "native_original": "Matched pinned runtime features, SQL registry and operator smoke outputs. See ORIGINAL_WHEEL_BUILD.json.",
+    "Original_build_seconds": 3213.587387157604
+  }
 }
