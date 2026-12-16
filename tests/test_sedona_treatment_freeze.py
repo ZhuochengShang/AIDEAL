@@ -1,3 +1,4 @@
+from copy import deepcopy
 import hashlib
 import importlib.util
 import json
@@ -502,6 +503,7 @@ class SedonaTreatmentFreezeTests(unittest.TestCase):
             " 'alias_error_hints': ('original', True, True),\n"
             " 'combined': ('aideal', True, True),\n"
             "}\n"
+            "def configured(spec, engine): return engine\n"
             "def main(): return 0\n")
         spec = importlib.util.spec_from_file_location("sedona_wrapper_test", wrapper)
         module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
@@ -509,6 +511,19 @@ class SedonaTreatmentFreezeTests(unittest.TestCase):
         self.assertEqual(("original", False, True), shared.CONDITIONS["error_hints"])
         self.assertEqual(("aideal", False, True), shared.CONDITIONS["readme_error_hints"])
         self.assertEqual(6, len(shared.CONDITIONS))
+        from types import SimpleNamespace
+        original = {"execute": {"exec_hints": "Use SQL. " + module.R0_ONLY}}
+        cfg = SimpleNamespace(comprehension=deepcopy(original), raw={"comprehension": deepcopy(original)})
+        shared.configured({}, cfg)
+        self.assertEqual("Use SQL. " + module.REPAIR_INSTRUCTIONS, cfg.comprehension["execute"]["exec_hints"])
+        self.assertEqual(cfg.comprehension, cfg.raw["comprehension"])
+        self.assertIs(cfg, shared.configured({}, cfg))
+        for unexpected in ("Use SQL.", module.R0_ONLY + module.R0_ONLY,
+                           module.R0_ONLY + module.REPAIR_INSTRUCTIONS):
+            cfg.comprehension["execute"]["exec_hints"] = unexpected
+            with self.assertRaisesRegex(ValueError, "measured repair baseline"):
+                shared.configured({}, cfg)
+
 
 
 if __name__ == "__main__":

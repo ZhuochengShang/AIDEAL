@@ -4,15 +4,36 @@
 The shared runner already implements the matched R0/R1/R2 loop, prompt
 isolation, immutable receipts, and native diagnostic feedback.  Its default
 condition table contains the four alias-bearing arms.  SedonaDB also needs the
-two hint-only arms, which use the same loop without an alias interface.  This
-small adapter extends only that condition table and then delegates every
-operation to the hash-bound shared runner copied beside this file.
+two hint-only arms, which use the same loop without an alias interface.  The
+adapter also restores the round instructions delivered in the completed
+SedonaDB baselines before the shared runner prepares or executes a condition.
 """
 from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
 import sys
+
+
+# The saved input configuration predates the two-repair baseline. Its launcher
+# replaced this sentence before sending any prompts. Repeat that exact edit.
+R0_ONLY = "No repairs are permitted in this R0 run."
+REPAIR_INSTRUCTIONS = (
+    "R0 receives no previous failure feedback. R1 and R2 receive only the "
+    "immediately preceding program and ordinary public execution feedback "
+    "through the matched repair controller."
+)
+
+
+def _match_baseline_instructions(cfg):
+    execute = cfg.comprehension["execute"]
+    hints = execute["exec_hints"]
+    if hints.count(R0_ONLY) == 1 and REPAIR_INSTRUCTIONS not in hints:
+        execute["exec_hints"] = hints.replace(R0_ONLY, REPAIR_INSTRUCTIONS)
+    elif R0_ONLY in hints or hints.count(REPAIR_INSTRUCTIONS) != 1:
+        raise ValueError("SedonaDB execution instructions differ from the measured repair baseline")
+    cfg.raw["comprehension"]["execute"]["exec_hints"] = execute["exec_hints"]
+    return cfg
 
 
 def _load_shared_runner():
@@ -34,6 +55,12 @@ def _load_shared_runner():
         "error_hints": ("original", False, True),
         "readme_error_hints": ("aideal", False, True),
     }
+    shared_configured = module.configured
+
+    def configured(spec, engine):
+        return _match_baseline_instructions(shared_configured(spec, engine))
+
+    module.configured = configured
     return module
 
 
