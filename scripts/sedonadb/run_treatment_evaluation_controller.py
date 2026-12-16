@@ -33,6 +33,7 @@ from scripts.sedonadb.python_entrypoint import (
 
 SCHEMA = "aideal.sedonadb_treatment_evaluation_controller.v1"
 ADMISSION_SCHEMA = "aideal.sedonadb_treatment_admission_driver.v1"
+ADMISSION_STOP_SCHEMA = "aideal.sedonadb_treatment_admission_stop.v1"
 PACKAGE_SCHEMA = "aideal.sedonadb_treatment_conditions_package.v1"
 DERIVATION_SCHEMA = "aideal.sedonadb_matched_base_derivation.v1"
 OWNERSHIP_SCHEMA = "aideal.sedonadb_treatment_freeze_ownership.v1"
@@ -299,19 +300,46 @@ def active_slot_count(markers: list[dict], active: dict[str, list[int]]) -> int:
     return sum(marker["slots"] for marker in markers if active.get(marker["id"]))
 
 
-def wait_for_stable_json(path: Path, deadline: float, poll_seconds: float) -> dict:
-    last = None
+def verify_admission_stop(path: Path, value: dict) -> dict:
+    """Validate the admission driver's terminal no-evaluation receipt."""
+    if (not isinstance(value, dict)
+            or value.get("schema") != ADMISSION_STOP_SCHEMA
+            or value.get("status") != "stopped_without_evaluation"
+            or value.get("provider_calls_by_this_driver") != 0
+            or value.get("evaluation_trials") != 0
+            or not isinstance(value.get("reason"), str)
+            or not value["reason"].strip()
+            or not isinstance(value.get("artifacts"), list)
+            or value.get("sha256") != json_digest(
+                {key: item for key, item in value.items() if key != "sha256"})):
+        raise ValueError("Malformed SedonaDB treatment-admission stop receipt: "
+                         + str(path))
+    return value
+
+
+def wait_for_stable_json(path: Path, deadline: float, poll_seconds: float,
+                         *, stop_path: Path | None = None) -> dict:
+    """Wait for a stable receipt and fail promptly on a sealed stop receipt."""
+    candidates = [(path, False)]
+    if stop_path is not None:
+        candidates.append((stop_path, True))
+    last: dict[Path, str] = {}
     while time.monotonic() < deadline and not STOP.is_set():
-        try:
-            data = path.resolve(strict=True).read_bytes()
-            value = json.loads(data)
-        except (FileNotFoundError, json.JSONDecodeError, UnicodeError):
-            pass
-        else:
+        for candidate, stopped in candidates:
+            try:
+                data = candidate.resolve(strict=True).read_bytes()
+                value = json.loads(data)
+            except (FileNotFoundError, json.JSONDecodeError, UnicodeError):
+                continue
             current = hashlib.sha256(data).hexdigest()
-            if current == last:
+            if current == last.get(candidate):
+                if stopped:
+                    receipt = verify_admission_stop(candidate, value)
+                    raise RuntimeError(
+                        "SedonaDB treatment admission stopped without evaluation: "
+                        + receipt["reason"])
                 return value
-            last = current
+            last[candidate] = current
         STOP.wait(poll_seconds)
     raise TimeoutError("Timed out waiting for stable receipt: " + str(path))
 
@@ -852,7 +880,9 @@ def run(plan_path: Path) -> dict:
         write_state(root, plan_ref, state)
         deadline = time.monotonic() + plan["wait_seconds"]
         admission_path = Path(plan["admission_complete"])
-        admission = wait_for_stable_json(admission_path, deadline, plan["poll_seconds"])
+        admission = wait_for_stable_json(
+            admission_path, deadline, plan["poll_seconds"],
+            stop_path=admission_path.with_name("STOPPED.json"))
         admission_ref = bind(admission_path)
         if load(admission_path) != admission:
             raise ValueError("Admission changed while its stable binding was captured")
@@ -930,8 +960,11 @@ def main() -> int:
     plan = load_plan(args.plan)
     if args.check_only:
         admission = Path(plan["admission_complete"])
+        stopped = admission.with_name("STOPPED.json")
         print(json.dumps({
-            "status": "admission_ready" if admission.is_file() else "waiting_admission",
+            "status": ("admission_ready" if admission.is_file()
+                       else "admission_stopped" if stopped.is_file()
+                       else "waiting_admission"),
             "active_worker_count": active_slot_count(
                 plan["worker_markers"], active_markers(plan["worker_markers"])),
             "provider_capacity": plan["provider_capacity"],

@@ -6,6 +6,7 @@ import tempfile
 import unittest
 import os
 import sys
+import time
 from unittest.mock import patch
 
 from scripts.sedonadb.derive_treatment_base_specs import (
@@ -34,6 +35,7 @@ from scripts.sedonadb.run_treatment_evaluation_controller import (
     verify_plan_inputs,
     verify_executable,
     verify_current_binding,
+    wait_for_stable_json,
 )
 
 
@@ -321,6 +323,43 @@ class SedonaTreatmentEvaluationControllerTests(unittest.TestCase):
         write_json(launch, {"condition": "changed"})
         with self.assertRaisesRegex(ValueError, "another launch"):
             provider_resume_count(counter, "aliases", launch)
+
+    def test_admission_stop_receipt_ends_wait_promptly(self):
+        complete = self.root / "admission/COMPLETE.json"
+        stopped = complete.with_name("STOPPED.json")
+        write_json(stopped, seal({
+            "schema": "aideal.sedonadb_treatment_admission_stop.v1",
+            "status": "stopped_without_evaluation",
+            "reason": "all treatment proposals failed validation",
+            "provider_calls_by_this_driver": 0,
+            "evaluation_trials": 0,
+            "artifacts": [],
+        }))
+        with patch(
+                "scripts.sedonadb.run_treatment_evaluation_controller.STOP.wait",
+                return_value=False):
+            with self.assertRaisesRegex(
+                    RuntimeError, "all treatment proposals failed validation"):
+                wait_for_stable_json(
+                    complete, time.monotonic() + 1, 0.01, stop_path=stopped)
+
+    def test_malformed_admission_stop_receipt_fails_closed(self):
+        complete = self.root / "admission/COMPLETE.json"
+        stopped = complete.with_name("STOPPED.json")
+        write_json(stopped, {
+            "schema": "aideal.sedonadb_treatment_admission_stop.v1",
+            "status": "stopped_without_evaluation",
+            "reason": "unsealed",
+            "provider_calls_by_this_driver": 0,
+            "evaluation_trials": 0,
+            "artifacts": [],
+        })
+        with patch(
+                "scripts.sedonadb.run_treatment_evaluation_controller.STOP.wait",
+                return_value=False):
+            with self.assertRaisesRegex(ValueError, "Malformed"):
+                wait_for_stable_json(
+                    complete, time.monotonic() + 1, 0.01, stop_path=stopped)
 
     def test_live_worker_starts_a_killable_process_group(self):
         fake = type("FakeProcess", (), {"wait": lambda self: 0})()
