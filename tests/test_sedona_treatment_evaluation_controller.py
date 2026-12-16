@@ -199,7 +199,9 @@ class SedonaTreatmentEvaluationControllerTests(unittest.TestCase):
         self.assertEqual(str(self.root / "output"), value["output_root"])
         for name in ("deriver", "freezer"):
             bad = json.loads(plan.read_text())
-            bad["release_files"][name] = binding(repository / "README.md")
+            # Use another file that is guaranteed to be part of the minimal
+            # cluster release; the test must not depend on a top-level README.
+            bad["release_files"][name] = binding(controller)
             bad_plan = self.root / f"bad-{name}.json"
             write_json(bad_plan, bad)
             with self.subTest(script=name), self.assertRaisesRegex(
