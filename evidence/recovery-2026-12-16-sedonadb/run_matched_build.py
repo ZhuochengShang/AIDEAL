@@ -13,11 +13,18 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--baseline-only", action="store_true",
                     help="Compile the pinned Original and check it before any treatment or model call")
 parser.add_argument("--resources", type=Path, help="Checked study inputs and output namespace for this run")
+parser.add_argument("--vendored-s2", action="store_true",
+                    help="Retry the failed admission in a fresh namespace after the S2 comparison")
 args = parser.parse_args()
 root = Path(__file__).resolve().parent
 resources = args.resources.resolve(strict=True) if args.resources else root
 baseline_probe = root/"original-wheel-single-builder"
 out = baseline_probe if args.baseline_only else resources/"s2-geos-matched-repair-policy"
+if args.vendored_s2:
+    if args.baseline_only or args.resources is None:
+        parser.error("--vendored-s2 requires selected resources and a treatment build")
+    original_run = out
+    out = resources / "vendored-s2-matched-repair-policy"
 out.mkdir(exist_ok=True)
 lock = (out/"pipeline.lock").open("a+")
 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -88,6 +95,30 @@ for binary in geos["libraries"].values():
 if (root/"wheel-geos/libgeos_c.so").resolve(strict=True) != Path(geos["libraries"]["geos_c"]["path"]):
     raise ValueError("The GEOS link name no longer resolves to Original")
 env.update(geos["build_environment"], CARGO_BUILD_BUILD_DIR=str(root/"cargo-intermediates"))
+if args.vendored_s2:
+    proof_path = root / "s2-vendor-resolution/READY.json"
+    proof = read(proof_path)
+    failed = original_run / "admission/steps/01-build.json"
+    previous = read(original_run / "admission-status.json")
+    if (previous["returncode"] == 0
+            or bind(failed) != proof["failed_receipt"]
+            or any((original_run / name).exists() for name in
+                   ("admission/COMPLETE.json", "evaluation-controller", "evaluation.log",
+                    "evaluation-package", "evaluation-results"))
+            or not all(proof.get(k) is True for k in
+                       ("original_configure_failed", "corrected_configure_passed",
+                        "vendored_s2_target_present"))):
+        raise ValueError("Recovery must follow the recorded dependency failure before audience evaluation")
+    verify_binding(proof["toolchain"])
+    verify_binding(proof["previous_toolchain"])
+    if (Path(proof["previous_toolchain"]["path"]) != Path(env["CMAKE_TOOLCHAIN_FILE"])
+            or Path(proof["toolchain"]["path"]) != proof_path.parent / "vendored-s2.cmake"):
+        raise ValueError("Unexpected S2 toolchain or previous OpenSSL configuration")
+    env.update(CMAKE_TOOLCHAIN_FILE=proof["toolchain"]["path"],
+               CARGO_BUILD_BUILD_DIR=str(out / "cargo-intermediates"))
+    record(out / "HANDOFF.json", {"previous_admission": bind(failed),
+           "configuration_test": bind(proof_path), "previous_handoff": bind(original_run / "HANDOFF.json"),
+           "model_calls_for_recovery": 0, "imported_audience_trials": 0})
 alias=Path(auth["alias"]["output"])/"AUTHORING.json"
 hints=[Path(r["output"])/"AUTHORING.json" for r in auth["hints"]]
 charged = [alias, *hints]

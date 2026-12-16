@@ -27,3 +27,8 @@ Table~\ref{tab:independent-examples} pairs a single API task with a broader puzz
 In a separate Thumbnailator pilot, both documentation conditions passed one microbenchmark and one puzzle on the initial attempt. This small pilot verifies the evaluation path. The broader bank has 13 microbenchmark candidates covering 12 distinct APIs and six puzzle candidates that passed their controls. We report no cross-library accuracy estimate from these controls. The \href{https://github.com/ZhuochengShang/AIDEAL/blob/5221361/evidence/independent_bank_candidates/2026-12-16-parallel/LIBRARY_EXAMPLES.md}{artifact guide} provides the public programs, observed outputs and full task contracts.
 
 \input{results_repair}
+
+\subsubsection{Audience time and token use}
+Table~\ref{tab:documentation-resources} shows why prompt length and elapsed time need separate measures. On MDAnalysis, D1 reduced total input from 18.95 million to 10.15 million tokens. The model produced more output, and mean recorded time per target rose from 11.0 to 12.0 seconds. On SedonaDB, both input volume and time per target fell. Each timing includes generation and execution across the attempts required by that target.
+
+\input{tables/documentation_resources}

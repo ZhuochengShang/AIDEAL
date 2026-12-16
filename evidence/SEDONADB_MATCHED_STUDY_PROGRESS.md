@@ -1,6 +1,6 @@
 # SedonaDB experiment
 
-Status at **December 15, 2026, 11:21 p.m. Pacific**. The 217-target SQL bank has completed the Original and generated README (D1) comparisons with Gemini 3.1 Flash-Lite. In each condition the audience wrote a SQL example and a check. It could revise a failing program twice. The score counts programs accepted by the native runner.
+Status at **December 15, 2026, 11:32 p.m. Pacific**. The 217-target SQL bank has completed the Original and generated README (D1) comparisons with Gemini 3.1 Flash-Lite. In each condition the audience wrote a SQL example and a check. It could revise a failing program twice. The score counts programs accepted by the native runner.
 
 | Condition | First attempt | After one repair | After two repairs | Audience calls | Recorded work | Token cost at study rates |
 |---|---:|---:|---:|---:|---:|---:|
@@ -46,6 +46,8 @@ These cases illustrate a gain and a regression. They were selected after inspect
 
 The six follow-ups compare Original and D1 with aliases, hints, or both. All six audience scores remain pending. The lab is building the two proposed aliases and one source hint for paired execution checks. Two MDAnalysis audience evaluations are running concurrently.
 
+The first treatment build stopped before any audience call. CMake picked an incomplete installed S2 configuration and could not resolve the geometry library. With the same input paths, the old setup reproduced the failure. The corrected setup selected the pinned S2 source and generated its build target. The lab restarted all variants in a fresh build directory with the same two alias proposals, one hint proposal, and evaluation settings. [Dependency comparison](recovery-2026-12-16-sedonadb/S2_RESOLUTION_CHECK.json)
+
 On the independently compiled Original wheel, all four `RS_Tile` programs produced their expected behavior through the same adapter used for validation. Setting a nodata value with padding disabled raised the original error. Enabling padding returned one tile, a second valid input returned four, and zero tile width raised the separate dimension error. The paired check on the modified wheels and the audience evaluation are still pending. [Four original-wheel execution records](recovery-2026-12-16-sedonadb/BASELINE_HINT_CONTROLS.json)
 
 The model proposed `rs_fromgeotiff` and `st_fromgeoraster` as alternate names for `RS_FromGDALRaster`. They expose the same binary raster loader. A caller passing a path still needs a function that accepts paths. The first three hint proposals described edits to Rust code and supplied no executable SQL callers. A revised authoring request asked for a correction in the caller's language. Of three new examples, two imported an unavailable package named `sedona`. The third used the actual connection and executed `RS_Tile(RS_Example(), 128, 128, true, 0.0)`, yielding one tile. Its proposed guidance reads “Set pad_with_no_data to true or remove the no_data_value argument.” All three results remain recorded. Only the successful development caller advances to paired runtime checks. [Caller replay](recovery-2026-12-16-sedonadb/CALLER_REPLAY.json) · [Initial proposal review](recovery-2026-12-16-sedonadb/INITIAL_CALLER_REVIEW.json)
@@ -79,8 +81,8 @@ Relative to `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonic
 | Exact alias and hint requests, within the study directory | `alias-readiness/REQUEST.json`, `{checked-diagnostics,caller-corrections}/hint-readiness/requests/batch-000{1,2}.json` |
 | Authoring status and calls | `checked-diagnostics/authoring-controller/STATE.json`, `caller-corrections/authoring-controller/STATE.json` |
 | Original runtime and feature evidence | `s2-matched/original-runtime.json` |
-| Active downstream evaluation plan | `native-caller-screen/s2-geos-matched-repair-policy/evaluation-plan.json` |
-| Future admission, execution and verified report | `native-caller-screen/s2-geos-matched-repair-policy/admission/`, `native-caller-screen/s2-geos-matched-repair-policy/evaluation-results/`, `native-caller-screen/s2-geos-matched-repair-policy/final-report/` |
+| Active downstream evaluation plan | `native-caller-screen/vendored-s2-matched-repair-policy/evaluation-plan.json` |
+| Future admission, execution and verified report | `native-caller-screen/vendored-s2-matched-repair-policy/admission/`, `native-caller-screen/vendored-s2-matched-repair-policy/evaluation-results/`, `native-caller-screen/vendored-s2-matched-repair-policy/final-report/` |
 
 Authoring uses release `bae4aea`. Caller validation, admission and cost reporting use the lab release `ce36ac6`. The audience instructions match the baseline repair audit. The existing Original wheel passed the comparison above. The two November completion file hashes are `cb7d8b88f3b56b2fe48b07e9a9c169ef82b12abd50d2f708e67e1d0e87a599fc` and `f0a226e0bd81eb4158a28b738c21822f7489dca9e3e69b6b8c31ad7d13104ecc`, respectively.
 
@@ -103,9 +105,9 @@ The November baseline launcher replaced an obsolete instruction forbidding repai
 
 For each of the 830 requests we checked the target, model, output allowance and study instruction. For all 396 repairs, the prior program and diagnostic produced the same feedback bytes as the saved request. The audit recorded zero differences and used zero provider calls. Its scope is the set of observed baseline failures. A new alias or hint can produce a different program or diagnostic. [Audit record](recovery-2026-12-16-sedonadb/BASELINE_FEEDBACK_AUDIT.json)
 
-The independent Original wheel build and the authoring queue operate in parallel. The active evaluation namespace is `native-caller-screen/s2-geos-matched-repair-policy/`. The build and the admission checks use separate wheels, installations and output directories. Progress on compilation, software tests and prompt replay contributes no audience passes to the six pending conditions.
+The independent Original wheel build and the authoring queue operate in parallel. The active evaluation namespace is `native-caller-screen/vendored-s2-matched-repair-policy/`. The build and the admission checks use separate wheels, installations and output directories. Progress on compilation, software tests and prompt replay contributes no audience passes to the six pending conditions.
 
-The earlier resource-reader audit counted unusable model replies only when the saved provider usage reconciles with the attempt. It rejects inconsistent token counts and any execution attributed to a rejected reply. The SedonaDB regression suite passed on Mac and lab (86 tests plus seven subtests), and replay used no model calls. The current pipeline will generate the final report at `native-caller-screen/s2-geos-matched-repair-policy/final-report/` from the completed condition receipts.
+The earlier resource-reader audit counted unusable model replies only when the saved provider usage reconciles with the attempt. It rejects inconsistent token counts and any execution attributed to a rejected reply. The SedonaDB regression suite passed on Mac and lab (86 tests plus seven subtests), and replay used no model calls. The current pipeline will generate the final report at `native-caller-screen/vendored-s2-matched-repair-policy/final-report/` from the completed condition receipts.
 
 The lab reproduced the three supported source matches from the 137 original failures without calling Gemini. The combined source-authoring and SedonaDB tests passed on Mac and lab (104 tests and seven subtests). This checkpoint preceded the authoring and build results above.
 

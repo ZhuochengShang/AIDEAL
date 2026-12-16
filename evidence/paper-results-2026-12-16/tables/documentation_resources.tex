@@ -1,0 +1,26 @@
+\begin{table*}[t]
+\centering
+\caption{Audience resources for Original and D1 over the same APIs, including both repair rounds. Token columns sum usage across the bank. The time columns report mean recorded seconds per target.}
+\label{tab:documentation-resources}
+\footnotesize
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}l rr rr rr@{}}
+\toprule
+& \multicolumn{2}{c}{Input tokens (millions)} & \multicolumn{2}{c}{Output tokens (thousands)} & \multicolumn{2}{c}{Seconds per target} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Bank & Original & D1 & Original & D1 & Original & D1 \\
+\midrule
+RDPro Java & 0.51 & 0.54 & 38.4 & 47.0 & 47.9 & 36.4 \\
+RDPro Scala & 2.33 & 2.47 & 206.2 & 219.7 & 39.1 & 39.1 \\
+SedonaDB & 2.88 & 1.23 & 139.5 & 119.0 & 6.0 & 5.3 \\
+MDAnalysis & 18.95 & 10.15 & 798.7 & 880.1 & 11.0 & 12.0 \\
+tslearn & 3.49 & 1.74 & 174.0 & 176.6 & 20.0 & 20.2 \\
+mir\_eval & 0.70 & 0.71 & 67.0 & 70.0 & 5.4 & 5.3 \\
+Thumbnailator & 1.34 & 1.28 & 108.9 & 127.2 & 6.2 & 6.6 \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{0.94\textwidth}\footnotesize
+Each target contributes the elapsed time recorded for its initial program and any repairs it required. These measurements include model and execution time. Concurrent trials can overlap. README authoring and treatment construction have separate costs.
+\end{minipage}
+\end{table*}
