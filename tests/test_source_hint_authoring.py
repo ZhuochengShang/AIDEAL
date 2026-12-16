@@ -11,7 +11,7 @@ from workflow.ablation import bind, digest, load, seal_record
 from workflow.source_hint_controls import (
     _open_proposal, validate_source_hint_controls, verify_source_hint_controls)
 from workflow.source_hint_authoring import (
-    _jvm_message_site, _python_message_site, _rust_message_site, _source_frames,
+    _jvm_message_site, _python_message_site, _rust_message_site, _rust_site_for_message, _source_frames,
     prepare_source_hint_authoring,
     prepare_source_hint_candidate, render_message_only_patch,
     run_source_hint_authoring_request, validate_authoring_response,
@@ -31,6 +31,16 @@ def validate_value(x):
 
 
 class SourceHintAuthoringTests(unittest.TestCase):
+    def test_rust_forwarded_text_cannot_identify_the_originating_exception(self):
+        source = 'fn kernels() {\n    sedona_internal_datafusion_err!("{e}")\n}\n'
+        observed = "st_closestpoint(geometry, geometry): No kernel matching arguments"
+        with self.assertRaisesRegex(ValueError, "not_unique_in_bound_source"):
+            _rust_site_for_message(source, "kernels.rs", observed)
+
+        source += 'fn check() {\n    plan_err!("{}({args}): No kernel matching arguments", name)\n}\n'
+        site = _rust_site_for_message(source, "kernels.rs", observed)
+        self.assertEqual(5, site["error_line"])
+
     def setUp(self):
         saved = os.environ.pop("GIT_CONFIG_COUNT", None)
         if saved is not None:

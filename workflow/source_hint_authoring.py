@@ -886,6 +886,7 @@ def _rust_template_matches(token, message):
     except json.JSONDecodeError:
         return False
     pattern, index = [], 0
+    has_literal_word = False
     while index < len(template):
         if template.startswith("{{", index):
             pattern.append(re.escape("{")); index += 2; continue
@@ -896,8 +897,11 @@ def _rust_template_matches(token, message):
             if end < 0:
                 return False
             pattern.append(r".*?"); index = end + 1; continue
+        has_literal_word |= template[index].isalnum()
         pattern.append(re.escape(template[index])); index += 1
-    return re.fullmatch("".join(pattern), message, re.S) is not None
+    # A forwarder such as map_err(|e| plan_err!("{e}")) accepts every
+    # diagnostic. Only fixed text can tie the message to this source site.
+    return has_literal_word and re.fullmatch("".join(pattern), message, re.S) is not None
 
 
 def _sedona_error_message(diagnostic):

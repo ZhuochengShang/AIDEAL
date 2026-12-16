@@ -12,14 +12,17 @@ import time
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--baseline-only", action="store_true",
                     help="Compile the pinned Original and check it before any treatment or model call")
+parser.add_argument("--resources", type=Path, help="Checked study inputs and output namespace for this run")
 args = parser.parse_args()
 root = Path(__file__).resolve().parent
+resources = args.resources.resolve(strict=True) if args.resources else root
 baseline_probe = root/"original-wheel-single-builder"
-out = baseline_probe if args.baseline_only else root/"s2-geos-matched-repair-policy"
+out = baseline_probe if args.baseline_only else resources/"s2-geos-matched-repair-policy"
 out.mkdir(exist_ok=True)
 lock = (out/"pipeline.lock").open("a+")
 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-release = Path("/home/zshan011/apps/aideal/releases/2026-12-16-sedonadb-treatments-fc8d660")
+ready = json.loads((resources/"READY.json").read_bytes())
+release = Path(ready.get("verified_release", "/home/zshan011/apps/aideal/releases/2026-12-16-sedonadb-treatments-fc8d660"))
 sys.path.insert(0, str(release))
 from scripts.sedonadb.run_treatment_evaluation_controller import bind, verify_binding, load_plan
 
@@ -38,7 +41,6 @@ def checked(ref):
         raise ValueError("Incorrect recorded size for "+str(p))
     return p
 
-ready = read(root/"READY.json")
 auth = read(checked(ready["authoring_plan"]))
 ev_path = checked(ready["evaluation_plan"])
 ledger = checked(ready["development_ledger"])
@@ -149,7 +151,7 @@ if args.baseline_only:
 
 print("Waiting for authoring, verified Original wheel, and handoff", flush=True)
 while True:
-    state=read(root/"authoring-controller/STATE.json")
+    state=read(resources/"authoring-controller/STATE.json")
     if state["plan_sha256"]!=ready["authoring_plan"]["sha256"] or state["status"]=="failed":
         raise RuntimeError("Authoring stopped or changed plan")
     if state["status"]!="complete":
@@ -169,7 +171,7 @@ record(out/"toolchain.json",{"compile":bind(native_proof),"dependency_manifest":
     "geos":bind(geos_path),"standalone_baseline":bind(baseline_probe/"COMPLETE.json"),
     "saved_feedback_audit":bind(audit_path),
     "cmake_toolchain":bind(Path(env["CMAKE_TOOLCHAIN_FILE"])),"original_runtime":bind(measured)})
-record(out/"authoring-source.json",{"state":bind(root/"authoring-controller/STATE.json"),
+record(out/"authoring-source.json",{"state":bind(resources/"authoring-controller/STATE.json"),
     "receipts":[bind(p) for p in (alias,*hints)],"s2":bind(s2root/"READY.json")})
 step("admission",[runtime,"-Bu","-m","scripts.sedonadb.run_treatment_admission",
     "--alias-readiness",auth["alias"]["readiness"]["path"],"--alias-authoring",alias,
