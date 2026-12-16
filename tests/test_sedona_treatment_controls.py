@@ -6,6 +6,7 @@ import unittest
 from workflow.ablation import bind, save, seal_record
 from scripts.sedonadb.prepare_treatment_controls import (
     choose_unrelated,
+    hint_control_programs,
     prepare_alias,
     validate_hint_trigger,
 )
@@ -107,6 +108,18 @@ class SedonaTreatmentControlPreparationTests(unittest.TestCase):
         }]
         with self.assertRaisesRegex(ValueError, "excludes target and alias"):
             choose_unrelated(records, "sql:RS_Test", "RS_Test", "rs_clear_test")
+
+    def test_reference_controls_require_matching_source_and_replay(self):
+        revision = "751453f04cd6e09842adf3073b2b3dac7d1777bc"
+        for target in ("sql:ST_Y", "sql:rs_ensureloaded", "sql:RS_Tile"):
+            valid, nearby, kind, message, source = hint_control_programs([], target, revision, "trigger")
+            self.assertEqual("reference_development_queries", source["origin"])
+            self.assertEqual("sedonadb._lib.SedonaError", kind)
+            self.assertIn(repr(message), nearby)
+            compile(valid, "<valid>", "exec")
+            compile(nearby, "<nearby>", "exec")
+        with self.assertRaisesRegex(ValueError, "No exact pass"):
+            hint_control_programs([], "sql:ST_Y", "another-revision", "trigger")
 
     def test_hint_trigger_must_match_bound_code_and_native_diagnostic(self):
         program, process, target = self.evidence(

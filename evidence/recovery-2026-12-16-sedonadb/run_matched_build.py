@@ -151,7 +151,7 @@ if args.baseline_only:
 
 print("Waiting for authoring, verified Original wheel, and handoff", flush=True)
 while True:
-    state=read(resources/"authoring-controller/STATE.json")
+    state=read(Path(auth["controller_root"])/"STATE.json")
     if state["plan_sha256"]!=ready["authoring_plan"]["sha256"] or state["status"]=="failed":
         raise RuntimeError("Authoring stopped or changed plan")
     if state["status"]!="complete":
@@ -171,7 +171,7 @@ record(out/"toolchain.json",{"compile":bind(native_proof),"dependency_manifest":
     "geos":bind(geos_path),"standalone_baseline":bind(baseline_probe/"COMPLETE.json"),
     "saved_feedback_audit":bind(audit_path),
     "cmake_toolchain":bind(Path(env["CMAKE_TOOLCHAIN_FILE"])),"original_runtime":bind(measured)})
-record(out/"authoring-source.json",{"state":bind(resources/"authoring-controller/STATE.json"),
+record(out/"authoring-source.json",{"state":bind(Path(auth["controller_root"])/"STATE.json"),
     "receipts":[bind(p) for p in (alias,*hints)],"s2":bind(s2root/"READY.json")})
 step("admission",[runtime,"-Bu","-m","scripts.sedonadb.run_treatment_admission",
     "--alias-readiness",auth["alias"]["readiness"]["path"],"--alias-authoring",alias,

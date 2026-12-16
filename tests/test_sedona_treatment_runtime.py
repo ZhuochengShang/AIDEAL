@@ -95,6 +95,26 @@ class SedonaTreatmentRuntimeTests(unittest.TestCase):
         self.assertTrue(payload["execution_pass"])
         self.assertEqual(str(candidate_site), payload["runtime_site_packages"])
 
+    def test_native_diagnostic_survives_visible_assertion_only(self):
+        helper = self.root / "sedona_runtime.py"
+        helper.write_text("from unittest.mock import Mock\ndef initialize_sedona(): return Mock()\n")
+        scaffold = (ROOT / "scripts/sedonadb/treatment_control_scaffold.py").read_text()
+        for ending, expected in (("", "sedonadb._lib.SedonaError"),
+                                 (" from None", "builtins.AssertionError")):
+            code = ("Native = type('SedonaError', (Exception,), {'__module__': 'sedonadb._lib'})\n"
+                    "try:\n    raise Native('native reason')\n"
+                    "except Native as cause:\n    raise AssertionError(str(cause))" + ending)
+            program = self.root / "control.py"
+            program.write_text(scaffold.replace("        # AIDEAL_CONTROL_CODE",
+                                      "\n".join("        " + line for line in code.splitlines())))
+            run = subprocess.run([sys.executable, program], cwd=self.root,
+                                 capture_output=True, text=True)
+            self.assertNotEqual(0, run.returncode)
+            line = next(x for x in run.stdout.splitlines() if x.startswith("__AIDEAL_ERROR__"))
+            record = json.loads(line.removeprefix("__AIDEAL_ERROR__"))
+            self.assertEqual(expected, record["type"])
+            self.assertEqual("builtins.AssertionError", record["terminal"]["type"])
+
     def test_admission_child_scripts_receive_repository_import_path(self):
         child = self.root / "child.py"
         child.write_text(

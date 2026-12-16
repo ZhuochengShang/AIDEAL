@@ -119,14 +119,19 @@ def main() -> int:
             text=True, capture_output=True, timeout=context["timeout_s"])
         timed_out = False
     except subprocess.TimeoutExpired as exc:
+        # TimeoutExpired can carry raw bytes even when subprocess.run uses text mode.
+        def decoded(output):
+            return output.decode(errors="replace") if isinstance(output, bytes) else output or ""
         child = type("TimedOut", (), {
-            "returncode": 124, "stdout": exc.stdout or "", "stderr": exc.stderr or ""})()
+            "returncode": 124, "stdout": decoded(exc.stdout), "stderr": decoded(exc.stderr)})()
         timed_out = True
     error_type = error_message = ""
+    terminal = None
     for line in (child.stderr + "\n" + child.stdout).splitlines():
         if line.startswith("__AIDEAL_ERROR__"):
             value = json.loads(line.removeprefix("__AIDEAL_ERROR__"))
             error_type, error_message = value["type"], value["message"]
+            terminal = value.get("terminal", value)
     reached = "__AIDEAL_REACHED__" in child.stdout
     success = child.returncode == 0 and reached and not timed_out
     public = child.stderr + ("\n" if child.stderr and child.stdout else "") + child.stdout
@@ -139,6 +144,7 @@ def main() -> int:
         if success and (Path.cwd() / "result.txt").is_file() else
         (hashlib.sha256(child.stdout.encode()).hexdigest() if success else ""),
         "returncode": child.returncode, "timed_out": timed_out,
+        "terminal_error": terminal,
         "runtime_site_packages": runtime["site_packages"],
     }
     print(json.dumps(payload))

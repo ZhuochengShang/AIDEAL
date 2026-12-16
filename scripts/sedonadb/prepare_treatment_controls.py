@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Derive SedonaDB alias/hint controls from bound development executions.
 
-The input ledger must contain Original/D1 *development* evidence only.  This
-script does not accept hand-written SQL templates or unbound code strings.  It
-extracts controls from the exact saved programs and process records, and fails
-when an alias or hint lacks a passing, failing, or nearby-negative example.
+The development ledger supplies the original trigger. For three SQL functions,
+versioned reference queries supply the valid and nearby-invalid controls.
+Their independent replay is recorded separately from audience trials.
 """
 from __future__ import annotations
 
@@ -254,6 +253,44 @@ def prepare_alias(candidate_path: Path, ledger_path: Path, output: Path) -> dict
     return {"alias_plan": str(output / "alias-plan.json")}
 
 
+def hint_control_programs(records: list[dict], target: str, revision: str,
+                          trigger_message: str) -> tuple[str, str, str, str, dict]:
+    """Bind the two independent checks without treating reference SQL as an audience pass."""
+    evidence_root = Path(__file__).resolve().parents[2] / "studies/sedonadb/evidence"
+    query_file = evidence_root / "hint_control_queries.json"
+    corpus = load(query_file)
+    key = target.casefold()
+    if revision == corpus["source_revision"] and key in corpus["cases"]:
+        case = corpus["cases"][key]
+        receipt_path = evidence_root / "hint_control_replay.json"
+        replay = load(receipt_path)
+        observed = replay["cases"][key]
+        exception = "sedonadb._lib.SedonaError"
+        if (replay["fixtures_sha256"] != bind(query_file)["sha256"]
+                or replay["source_revision"] != revision
+                or observed != {"values": case["expected_values"], "error_type": exception,
+                                "error_message": case["expected_error"]}
+                or not all(calls_function(case[k], key.removeprefix("sql:"))
+                           for k in ("valid_sql", "nearby_sql"))):
+            raise ValueError("The reference SQL and its measured Original replay disagree")
+        valid = (f"values = sd.sql({case['valid_sql']!r}).to_arrow_table().column(0).to_pylist()\n"
+                 f"assert values == {case['expected_values']!r}, values\nprint(values)\n")
+        nearby = (f"try:\n    sd.sql({case['nearby_sql']!r}).to_arrow_table()\n"
+                  f"except Exception as error:\n    if str(error) != {case['expected_error']!r}:\n"
+                  "        raise AssertionError('Unexpected nearby diagnostic') from None\n"
+                  "    raise\n")
+        return valid, nearby, exception, case["expected_error"], {
+            "origin": "reference_development_queries", "queries": bind(query_file),
+            "original_runtime_replay": bind(receipt_path)}
+    passed = choose(records, target, "pass")
+    nearby = choose(records, target, "fail", exclude_message=trigger_message)
+    error_type, message = diagnostic(nearby)
+    return (snippet(passed["program"]["path"]), snippet(nearby["program"]["path"]),
+            error_type, message, {"origin": "development_execution_ledger",
+                "valid_program": passed["program"], "valid_process": passed["process"],
+                "nearby_program": nearby["program"], "nearby_process": nearby["process"]})
+
+
 def prepare_hints(proposal_path: Path, ledger_path: Path, output: Path) -> dict:
     ledger_path, ledger = open_ledger(ledger_path)
     proposal_path = proposal_path.resolve(strict=True)
@@ -271,17 +308,15 @@ def prepare_hints(proposal_path: Path, ledger_path: Path, output: Path) -> dict:
             raise ValueError("Hint evidence ID must bind one failed development execution")
         trigger = triggers[0]
         trigger_type, trigger_message = validate_hint_trigger(hint, trigger)
-        passed = choose(ledger["records"], trigger["api_id"], "pass")
-        nearby = choose(ledger["records"], trigger["api_id"], "fail",
-                        exclude_message=hint["original_message"])
-        nearby_type, nearby_message = diagnostic(nearby)
+        valid_code, nearby_code, nearby_type, nearby_message, source = hint_control_programs(
+            ledger["records"], trigger["api_id"], proposal["source_revision"], trigger_message)
         if (nearby_type != trigger_type or nearby_message == trigger_message):
             raise ValueError("Nearby-negative control must be a different same-API diagnostic")
         case_root = output / "hint-code" / hint["evidence_id"]
         case_root.mkdir(parents=True, exist_ok=True)
         valid_path, nearby_path = case_root / "valid.py", case_root / "nearby.py"
-        valid_path.write_text(snippet(passed["program"]["path"]))
-        nearby_path.write_text(snippet(nearby["program"]["path"]))
+        valid_path.write_text(valid_code)
+        nearby_path.write_text(nearby_code)
         if len({hint["trigger_code"].strip(), hint["corrected_code"].strip(),
                 valid_path.read_text().strip(), nearby_path.read_text().strip()}) != 4:
             raise ValueError("Hint validation requires four distinct development programs")
@@ -298,8 +333,7 @@ def prepare_hints(proposal_path: Path, ledger_path: Path, output: Path) -> dict:
         }
         evidence[hint["evidence_id"]] = {
             "trigger_program": trigger["program"], "trigger_process": trigger["process"],
-            "valid_program": passed["program"], "valid_process": passed["process"],
-            "nearby_program": nearby["program"], "nearby_process": nearby["process"],
+            **source,
         }
     manifest = {
         "schema": "aideal.sedonadb_hint_independent_controls.v1",
