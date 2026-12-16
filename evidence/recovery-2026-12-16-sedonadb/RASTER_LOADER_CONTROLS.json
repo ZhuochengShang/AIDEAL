@@ -1,0 +1,31 @@
+{
+  "api": "sql:RS_DimSize",
+  "scope": "Matched SQL expression controls on Original",
+  "trace_source": {
+    "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/ablation-2026-11-27/matched-native-repair-2/sedonadb-interpreter-fix2/original/apis/e2a0ead71eeaf1bc5820/round_00/execution/run_sql_RS_DimSize--e2a0ead71eeaf1bc582096bada62c442f92371f455e9bf8b65c3aa415c9f91cd/attempt_0001/response.txt",
+    "sha256": "48e9567f25f7918bd0af81ba009a52cd3bd8ef365781123a5971c7241dd057de"
+  },
+  "fixture": "test4.tiff",
+  "fixture_sha256": "18b098729e8fa5616cceba25c22bbddfa2df986df507d9e4ff2e284f57112793",
+  "fixture_bytes": 467,
+  "runtime_helper_sha256": "11a6e946348234cd6954b34df1542b8ec89d67cdc1c7da6042991e2c89e93359",
+  "observed": {
+    "recorded_loader": {
+      "error": "Error during planning: Invalid function 'rs_fromgeotiff'.\nDid you mean 'rs_asgeotiff'?"
+    },
+    "canonical_name_only": {
+      "error": "Error during planning: Invalid function 'st_readraster'.\nDid you mean 'st_relate'?"
+    },
+    "canonical_with_path": {
+      "error": "rs_fromgdalraster(utf8): No kernel matching arguments"
+    },
+    "canonical_with_bytes": {
+      "width": 10
+    },
+    "documented_path_loader": {
+      "width": 10
+    }
+  },
+  "provider_calls": 0,
+  "scored_trials": 0
+}

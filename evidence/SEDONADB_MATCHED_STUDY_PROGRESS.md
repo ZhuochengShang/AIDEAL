@@ -58,6 +58,16 @@ The independently compiled Original wheel matched the installed Original on SQL 
 
 Development uses the 137 Original failures at the first attempt on this same API bank. They form 42 diagnostic groups for alias authoring. Three cases have a matching source diagnostic for hint authoring. Each available treatment proceeds through native build and behavioral checks before fresh evaluation. This design measures adaptive same-bank performance.
 
+**How many failures could these particular resources address?** We inspected the engine's exception messages for all 829 executed attempts under Original and D1, including unsuccessful repairs. The table counts the first attempt on each of the 217 targets per condition and then all rounds combined. The initial Original failures were also used for treatment development. These frequencies measure opportunities on the same bank.
+
+| Exact native error | Original R0 | D1 R0 | Original attempts, all rounds | D1 attempts, all rounds |
+|---|---:|---:|---:|---:|
+| Unknown function `rs_fromgeotiff` | 58 | 21 | 104 across 60 targets | 48 across 22 targets |
+| Unknown function `st_fromgeoraster` | 1 | 0 | 1 | 0 |
+| `RS_Tile` received a nodata value with padding disabled | 1 | 0 | 1 | 0 |
+
+The loader name appears in programs testing many raster APIs. A single alias might help callers reach those APIs, although the input contract still matters. We reran the loader expression from the failed `RS_DimSize` example five ways on the pinned Original. Replacing only the outer name exposed the missing inner function `ST_ReadRaster`. Passing a path directly to the canonical loader raised a type error. Passing the file bytes, or using the documented path loader, gave the expected width of 10. The one padding failure received its original diagnostic at R1 and still failed by R2. Each of the five SQL checks ran offline without model calls. [All matched diagnostics and next repairs](recovery-2026-12-16-sedonadb/BASELINE_TREATMENT_OPPORTUNITIES.json) · [Five SQL expression controls](recovery-2026-12-16-sedonadb/RASTER_LOADER_CONTROLS.json)
+
 | Source-bound hint candidate | Misuse in the development run | Diagnostic in the pinned library |
 |---|---|---|
 | `rs_ensureloaded` | Passed a text value where the function expects raster data | The planner requires a Raster struct and reports the supplied type |
