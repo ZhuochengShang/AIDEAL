@@ -98,7 +98,9 @@ def snippet(path: str) -> str:
     text = Path(path).read_text()
     start, end = "# TODO API_TEST_START", "# TODO API_TEST_END"
     if text.count(start) == text.count(end) == 1:
-        text = text.split(start, 1)[1].split(end, 1)[0]
+        # The audience region is nested inside the native runner. Dedent before
+        # stripping the first line so inner Python blocks retain their indentation.
+        text = textwrap.dedent(text.split(start, 1)[1].split(end, 1)[0])
     return text.strip() + "\n"
 
 

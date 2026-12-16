@@ -8,6 +8,7 @@ from scripts.sedonadb.prepare_treatment_controls import (
     choose_unrelated,
     hint_control_programs,
     prepare_alias,
+    snippet,
     validate_hint_trigger,
 )
 
@@ -108,6 +109,13 @@ class SedonaTreatmentControlPreparationTests(unittest.TestCase):
         }]
         with self.assertRaisesRegex(ValueError, "excludes target and alias"):
             choose_unrelated(records, "sql:RS_Test", "RS_Test", "rs_clear_test")
+
+    def test_extracting_recorded_program_keeps_only_its_own_indentation(self):
+        path = self.root / "executed.py"
+        path.write_text("if True:\n    # TODO API_TEST_START\n"
+                        "    first = 1\n    if first:\n        print(first)\n"
+                        "    # TODO API_TEST_END\n")
+        self.assertEqual("first = 1\nif first:\n    print(first)\n", snippet(str(path)))
 
     def test_reference_controls_require_matching_source_and_replay(self):
         revision = "751453f04cd6e09842adf3073b2b3dac7d1777bc"
