@@ -70,15 +70,17 @@ The completed RDPro Scala run with D1 and aliases accepted 14 programs initially
 
 On SedonaDB, the same missing loader name appeared in 58 of 217 initial programs with Original and 21 with D1. The proposed padding hint's exact error appeared once with Original and never with D1 across all rounds. We reran one failed loader expression on the pinned Original. Changing only the outer function name uncovered a second unavailable function. Supplying raster bytes to the canonical loader returned the expected width of 10. The proposed aliases and hint were developed from Original failures on this bank. Their new audience comparisons are pending. [Exact error counts](../recovery-2026-12-16-sedonadb/BASELINE_TREATMENT_OPPORTUNITIES.json) · [Five query controls](../recovery-2026-12-16-sedonadb/RASTER_LOADER_CONTROLS.json)
 
-## Cluster progress at 11:42 p.m. Pacific on December 15
+## Cluster progress at 11:52 p.m. Pacific on December 15
 
 | Library | Completed configurations out of eight per bank | Current work |
 |---|---|---|
 | RDPro | Java 4/8 and Scala 4/8 | Both alias and D1 plus alias comparisons finished. Neither bank has an admitted embedded hint. |
-| SedonaDB | 2/8 | The Original source build matched the measured wheel. Two aliases and one hint are in native build and behavioral validation. The four Original hint controls matched their expected outputs and errors. A repair to the native S2 dependency lookup passed its configuration check and the treatment build resumed at 11:32 p.m. Pacific. The six audience runs depend on paired treatment checks. |
-| MDAnalysis | 4/8 | Two workers run concurrently. Alias has recorded outcomes for 1,133/1,514 targets and D1 plus alias 1,207/1,514. |
+| SedonaDB | 2/8 | All four source versions were staged. The corrected locked release build is compiling its baseline. The six new audience runs depend on paired runtime checks for two aliases and one hint. |
+| MDAnalysis | 4/8 | Two workers run concurrently. Alias has recorded outcomes for 1,140/1,514 targets and D1 plus alias 1,214/1,514. |
 | tslearn | 4/8 | The proposed hint failed validation. The four configurations requiring a hint remain unavailable. |
 | mir_eval | 8/8 | All native configurations complete. |
 | Thumbnailator | 8/8 | All native configurations complete. |
 
 The 34 complete configurations cover 12,418 API/condition runs. Partial jobs are excluded from the percentages. The native ablation, independent task bank and later revised README (D2) are separate parts of the study. D2 has no fresh six-library comparison to report.
+
+The independent candidate bank has 17 microbenchmarks for 16 distinct API targets and six puzzles. Four SedonaDB cases passed 24 additional controls in 11.79 seconds on two workers. They await review. [Public task definitions and control receipts](https://github.com/ZhuochengShang/AIDEAL/blob/2df5a13/evidence/independent_bank_candidates/2026-12-16-parallel/sedonadb/FOUR_GEOMETRY_CASES.json)

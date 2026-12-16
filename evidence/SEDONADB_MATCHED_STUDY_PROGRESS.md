@@ -1,6 +1,6 @@
 # SedonaDB experiment
 
-Status at **December 15, 2026, 11:32 p.m. Pacific**. The 217-target SQL bank has completed the Original and generated README (D1) comparisons with Gemini 3.1 Flash-Lite. In each condition the audience wrote a SQL example and a check. It could revise a failing program twice. The score counts programs accepted by the native runner.
+Status at **December 15, 2026, 11:52 p.m. Pacific**. The 217-target SQL bank has completed the Original and generated README (D1) comparisons with Gemini 3.1 Flash-Lite. In each condition the audience wrote a SQL example and a check. It could revise a failing program twice. The score counts programs accepted by the native runner.
 
 | Condition | First attempt | After one repair | After two repairs | Audience calls | Recorded work | Token cost at study rates |
 |---|---:|---:|---:|---:|---:|---:|
@@ -47,6 +47,8 @@ These cases illustrate a gain and a regression. They were selected after inspect
 The six follow-ups compare Original and D1 with aliases, hints, or both. All six audience scores remain pending. The lab is building the two proposed aliases and one source hint for paired execution checks. Two MDAnalysis audience evaluations are running concurrently.
 
 The first treatment build stopped before any audience call. CMake picked an incomplete installed S2 configuration and could not resolve the geometry library. With the same input paths, the old setup reproduced the failure. The corrected setup selected the pinned S2 source and generated its build target. The lab restarted all variants in a fresh build directory with the same two alias proposals, one hint proposal, and evaluation settings. [Dependency comparison](recovery-2026-12-16-sedonadb/S2_RESOLUTION_CHECK.json)
+
+The corrected run staged all four source variants. At 11:52 p.m. the locked release build was compiling Rust and C dependencies for the baseline wheel. The treatment wheels and their paired checks are still pending. In parallel, four independent geometry microbenchmark candidates passed 24 software controls in 11.79 seconds using two workers. These checks used no model calls. [Four public task contracts and receipts](https://github.com/ZhuochengShang/AIDEAL/blob/2df5a13/evidence/independent_bank_candidates/2026-12-16-parallel/sedonadb/FOUR_GEOMETRY_CASES.json)
 
 On the independently compiled Original wheel, all four `RS_Tile` programs produced their expected behavior through the same adapter used for validation. Setting a nodata value with padding disabled raised the original error. Enabling padding returned one tile, a second valid input returned four, and zero tile width raised the separate dimension error. The paired check on the modified wheels and the audience evaluation are still pending. [Four original-wheel execution records](recovery-2026-12-16-sedonadb/BASELINE_HINT_CONTROLS.json)
 
