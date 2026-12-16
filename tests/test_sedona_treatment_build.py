@@ -1,3 +1,4 @@
+import inspect
 import json
 from pathlib import Path
 import subprocess
@@ -6,6 +7,7 @@ import tempfile
 import unittest
 
 from workflow.ablation import bind as full_bind, save, seal_record
+from scripts.sedonadb import build_treatment_runtimes as runtime_builder
 from scripts.sedonadb.build_treatment_runtimes import (
     _expected_variant_bytes,
     enabled_variants,
@@ -119,6 +121,11 @@ class SedonaTreatmentBuildTests(unittest.TestCase):
         self.assertIn("--alias-map-sha256", command)
         self.assertIn("--site-sha256", command)
         self.assertIn('"{test_file}"', command)
+
+    def test_native_build_binds_the_measured_python_interpreter(self):
+        source = inspect.getsource(runtime_builder.build_runtime)
+        self.assertIn(
+            'env["PYO3_PYTHON"] = str(python.resolve(strict=True))', source)
 
     def test_alias_replay_binds_plan_worker_and_development_evidence(self):
         artifact = self.root / "artifact.txt"; artifact.write_text("evidence\n")

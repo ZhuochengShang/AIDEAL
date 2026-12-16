@@ -275,6 +275,10 @@ def build_runtime(source: Path, variant: str, output: Path, maturin: Path,
     # wheel, source, installation, and validation receipts remain isolated.
     env["CARGO_TARGET_DIR"] = str(target_root / "shared")
     env["CARGO_TERM_COLOR"] = "never"
+    # SedonaDB builds a CPython-specific PyO3 extension. Bind maturin to the
+    # same measured interpreter used below for installation and preflight;
+    # otherwise it can silently select another ``python3`` from PATH.
+    env["PYO3_PYTHON"] = str(python.resolve(strict=True))
     built = run([maturin, "build", "--release", "--locked", "--out", wheel_root],
                 cwd=source / "python/sedonadb", env=env, timeout=14400)
     wheels = sorted(wheel_root.glob("*.whl"))
