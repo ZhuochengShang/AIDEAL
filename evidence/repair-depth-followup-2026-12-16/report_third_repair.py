@@ -12,6 +12,7 @@ from third_repair import read, verify, checked
 
 
 def rows(root):
+    root = root.resolve(strict=True)
     design = read(root/'DESIGN.json')
     for group in design['groups']:
         branch = root/group
