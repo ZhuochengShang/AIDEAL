@@ -1,0 +1,308 @@
+{
+  "condition_sha256": {
+    "generated_d1": "f0a226e0bd81eb4158a28b738c21822f7489dca9e3e69b6b8c31ad7d13104ecc",
+    "original": "cb7d8b88f3b56b2fe48b07e9a9c169ef82b12abd50d2f708e67e1d0e87a599fc"
+  },
+  "examples": {
+    "sql:RS_DimSize": {
+      "generated_d1": [
+        {
+          "attempt_under_condition": "apis/e2a0ead71eeaf1bc5820/round_00/execution/run_sql_RS_DimSize--e2a0ead71eeaf1bc582096bada62c442f92371f455e9bf8b65c3aa415c9f91cd/attempt_0001",
+          "diagnostic": [],
+          "documentation_lines": [
+            "- **Data:** A valid `raster` object (e.g., created via `RS_FromPath` or `RS_MakeEmptyRaster`)."
+          ],
+          "exit_code": 0,
+          "files_sha256": {
+            "execution.json": "280a76e32581ba97f7efbfe43a92142d160933df98a22425791c951d17871ab3",
+            "request.json": "665656424fb2fc560cdcfceab6bf52fcf0d8a1934cfbcc2d4fc06d2a531b099a",
+            "response.txt": "7ffee741982a012904e95ac821684d78f5a49b3db66730bb8be9403670c7375c",
+            "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout.txt": "d36ce80b237c64f2a274e6c06aa452755ea6d1114bee461e8f27d7e02e1fd4b9"
+          },
+          "observed_checks": [
+            "__CHECK__ sql:RS_DimSize x=10, y=10, band1_x=10"
+          ],
+          "outcome": "pass",
+          "program_lines": [
+            "raster_query = f\"SELECT RS_FromPath('{raster_test4_tif}') AS rast\""
+          ],
+          "round": 0
+        }
+      ],
+      "original": [
+        {
+          "attempt_under_condition": "apis/e2a0ead71eeaf1bc5820/round_00/execution/run_sql_RS_DimSize--e2a0ead71eeaf1bc582096bada62c442f92371f455e9bf8b65c3aa415c9f91cd/attempt_0001",
+          "diagnostic": [
+            "sedonadb._lib.SedonaError: Error during planning: Invalid function 'rs_fromgeotiff'."
+          ],
+          "documentation_lines": [],
+          "exit_code": 1,
+          "files_sha256": {
+            "execution.json": "205594590c7d205379b6e65a750098aabdc56f4e676b706d3defe2ab598fa4b3",
+            "request.json": "d5efec53a48cbe29d1ac5dfc9edb797c0cfffc7bdd3a738a7f2db45e6d8d6183",
+            "response.txt": "48e9567f25f7918bd0af81ba009a52cd3bd8ef365781123a5971c7241dd057de",
+            "stderr.txt": "1a64a74f2e092e6b441c6b8c7820a6384eac1ecf1de4151a6860f02a2b0b3cea",
+            "stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "observed_checks": [],
+          "outcome": "fail",
+          "program_lines": [
+            "sd.sql(f\"CREATE OR REPLACE VIEW raster_table AS SELECT RS_FromGeoTiff(ST_ReadRaster('{raster_test4_tif}')) as rast\").execute()"
+          ],
+          "round": 0
+        },
+        {
+          "attempt_under_condition": "apis/e2a0ead71eeaf1bc5820/round_01/execution/run_sql_RS_DimSize--e2a0ead71eeaf1bc582096bada62c442f92371f455e9bf8b65c3aa415c9f91cd/attempt_0001",
+          "diagnostic": [
+            "sedonadb._lib.SedonaError: Error during planning: Invalid function 'st_readraster'."
+          ],
+          "documentation_lines": [],
+          "exit_code": 1,
+          "files_sha256": {
+            "execution.json": "3d65ec05b79ea34e0a4884e81972953a812a37e30b80ed2b865ba19ba2753f4c",
+            "request.json": "970ea98a7b843b2683eb3fec4f8e5c32c69a7db0e3de8e5b086827343d7a7cb9",
+            "response.txt": "aea4a241ddb24bcec6a27ccc92e8663dcfcddb944abf7eae50099b5bbf4a8829",
+            "stderr.txt": "c9f90e2b8b15d73f5c0c63a60b677698f0e9b42143b0b976aa5df0cf9aa1eb9d",
+            "stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "observed_checks": [],
+          "outcome": "fail",
+          "program_lines": [
+            "sd.sql(f\"CREATE OR REPLACE VIEW raster_table AS SELECT ST_ReadRaster('{raster_test4_tif}') as rast\").execute()"
+          ],
+          "round": 1
+        },
+        {
+          "attempt_under_condition": "apis/e2a0ead71eeaf1bc5820/round_02/execution/run_sql_RS_DimSize--e2a0ead71eeaf1bc582096bada62c442f92371f455e9bf8b65c3aa415c9f91cd/attempt_0001",
+          "diagnostic": [
+            "sedonadb._lib.SedonaError: Error during planning: Invalid function 'rs_fromgeotiff'."
+          ],
+          "documentation_lines": [],
+          "exit_code": 1,
+          "files_sha256": {
+            "execution.json": "96ae075093d1ad6bf427a2158b050e0630cb28c8726b439269197288c4efe52c",
+            "request.json": "d77a16e4a3808332074875659d1acbea9e989c76d57592cad7acc441a0b0d447",
+            "response.txt": "9f70f4e36b792b5bae7552bc9eb364124072b099afc05aa8debe31bfe2bd959d",
+            "stderr.txt": "c6a057d0557dd9f79c8e44ff21e70a930bd599671b976acd3ba89db0921a7586",
+            "stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "observed_checks": [],
+          "outcome": "fail",
+          "program_lines": [
+            "sd.sql(f\"CREATE OR REPLACE VIEW raster_table AS SELECT RS_FromGeoTiff(ST_Read('{raster_test4_tif}')) as rast\").execute()"
+          ],
+          "round": 2
+        }
+      ]
+    },
+    "sql:ST_AsText": {
+      "generated_d1": [
+        {
+          "attempt_under_condition": "apis/28395b011f101ea2b095/round_00/execution/run_sql_ST_AsText--28395b011f101ea2b095516b885af62d8f38cc2a20b99d1386fd297880f1f014/attempt_0001",
+          "diagnostic": [
+            "AssertionError: Expected POINT (10.5 20.5), got POINT(10.5 20.5)"
+          ],
+          "documentation_lines": [
+            "# __CHECK__ witness: POINT (1.0 2.0)",
+            "# __CHECK__ witness: POINT (1.0 2.0)",
+            "sd.sql(\"SELECT ST_AsText(ST_GeomFromText('POINT(1 2)'))\").to_arrow_table()"
+          ],
+          "exit_code": 1,
+          "files_sha256": {
+            "execution.json": "3af6d3777beb28a817204ac28655b5040d0c66994bfc3849868a7046f360d5a4",
+            "request.json": "5a7bcfd14dff465585317cdb54dfd15e348475894b7d29fe2fb9473c9ada1f67",
+            "response.txt": "2844aefbbd996c16d1c31c110f3e2a625b8e4b33dad5679e660a28261d87d555",
+            "stderr.txt": "e53206462e7ea845c546c3d9fc314dd51255284fdf27c75f23002a6bb0ac2ce2",
+            "stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "observed_checks": [],
+          "outcome": "fail",
+          "program_lines": [
+            "table = sd.sql(\"SELECT ST_AsText(ST_GeomFromText('POINT(10.5 20.5)')) as wkt\").to_arrow_table()",
+            "assert wkt_result == \"POINT (10.5 20.5)\", f\"Expected POINT (10.5 20.5), got {wkt_result}\"",
+            "assert wkt_geog == \"POINT (1 2)\", f\"Expected POINT (1 2), got {wkt_geog}\""
+          ],
+          "round": 0
+        },
+        {
+          "attempt_under_condition": "apis/28395b011f101ea2b095/round_01/execution/run_sql_ST_AsText--28395b011f101ea2b095516b885af62d8f38cc2a20b99d1386fd297880f1f014/attempt_0001",
+          "diagnostic": [
+            "AssertionError: Expected POINT (10.5 20.5), got POINT(10.5 20.5)"
+          ],
+          "documentation_lines": [],
+          "exit_code": 1,
+          "files_sha256": {
+            "execution.json": "415ade4130ec2255c17189f768604e7366c9ac7d35cec6f6b86c65c328e45ca8",
+            "request.json": "3ad31651717c405e2adf06160fea3c0695a03354b1e84238bd10deb92f7db3b3",
+            "response.txt": "698b6cdbcfb180cb9df879df1cf85ea6f12e58ce6d6fa587f78547bf93c02305",
+            "stderr.txt": "78ae7278dc47ceb4534d25cbf3fc5b4704ffe6034058873ce36d6b8597a7e892",
+            "stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "observed_checks": [],
+          "outcome": "fail",
+          "program_lines": [
+            "# The WKT format for a point is POINT (x y)",
+            "expected = \"POINT (10.5 20.5)\"",
+            "# Geography points are serialized as POINT (lon lat)",
+            "expected_geog = \"POINT (1.0 2.0)\""
+          ],
+          "round": 1
+        },
+        {
+          "attempt_under_condition": "apis/28395b011f101ea2b095/round_02/execution/run_sql_ST_AsText--28395b011f101ea2b095516b885af62d8f38cc2a20b99d1386fd297880f1f014/attempt_0001",
+          "diagnostic": [
+            "AssertionError: Expected POINT (10.5 20.5), got POINT(10.5 20.5)"
+          ],
+          "documentation_lines": [],
+          "exit_code": 1,
+          "files_sha256": {
+            "execution.json": "da460d8ddeff169159880ac47f9bcee879ee24cb0be72a10f717325a8d7882bc",
+            "request.json": "ab47d213a35792528ee5a9b22fedb6c5779c5372330f388f3b53cd03256c5965",
+            "response.txt": "166b7ccaa07c76fa079c42bb3139d644b1dadda80d8bbcd58998ab31d236d650",
+            "stderr.txt": "02fccf0924882b60ad73bf4c0f1bb93b654b36d35339afb3c93140df35a2068c",
+            "stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "observed_checks": [],
+          "outcome": "fail",
+          "program_lines": [
+            "# The WKT format for a point is POINT (x y)",
+            "# Note: SedonaDB/JTS often formats as POINT (10.5 20.5)",
+            "expected = \"POINT (10.5 20.5)\"",
+            "# Geography points are serialized as POINT (lon lat)",
+            "expected_geog = \"POINT (1.0 2.0)\""
+          ],
+          "round": 2
+        }
+      ],
+      "original": [
+        {
+          "attempt_under_condition": "apis/28395b011f101ea2b095/round_00/execution/run_sql_ST_AsText--28395b011f101ea2b095516b885af62d8f38cc2a20b99d1386fd297880f1f014/attempt_0001",
+          "diagnostic": [],
+          "documentation_lines": [],
+          "exit_code": 0,
+          "files_sha256": {
+            "execution.json": "9d8fd225d90a1e4cf5286df63a85499389edfc2ca05ade1298f4cee2b6b9be61",
+            "request.json": "b46899537313ef692fd81765414208be35415054fc2515efb853aa13343521f1",
+            "response.txt": "10e0b712848fd0cdd714b6105ad93fddf41efc09b51c6f83bbff0fc353c72c4a",
+            "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout.txt": "8a123bc4cddae168016798ab0e39894118426f8ff20142e027e4c24e0adbdb22"
+          },
+          "observed_checks": [
+            "__CHECK__ sql:ST_AsText POINT(1 2)",
+            "__CHECK__ sql:ST_AsText POINT(1 2)"
+          ],
+          "outcome": "pass",
+          "program_lines": [
+            "# The documented output for ST_Point(1.0, 2.0) is \"POINT (1 2)\"",
+            "# Note: SedonaDB/JTS often formats as \"POINT (1 2)\" or \"POINT(1 2)\""
+          ],
+          "round": 0
+        }
+      ]
+    }
+  },
+  "paired": {
+    "RS": {
+      "R0": {
+        "both": 0,
+        "d1_only": 22,
+        "neither": 40,
+        "original_only": 6
+      },
+      "R1": {
+        "both": 6,
+        "d1_only": 31,
+        "neither": 26,
+        "original_only": 5
+      },
+      "R2": {
+        "both": 18,
+        "d1_only": 28,
+        "neither": 17,
+        "original_only": 5
+      }
+    },
+    "S2": {
+      "R0": {
+        "both": 0,
+        "d1_only": 2,
+        "neither": 0,
+        "original_only": 0
+      },
+      "R1": {
+        "both": 1,
+        "d1_only": 1,
+        "neither": 0,
+        "original_only": 0
+      },
+      "R2": {
+        "both": 2,
+        "d1_only": 0,
+        "neither": 0,
+        "original_only": 0
+      }
+    },
+    "SD": {
+      "R0": {
+        "both": 1,
+        "d1_only": 2,
+        "neither": 0,
+        "original_only": 0
+      },
+      "R1": {
+        "both": 2,
+        "d1_only": 1,
+        "neither": 0,
+        "original_only": 0
+      },
+      "R2": {
+        "both": 2,
+        "d1_only": 1,
+        "neither": 0,
+        "original_only": 0
+      }
+    },
+    "ST": {
+      "R0": {
+        "both": 58,
+        "d1_only": 16,
+        "neither": 55,
+        "original_only": 15
+      },
+      "R1": {
+        "both": 103,
+        "d1_only": 14,
+        "neither": 12,
+        "original_only": 15
+      },
+      "R2": {
+        "both": 121,
+        "d1_only": 5,
+        "neither": 7,
+        "original_only": 11
+      }
+    },
+    "all": {
+      "R0": {
+        "both": 59,
+        "d1_only": 42,
+        "neither": 95,
+        "original_only": 21
+      },
+      "R1": {
+        "both": 112,
+        "d1_only": 47,
+        "neither": 38,
+        "original_only": 20
+      },
+      "R2": {
+        "both": 143,
+        "d1_only": 34,
+        "neither": 24,
+        "original_only": 16
+      }
+    }
+  },
+  "targets": 217
+}

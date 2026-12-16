@@ -24,6 +24,24 @@ Both conditions started with 217 calls. Average input at R0 fell from 5,922 to 2
 
 If each of the six follow-ups repeats the average behavior and scheduling of the two completed conditions, the audience phase would take about 4 hours 45 minutes, 2,490 model calls and $4.25 at study rates. This scenario starts after admission. Build time, treatment generation, queueing and validation can change the calendar finish date.
 
+## Which SQL targets account for the README difference?
+
+Each comparison pairs the same 217 SQL targets. At R0, 42 passed only under D1 and 21 passed only under Original. After up to two repairs, D1 gained 34 and lost 16 relative to Original. Of the remaining targets, 143 passed under both documents and 24 passed under neither.
+
+| SQL name prefix | Targets | Passed under both by R2 | Only Original passed | Only D1 passed | Neither passed | Net D1 change |
+|---|---:|---:|---:|---:|---:|---:|
+| RS (raster) | 68 | 18 | 5 | 28 | 17 | +23 |
+| ST | 144 | 121 | 11 | 5 | 7 | −6 |
+| S2 | 2 | 2 | 0 | 0 | 0 | 0 |
+| SD | 3 | 2 | 0 | 1 | 0 | +1 |
+| **All** | **217** | **143** | **16** | **34** | **24** | **+18** |
+
+**A raster input that worked.** To test `RS_DimSize`, the Original program tried to open the image with `RS_FromGeoTiff` and `ST_ReadRaster`. Planning rejected an unavailable helper on each of the three attempts, before the program measured the raster. D1 named `RS_FromPath` as a way to obtain a raster. The audience used it on the provided fixture, then measured its dimensions and band 1. Its first attempt printed `x=10, y=10, band1_x=10`. A runtime hint inside `RS_DimSize` could not be emitted by the failed Original calls because planning stopped upstream.
+
+**A formatting assertion that failed.** For `ST_AsText`, D1 illustrated a space between `POINT` and the opening parenthesis. Its audience required the exact string `POINT (10.5 20.5)`. SQL returned `POINT(10.5 20.5)`, with the expected coordinates. The audience repeated the whitespace-sensitive expectation in both repairs. Under Original the audience accepted the native spelling on its first attempt. This is a failure of the generated assertion. The trial provides no evidence that SedonaDB computed the wrong point.
+
+These cases illustrate a gain and a regression. They were selected after inspecting the outcomes. The prefix totals use all targets, retain lowercase SQL spellings and match names case-insensitively for grouping. [Paired counts, example code lines, diagnostics and file fingerprints](recovery-2026-12-16-sedonadb/PAIRED_DOCUMENTATION.json)
+
 ## Aliases and embedded hints
 
 The six follow-up configurations are alias, hint, D1 + alias, D1 + hint, alias + hint, and D1 + alias + hint. The authoring controller has one alias request and three hint requests queued. At the snapshot, every request was still waiting for a worker. The follow-ups had used zero model tokens and produced zero trial results.
