@@ -1,22 +1,24 @@
 \begin{table*}[t]
 \centering
-\caption{Audience token totals and mean time per API}
-\label{tab:documentation-resources}
+\caption{Program recovery and evaluation cost}
+\label{tab:repair-gains}\label{tab:documentation-resources}
 \footnotesize
-\setlength{\tabcolsep}{6pt}
-\begin{tabular}{@{}l rr rr rr@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrr@{\hspace{1.2em}}rrrrr@{}}
 \toprule
-& \multicolumn{2}{c}{Input tokens (millions)} & \multicolumn{2}{c}{Output tokens (thousands)} & \multicolumn{2}{c}{Seconds per target} \\
-\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
-Bank & Original & Generated & Original & Generated & Original & Generated \\
+& \multicolumn{5}{c}{Original documentation} & \multicolumn{5}{c}{Generated README} \\
+\cmidrule(lr){2-6}\cmidrule(l){7-11}
+Bank & \shortstack{First repair\\(pp)} & \shortstack{Second repair\\(pp)} & \shortstack{Input\\(M tokens)} & \shortstack{Output\\(k tokens)} & \shortstack{Time\\(s/API)} & \shortstack{First repair\\(pp)} & \shortstack{Second repair\\(pp)} & \shortstack{Input\\(M tokens)} & \shortstack{Output\\(k tokens)} & \shortstack{Time\\(s/API)} \\
 \midrule
-RDPro Java & 0.51 & 0.54 & 38.4 & 47.0 & 47.9 & 36.4 \\
-RDPro Scala & 2.33 & 2.47 & 206.2 & 219.7 & 39.1 & 39.1 \\
-SedonaDB & 2.88 & 1.23 & 139.5 & 119.0 & 6.0 & 5.3 \\
-MDAnalysis & 18.95 & 10.15 & 798.7 & 880.1 & 11.0 & 12.0 \\
-tslearn & 3.49 & 1.74 & 174.0 & 176.6 & 20.0 & 20.2 \\
-mir\_eval & 0.70 & 0.71 & 67.0 & 70.0 & 5.4 & 5.3 \\
-Thumbnailator & 1.34 & 1.28 & 108.9 & 127.2 & 6.2 & 6.6 \\
+RDPro Java & \textbf{24.6} & \textbf{13.0} & 0.51 & 38.4 & 47.9 & 21.7 & 8.7 & 0.54 & 47.0 & 36.4 \\
+RDPro Scala & \textbf{7.3} & \textbf{3.4} & 2.33 & 206.2 & 39.1 & 6.9 & 2.3 & 2.47 & 219.7 & 39.1 \\
+SedonaDB & 24.0 & \textbf{12.4} & 2.88 & 139.5 & 6.0 & \textbf{26.7} & 8.3 & 1.23 & 119.0 & 5.3 \\
+MDAnalysis & \textbf{14.1} & 6.4 & 18.95 & 798.7 & 11.0 & 13.0 & \textbf{7.9} & 10.15 & 880.1 & 12.0 \\
+tslearn & \textbf{15.0} & \textbf{7.3} & 3.49 & 174.0 & 20.0 & 14.1 & 4.8 & 1.74 & 176.6 & 20.2 \\
+mir\_eval & \textbf{11.2} & \textbf{4.5} & 0.70 & 67.0 & 5.4 & 9.6 & 1.7 & 0.71 & 70.0 & 5.3 \\
+Thumbnailator & 25.3 & 10.0 & 1.34 & 108.9 & 6.2 & \textbf{27.1} & \textbf{11.3} & 1.28 & 127.2 & 6.6 \\
+\midrule
+All APIs & \textbf{15.3} & \textbf{7.0} & 30.20 & 1,532.8 & 14.5 & 14.7 & 6.9 & 18.13 & 1,639.7 & 14.8 \\
 \bottomrule
 \end{tabular}
 \end{table*}

@@ -1,50 +1,9 @@
-\subsubsection{Recovery across Repair Rounds}
+\subsubsection{What does each program repair add?}
 \label{sec:repair-across-libraries}
+\input{tables/documentation_resources}
 
-Table~\ref{tab:repair-gains} counts the programs that first pass at each repair. Parentheses give the gain as a percentage of all scheduled APIs in that bank. For example, with original documentation, 80 SedonaDB programs passed initially, 52 more passed at the first repair, and 27 more at the second, giving 159 of 217 overall.
+Table~\ref{tab:repair-gains} reports the gain in native acceptance at each repair, in percentage points (pp) over all scheduled APIs. Bold marks the larger gain within the same bank and repair. The last row weights each API equally within its documentation condition. Tokens sum all audience attempts, and time gives mean generation and execution time per scheduled API.
 
-\begin{table}[t]
-\centering
-\caption{Additional programs accepted at each repair}
-\label{tab:repair-gains}
-\scriptsize
-\setlength{\tabcolsep}{3.0pt}
-\renewcommand{\arraystretch}{1.06}
-\begin{tabular}{@{}llrr@{}}
-\toprule
-Bank & Docs & First repair & Second repair \\
-\midrule
-RDPro Java & Original & \textbf{+17 (24.6)} & \textbf{+9 (13.0)} \\
-            & Generated & +15 (21.7) & +6 (8.7) \\
-\addlinespace[1pt]
-RDPro Scala & Original & \textbf{+19 (7.3)} & \textbf{+9 (3.4)} \\
-             & Generated & +18 (6.9) & +6 (2.3) \\
-\addlinespace[1pt]
-Thumbnailator & Original & +56 (25.3) & +22 (10.0) \\
-              & Generated & \textbf{+60 (27.1)} & \textbf{+25 (11.3)} \\
-\addlinespace[1pt]
-SedonaDB & Original & +52 (24.0) & +27 (12.4) \\
-         & Generated & \textbf{+58 (26.7)} & +18 (8.3) \\
-\addlinespace[1pt]
-mir\_eval & Original & \textbf{+20 (11.2)} & \textbf{+8 (4.5)} \\
-           & Generated & +17 (9.6) & +3 (1.7) \\
-\addlinespace[1pt]
-MDAnalysis & Original & \textbf{+213 (14.1)} & +97 (6.4) \\
-           & Generated & +197 (13.0) & \textbf{+120 (7.9)} \\
-\addlinespace[1pt]
-tslearn & Original & \textbf{+53 (15.0)} & \textbf{+26 (7.3)} \\
-        & Generated & +50 (14.1) & +17 (4.8) \\
-\bottomrule
-\end{tabular}
-\end{table}
+Across the two documentation conditions, 2,325 of 5,628 trials passed initially (41.3\%). The first repair added 845 passes, raising acceptance to 56.3\%. The second added 393, raising it to 63.3\%. Thus the marginal gain fell from 15.0 to 7.0 percentage points. The same pattern holds when each of the seven banks receives equal weight (17.2 and 7.3 points, averaged across both documents). The second repair still recovered 16.0\% of the 2,456 programs that reached it. These results establish diminishing gains through the second repair. Evaluating a third repair separately would show how much additional recovery remains.
 
-Every completed README condition gains more from the first repair than from
-the second repair. The first repair adds between 15 and 213 accepted programs,
-or 6.9 to 27.1 percentage points. The second repair adds between 3 and 120
-accepted programs, or 1.7 to 13.0 percentage points. The experiment ends after the second repair.
-
-Across the seven Original banks, the repair loop recovers 628 additional
-programs over 2,814 targets, which raises native acceptance by 22.3 percentage
-points. This comparison measures cumulative recovery when the agent receives
-execution feedback and can try again. Isolating the contribution of the feedback
-itself would require a control with the same number of attempts and no diagnostic.
+Resource use also varied by library. On SedonaDB, the generated README reduced both input volume and time per API. On MDAnalysis, input fell from 18.95 million to 10.15 million tokens, but output grew and mean time rose from 11.0 to 12.0 seconds. Shorter inputs alone therefore give an incomplete account of evaluation cost.

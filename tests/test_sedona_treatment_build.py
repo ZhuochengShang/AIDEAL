@@ -138,6 +138,24 @@ class SedonaTreatmentBuildTests(unittest.TestCase):
         self.assertIn('[python_path, "-m", "pip"', source)
         self.assertIn('[python_path, preflight', source)
 
+    def test_each_treatment_has_its_own_compiled_artifacts(self):
+        class ReachedBuild(Exception):
+            pass
+
+        for variant in ("baseline", "alias", "hint", "combined"):
+            def inspect_build(argv, **kwargs):
+                target = self.root / "cargo" / variant
+                self.assertEqual(kwargs["env"]["CARGO_TARGET_DIR"], str(target))
+                self.assertEqual(kwargs["env"]["CARGO_BUILD_BUILD_DIR"], str(target / "intermediates"))
+                raise ReachedBuild
+
+            with self.subTest(variant=variant), patch.object(runtime_builder, "run", side_effect=inspect_build):
+                with self.assertRaises(ReachedBuild):
+                    runtime_builder.build_runtime(
+                        self.root, variant, self.root, self.root / "maturin",
+                        describe_python_entrypoint(Path(sys.executable)), self.root / "preflight.py",
+                        self.root / "registry", self.root / "cargo")
+
     def test_wheel_build_requests_s2_and_rejects_missing_feature(self):
         helper = self.root / "preflight.py"
         helper.touch()

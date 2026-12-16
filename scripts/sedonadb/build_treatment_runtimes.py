@@ -291,10 +291,11 @@ def build_runtime(source: Path, variant: str, output: Path, maturin: Path,
     wheel_root.mkdir(parents=True)
     site_root.mkdir(parents=True)
     env = dict(os.environ)
-    # All variants are built serially from one pinned revision.  Sharing only
-    # Cargo's dependency/target cache avoids recompiling dependencies while the
-    # wheel, source, installation, and validation receipts remain isolated.
-    env["CARGO_TARGET_DIR"] = str(target_root / "shared")
+    # Wheel repair rewrites shared-library dependencies. Reusing a packaged
+    # extension or an intermediate from another source tree can change the next wheel.
+    variant_target = target_root / variant
+    env["CARGO_TARGET_DIR"] = str(variant_target)
+    env["CARGO_BUILD_BUILD_DIR"] = str(variant_target / "intermediates")
     env["CARGO_TERM_COLOR"] = "never"
     # SedonaDB builds a CPython-specific PyO3 extension. Bind maturin to the
     # same measured interpreter used below for installation and preflight;
@@ -414,8 +415,8 @@ def main() -> int:
         "runtime_helper": bind(args.runtime_helper),
         "runtime_launcher": bind(args.runtime_launcher),
         "build_cache_policy": {
-            "kind": "shared_cargo_target_sequential_builds",
-            "path": str((output / "cargo-target/shared").resolve()),
+            "kind": "separate_targets_and_intermediates_per_variant",
+            "root": str((output / "cargo-target").resolve()),
             "wheel_outputs_isolated": True,
             "site_packages_isolated": True,
         },

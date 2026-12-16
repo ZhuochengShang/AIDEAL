@@ -2,7 +2,7 @@
 
 **[Open the Excel-compatible results for each library](library-results/README.md).** Start with the by-round file for new and cumulative passes, the condition comparison for changes in percentage points, or the API attempt file for individual failures, tokens and times.
 
-[Open the paper in Overleaf](https://www.overleaf.com/project/6994c3a9272624262d5bba44). This snapshot includes the compiled study tables, results discussion, repair analysis and conclusion. Table 5 compares native acceptance. Table 6 describes the independent tasks and library treatments. Table 7 gives repairs by round, and Table 8 compares the time and tokens used under Original and D1.
+[Open the paper in Overleaf](https://www.overleaf.com/project/6994c3a9272624262d5bba44). This snapshot includes the compiled study tables, results discussion, repair analysis and conclusion. Table 5 compares native acceptance. Table 6 describes the independent tasks and library treatments. Table 7 compares the two repairs, model tokens and seconds per API side by side under Original and generated documentation.
 
 [Download the 34 verified results](NATIVE_RESULT_SOURCES.csv). Each row identifies one completed library, language and condition. It includes the API count, cumulative passes at each round, and the study-relative path and SHA-256 digests for the completion record and its launch. The lab study root is `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical`. All 34 completion records reconcile with the selected targets and have zero pending provider or infrastructure outcomes.
 
@@ -12,6 +12,8 @@ O uses original documentation. R uses the generated README. A adds aliases, H ad
 |---|---:|---:|---:|---:|
 | Original | 2,814 | 1,149 | 1,579 | 1,777 |
 | Generated README | 2,814 | 1,176 | 1,591 | 1,786 |
+
+Across both documents, the first repair added 845 passes (15.0 percentage points) and the second added 393 (7.0 points). With each bank weighted equally, the corresponding gains were 17.2 and 7.3 points. Second repairs still recovered 393 of 2,456 attempted programs (16.0%). A separate third repair follows the 2,061 checked failures. Four other nonpasses lacked a checked program eligible for repair. The [follow-up protocol](../repair-depth-followup-2026-12-16/README.md) specifies both denominators.
 
 These runs check programs and assertions written by the audience model. [Runnable examples and independent task contracts](https://github.com/ZhuochengShang/AIDEAL/blob/codex/sedonadb-sql-treatments/evidence/independent_bank_candidates/2026-12-16-parallel/LIBRARY_EXAMPLES.md) show how a separate suite defines its expected outputs.
 
