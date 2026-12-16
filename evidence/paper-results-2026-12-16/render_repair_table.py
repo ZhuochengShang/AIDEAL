@@ -28,7 +28,7 @@ def recovery(row):
     new, attempted = row["new_passes"], row["attempted_targets"]
     return rf"{new:,}/{attempted:,} ({100*new/attempted:.1f})"
 
-lines = [r"""\begin{table*}[t]
+lines = [r"""\begin{table*}[!t]
 \centering
 \caption{Programs accepted at each attempt, tokens, and time}
 \label{tab:repair-gains}\label{tab:documentation-resources}

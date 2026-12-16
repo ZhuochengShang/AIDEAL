@@ -1,8 +1,8 @@
 \subsubsection{How often does another repair succeed?}
 \label{sec:repair-across-libraries}
-\input{tables/documentation_resources}
-
 Table~\ref{tab:repair-gains} follows one program per API under each README. A program passes when it meets the native execution checks, including its own assertion. The acceptance columns use every scheduled API. Each repair column counts new passes among programs that reached that repair. Bold marks the higher final acceptance within a bank. Input and output give thousands of audience tokens per scheduled API. Time covers generation and execution across all attempts for that API.
+
+\input{tables/documentation_resources}
 
 Across both documents, 2,325 of 5,628 programs passed on the first try (41.3\%). The first repair recovered 845 of 3,303 programs (25.6\%), raising acceptance to 56.3\%. The second recovered 393 of 2,456 (16.0\%), raising acceptance to 63.3\%. The model returned incomplete code on two first repairs, leaving those programs ineligible for the second. The second round therefore added fewer passes for two reasons. Fewer programs reached it, and a smaller fraction of those programs recovered. These gains were 15.0 and 7.0 percentage points when each API trial received equal weight, and 17.2 and 7.3 points when each bank received equal weight. The separate third repair follows 2,061 programs that still had a checked failure after the second repair.
 

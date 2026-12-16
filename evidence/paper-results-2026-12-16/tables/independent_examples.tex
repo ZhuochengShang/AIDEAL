@@ -1,38 +1,20 @@
-\begin{table*}[t]
+\begin{table}[!htbp]
 \centering
-\caption{Examples of API tests, puzzles, aliases, and hints}
+\caption{Independent task examples}
 \label{tab:independent-examples}
 \footnotesize
 \setlength{\tabcolsep}{3pt}
 \renewcommand{\arraystretch}{1.12}
-\begin{tabular}{@{}p{0.09\textwidth}p{0.23\textwidth}p{0.19\textwidth}p{0.18\textwidth}p{0.25\textwidth}@{}}
+\begin{tabular}{@{}p{0.18\columnwidth}p{0.37\columnwidth}p{0.39\columnwidth}@{}}
 \toprule
-Library & Single API test & Puzzle task & Alias example & Embedded hint example or status \\
+Library & Microbenchmark & Puzzle \\
 \midrule
-RDPro & Count grid positions in range. The lower corner is inside and the exclusive upper edge is outside.
-& Classify pixels and count tiles.
-& \texttt{getTotalTiles} reads \texttt{numTiles}.
-& No development failure yielded an eligible source edit. \\
-SedonaDB & Sum line segment lengths 3 and 4 with \texttt{ST\_Length}. The result is 7.
-& Construct a polygon from text and compute its area.
-& \texttt{RS\_FromGeoTiff} loaded the same raster bytes as the original function. Both returned a raster 64 pixels wide.
-& When a fill value conflicts with disabled padding, \texttt{RS\_Tile} advises enabling padding or omitting the value. Each change returned one tile in the replay. \\
-MDAnalysis & Compute a right angle and convert radians to degrees. The result is 90.
-& Select alpha carbons and compute their center of mass and radius of gyration.
-& \texttt{calculate\_range\_length} delegates to \texttt{range\_length}.
-& \texttt{check\_box(None)} requests unit cell dimensions. \\
-tslearn & Two series share two observations in order. The shorter series has three, giving similarity $2/3$.
-& Classify a series by its nearest neighbor under dynamic time warping.
-& \texttt{get\_cached\_datasets} lists cached datasets.
-& The proposed fix referenced an internal variable and failed validation. \\
-mir\_eval & Convert 440 and 880 Hz to MIDI pitches 69 and 81.
-& Score estimated notes against a reference transcription.
-& \texttt{validate\_beats} calls the beat module's validator.
-& The transcription validator asks for one pitch per reference interval. \\
-Thumbnailator & Force a $16\times8$ image to $3\times5$ pixels.
-& Fit an image inside bounds while preserving its aspect ratio.
-& \texttt{fromStream} creates an image source from a stream.
-& \texttt{addFilter(null)} advises passing a filter or omitting the call. \\
+RDPro & Check that the lower grid corner is inside and the exclusive upper edge is outside. & Classify pixels and count tiles. \\
+SedonaDB & Measure connected segments of lengths 3 and 4. The total is 7. & Construct a polygon from text and compute its area. \\
+MDAnalysis & Compute a right angle. The result in degrees is 90. & Select alpha carbons and compute their center of mass and radius of gyration. \\
+tslearn & Check a common subsequence of length 2 in a shorter series of length 3. Similarity is $2/3$. & Classify a series by its nearest neighbor under dynamic time warping. \\
+mir\_eval & Convert 440 and 880 Hz to MIDI pitches 69 and 81. & Score estimated notes against a reference transcription. \\
+Thumbnailator & Force a $16\times8$ image to $3\times5$ pixels. & Fit an image inside bounds while preserving its aspect ratio. \\
 \bottomrule
 \end{tabular}
-\end{table*}
+\end{table}
