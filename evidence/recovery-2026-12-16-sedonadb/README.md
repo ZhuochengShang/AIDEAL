@@ -25,7 +25,11 @@ In the baselines the generated README raised final acceptance from 73.3% to 81.6
 | Generated README, including repairs | 391 | 1,230,553 | 119,034 | 712.3 s | $0.4862 |
 | Alias and hint authoring, including rejected proposals | 5 | 29,642 | 1,812 | 19.9 s | $0.0101 |
 
-The two baseline audiences ran sequentially in 95.0 minutes of elapsed time including evaluation overhead. Three more conditions use each document. If they match the two baselines in cost and throughput, their audiences would use about $4.25 and 4 hours 45 minutes after runtime validation. The separate native builds and any wait for a shared model slot add time. [Audience usage receipts](BASELINE_COST_AND_TIME.json) · [Authoring usage receipts](TREATMENT_DEVELOPMENT.json)
+The two baseline audiences ran sequentially in 95.0 minutes including evaluation overhead. Three more conditions use each document. At the same rate of model use, their audiences would cost about $4.25. [Audience usage receipts](BASELINE_COST_AND_TIME.json) · [Authoring usage receipts](TREATMENT_DEVELOPMENT.json)
+
+A timing control replayed the same saved `ST_Area` program against both the original installation and a separately compiled baseline wheel. Both returned 1.0 for a unit square in all three trials and both rejected an expected area of 2.0. Median execution time was 0.93 s on the original installation and 4.71 s with the treatment launcher. The launcher verifies about 251 MB of installed files three times per execution. Three separate measurements of one scan each took 1.24–1.25 s. This overhead matters when comparing time across the original and treatment runs. [Inputs, timing samples and diagnostics](BASELINE_LAUNCHER_REPLAY.json)
+
+For scheduling, tripling the two baseline runs gives 4 h 45 min and 2,487 native executions. If the additional 3.78 s observed for this query applies to each execution, the six audiences would take **about 7 h 22 min after admission**. Compilation, validation and the shared model queue add time. The timing sample covers one query and the treatment conditions can change the number of repairs.
 
 ## What the source changes do
 
@@ -34,6 +38,16 @@ The two baseline audiences ran sequentially in 95.0 minutes of elapsed time incl
 - **What counts as validation.** The build produces a separate wheel and installation for Original, aliases, hint, and both. Runtime controls compare output and errors across the relevant versions. A completed audience run additionally needs the frozen 217 targets and their terminal results. The CSV report separates authoring from audience costs and records the number of new passes at each round.
 
 ## Inspect the source without disturbing a run
+
+The evaluator and the library have separate repositories. On the Mac, open the pinned evaluator at `/Users/clockorangezoe/Documents/phd_projects/code/geoAI/AIDEAL_WORKSPACE/01_Runtime/SedonaDB_0.5.0_evaluator_b9c2428/`. It contains the same 187 files deployed on the lab under `/home/zshan011/apps/aideal/releases/2026-12-16-sedonadb-treatments-b9c2428/` for execution, fixtures, prompts and build tests. All 187 matched their published Git blobs and the lab file hashes. The local build test passed 11 tests and 4 subtests. Runtime packages, the cluster job plan and live outputs have their own identities and paths. [Published evaluator code](https://github.com/ZhuochengShang/AIDEAL/tree/b9c2428c533cb63af3f7e6df7834c77d9957e1a5/scripts/sedonadb) · [SHA-256 file manifest](EVALUATOR_FILES.sha256)
+
+Start with `run_treatment_admission.py` to see where native aliases and embedded hints are checked. Open `run_treatment_evaluation_controller.py` to follow a condition from its frozen inputs through the audience run. Both files are in `scripts/sedonadb/`. To check the installation on the Mac without a model call, run:
+
+```sh
+cd /Users/clockorangezoe/Documents/phd_projects/code/geoAI/AIDEAL_WORKSPACE/01_Runtime/SedonaDB_0.5.0_evaluator_b9c2428
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=.:vendor/aideal_engine/src \
+  /Users/clockorangezoe/miniconda3/envs/geo_llm_spark/bin/python -m pytest -q -p no:cacheprovider tests/test_sedona_treatment_build.py
+```
 
 All eight refs on the Mac and the lab start with `study/2026-12-16-gemini-3.1-flash-lite/`. The GitHub links above point to the two measured baselines. [Every source commit and tree](SOURCE_BRANCHES.json) · [Comparison with the staged native source](SOURCE_TREE_COMPARISON.json)
 
