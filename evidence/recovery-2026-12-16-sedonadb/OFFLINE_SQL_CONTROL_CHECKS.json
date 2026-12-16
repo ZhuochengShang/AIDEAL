@@ -1,0 +1,189 @@
+{
+  "scope": "SedonaDB 0.5.0 development validation of controls before candidate binaries are admitted",
+  "alias_controls": {
+    "input": {
+      "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/isolated-wheel-builds/admission/controls/alias/alias-plan.json",
+      "sha256": "8b353f1498b287944507cdc87e04f0bca9aad68cdf182a3d53fb210c73c9a1a1"
+    },
+    "worker": {
+      "path": "/home/zshan011/apps/aideal/releases/2026-12-16-sedonadb-validation-6176ed0/scripts/sedonadb/alias_control_worker.py",
+      "sha256": "5a9673a7cbe0f6e1e30b39320800889626f4378bea5724ff580f930f22048cf6"
+    },
+    "full_replay": {
+      "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/baseline-alias-control-replay/BASELINE_REPLAY.json",
+      "sha256": "617ae836c32539b66b1cbf93fd2f5efb67c5c94953edd30ced04a92e15395c3a"
+    },
+    "versions": {
+      "measured": {
+        "alias_names_absent": true,
+        "positive_loader_calls": 2,
+        "invalid_loader_calls_rejected": 2,
+        "unrelated_raster_controls_passed": 2,
+        "worker_seconds": 1.1758751776069403,
+        "native_identity": {
+          "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/s2-matched/original-runtime.json",
+          "sha256": "325d3c5342d8952234aa6cc179c7b62bc573e8534355ee6103655f7f9e6f2133"
+        },
+        "worker_output": {
+          "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/baseline-alias-control-replay/measured/stdout.txt",
+          "sha256": "ed31626aa4d8259393bd63969fa01e9e7ff11df3de847103cca178828d88eb48"
+        }
+      },
+      "independent_rebuild": {
+        "alias_names_absent": true,
+        "positive_loader_calls": 2,
+        "invalid_loader_calls_rejected": 2,
+        "unrelated_raster_controls_passed": 2,
+        "worker_seconds": 1.1415777020156384,
+        "native_identity": {
+          "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/original-wheel-single-builder/preflight/baseline.json",
+          "sha256": "1b2553ad33231b9e38f7538039ac9ce08887033e7c4a7c0445b33a3f09a4cfd9"
+        },
+        "worker_output": {
+          "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/baseline-alias-control-replay/independent_rebuild/stdout.txt",
+          "sha256": "ed31626aa4d8259393bd63969fa01e9e7ff11df3de847103cca178828d88eb48"
+        }
+      }
+    },
+    "both_complete_payloads_identical": true
+  },
+  "missing_hint_control": {
+    "purpose": "Supply proposed Rust source while running the unmodified library in both roles.",
+    "full_validation": {
+      "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/hint-negative-control-original-binary/development-validation/validation.json",
+      "sha256": "8ea94e678d489b1595d93fbf615f2117b3db95ecfa501689e323903cf9f41cb9",
+      "bytes": 38370
+    },
+    "input": {
+      "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/hint-negative-control-original-binary/negative-plan.json",
+      "sha256": "0594674497339efbcafbe90d7f8336bd65e1dffaedbdfd520e7306f6ed5d64ee",
+      "bytes": 2727
+    },
+    "validation_decision": "rejected",
+    "expected_decision_observed": true,
+    "paired_checks": {
+      "trigger": false,
+      "corrected": true,
+      "valid": true,
+      "nearby_negative": true
+    },
+    "executions": [
+      {
+        "program": "trigger",
+        "library_role": "baseline",
+        "library_version": "unmodified",
+        "program_succeeded": false,
+        "native_exception": "RS_Tile: nodata is only meaningful with pad_with_nodata = true",
+        "output_sha256": "",
+        "emitted_hint": false,
+        "output_receipt": {
+          "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/hint-negative-control-original-binary/development-validation/registered-sql-c267805f08e4713be0c3c387/trigger/baseline/stdout.txt",
+          "sha256": "dfcf8a00bac41e79c7a876536103ae557ad61b08e8d1268260b2b3f7ef5c10e9",
+          "bytes": 1795
+        }
+      },
+      {
+        "program": "trigger",
+        "library_role": "candidate",
+        "library_version": "unmodified",
+        "program_succeeded": false,
+        "native_exception": "RS_Tile: nodata is only meaningful with pad_with_nodata = true",
+        "output_sha256": "",
+        "emitted_hint": false,
+        "output_receipt": {
+          "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/hint-negative-control-original-binary/development-validation/registered-sql-c267805f08e4713be0c3c387/trigger/candidate/stdout.txt",
+          "sha256": "87a08a042f6fa7a756ed94b77d5998323a706b25830db1c143e652b49c779fc9",
+          "bytes": 1796
+        }
+      },
+      {
+        "program": "corrected",
+        "library_role": "baseline",
+        "library_version": "unmodified",
+        "program_succeeded": true,
+        "native_exception": "",
+        "output_sha256": "3aa3c502a49eef5fd17cc8666f80d54602ca75f03169f130fbdc11c5afb51ec1",
+        "emitted_hint": false,
+        "output_receipt": {
+          "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/hint-negative-control-original-binary/development-validation/registered-sql-c267805f08e4713be0c3c387/corrected/baseline/stdout.txt",
+          "sha256": "18e5368a252e3bc75362d137c31c32468eaff431ddfc1f0b6274cb36186a2bbe",
+          "bytes": 637
+        }
+      },
+      {
+        "program": "corrected",
+        "library_role": "candidate",
+        "library_version": "unmodified",
+        "program_succeeded": true,
+        "native_exception": "",
+        "output_sha256": "3aa3c502a49eef5fd17cc8666f80d54602ca75f03169f130fbdc11c5afb51ec1",
+        "emitted_hint": false,
+        "output_receipt": {
+          "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/hint-negative-control-original-binary/development-validation/registered-sql-c267805f08e4713be0c3c387/corrected/candidate/stdout.txt",
+          "sha256": "2677ca1a4fe68fe4809e7fccf6646bbe38d370f2ed7635e0c59a505aa5fe68b9",
+          "bytes": 637
+        }
+      },
+      {
+        "program": "valid",
+        "library_role": "baseline",
+        "library_version": "unmodified",
+        "program_succeeded": true,
+        "native_exception": "",
+        "output_sha256": "9d1f4e3a2170ce5f947bcdfa249a77885875b0d9d7af88ad3fbc7f7cd7a224fa",
+        "emitted_hint": false,
+        "output_receipt": {
+          "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/hint-negative-control-original-binary/development-validation/registered-sql-c267805f08e4713be0c3c387/valid/baseline/stdout.txt",
+          "sha256": "e28fcdc91a96ce48035564994bce136b4d3fee888408196f25c0ec78e8b4b5c1",
+          "bytes": 607
+        }
+      },
+      {
+        "program": "valid",
+        "library_role": "candidate",
+        "library_version": "unmodified",
+        "program_succeeded": true,
+        "native_exception": "",
+        "output_sha256": "9d1f4e3a2170ce5f947bcdfa249a77885875b0d9d7af88ad3fbc7f7cd7a224fa",
+        "emitted_hint": false,
+        "output_receipt": {
+          "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/hint-negative-control-original-binary/development-validation/registered-sql-c267805f08e4713be0c3c387/valid/candidate/stdout.txt",
+          "sha256": "29f26b4bc923257012ce2abfd061de8fab522341080d0c26e0feb595006c3c30",
+          "bytes": 607
+        }
+      },
+      {
+        "program": "nearby_negative",
+        "library_role": "baseline",
+        "library_version": "unmodified",
+        "program_succeeded": false,
+        "native_exception": "RS_Tile: tile_width and tile_height must be >= 1, got 0x16",
+        "output_sha256": "",
+        "emitted_hint": false,
+        "output_receipt": {
+          "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/hint-negative-control-original-binary/development-validation/registered-sql-c267805f08e4713be0c3c387/nearby_negative/baseline/stdout.txt",
+          "sha256": "5e5d2b3d3d5ac4569dcac9d27b02232cd21ef9339084914c6ccdc96f0e9bfc8e",
+          "bytes": 1840
+        }
+      },
+      {
+        "program": "nearby_negative",
+        "library_role": "candidate",
+        "library_version": "unmodified",
+        "program_succeeded": false,
+        "native_exception": "RS_Tile: tile_width and tile_height must be >= 1, got 0x16",
+        "output_sha256": "",
+        "emitted_hint": false,
+        "output_receipt": {
+          "path": "/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/native-caller-screen/hint-negative-control-original-binary/development-validation/registered-sql-c267805f08e4713be0c3c387/nearby_negative/candidate/stdout.txt",
+          "sha256": "ca55c6331273ae810f8ecc940a3e40e48f70b49ea3fc6e9692a66b7cc89074de",
+          "bytes": 1841
+        }
+      }
+    ]
+  },
+  "model_calls": 0,
+  "tokens": 0,
+  "audience_trials": 0,
+  "candidate_binaries_tested": 0
+}
