@@ -18,3 +18,13 @@ The primary runs accepted 2,325 of 5,628 programs initially, 3,170 after one rep
 The cluster study folder is `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical/repair-depth-followup-2026-12-16`. Open `DESIGN.json` for the frozen scope and each bank's `COHORT.json` for the exact APIs and original result locations. Each `apis/<id>/round_03/ROUND.json` records the exact prior-program context. The native attempt folder holds the delivered request, model response, generated code and execution evidence. `STABLE.json` binds the checked result. A bank's `COMPLETE.json` marks full coverage. A prepared context alone does not count as a model call.
 
 [Source runs](../paper-results-2026-12-16/NATIVE_RESULT_SOURCES.csv) · [Follow-up runner](third_repair.py)
+
+## Inspect the live comparison
+
+On the lab host, change to the follow-up folder above and run the command below. It prints one CSV row per bank and documentation condition. Final gain, recovery percentage and cumulative acceptance appear only for completed groups. Token cost uses the recorded study rates of $0.25 per million input tokens and $1.50 per million output tokens.
+
+```sh
+python3 report_third_repair.py .
+```
+
+After all groups finish, `THIRD_REPAIR_RESULTS.csv` contains the full comparison. The total score after three attempts at repair is the 3,563 earlier passes plus newly accepted third repairs, divided by 5,628.
