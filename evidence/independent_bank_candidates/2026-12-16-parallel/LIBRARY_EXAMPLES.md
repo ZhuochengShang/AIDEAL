@@ -29,6 +29,8 @@ Expected output: `RESULT true,false`.
 
 ## SedonaDB
 
+Four additional candidate microbenchmarks cover polygon boundaries, closed lines, polygon holes and minimum coordinates. Each has a public task, input contract and output contract. [Inspect all four](sedonadb/FOUR_GEOMETRY_CASES.json)
+
 - **Microbenchmark.** Compute the planar length of a line with two segments. The first segment below has length 3, the second length 4. The expected total is 7 coordinate units. [Task contract](sedonadb/sedonadb_st_length_bound_input.json)
 - **Puzzle.** Construct the supplied polygon from its WKT representation, compute its planar area in SQL, and return the numeric result as JSON. [Full puzzle and API requirements](https://github.com/ZhuochengShang/AIDEAL/blob/8e7f6cd5c487438d3ea6b088a34719ded096083b/evidence/independent_bank_candidates/2026-12-03-current-source-v1/sedonadb/public_bank.json)
 - **Alias.** From 152 eligible SQL targets, the model proposed two names for the same loader. Both `rs_fromgeotiff` and `st_fromgeoraster` forward to `RS_FromGDALRaster`. The pinned reference example supplies binary raster data. An alias preserves that input contract. Both proposals have prepared development controls and await validation on a compiled treatment wheel.

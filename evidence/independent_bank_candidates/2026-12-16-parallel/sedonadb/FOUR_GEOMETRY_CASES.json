@@ -1,0 +1,148 @@
+{
+  "library": "SedonaDB",
+  "source_revision": "751453f04cd6e09842adf3073b2b3dac7d1777bc",
+  "status": "control_checked_pending_review",
+  "workers": 2,
+  "wall_seconds": 11.79,
+  "provider_calls": 0,
+  "audience_trials": 0,
+  "scope": "Candidate validation only; all 24 control observations use two repeats of the same fixed fixtures.",
+  "cases": [
+    {
+      "public_case": {
+        "id": "sedonadb_st_contains_bound_input",
+        "kind": "micro",
+        "difficulty": "easy",
+        "task": {
+          "goal": "Determine which points lie strictly inside the supplied rectangle. Points on its edges or corners are outside its interior.",
+          "input_contract": "JSON contains box=[xmin,ymin,xmax,ymax] and points, an ordered list of integer [x,y] pairs. Coordinates are planar.",
+          "output_contract": "Print a JSON object whose value is a list of booleans in point order."
+        },
+        "fixture_roles": [
+          {
+            "role": "input",
+            "description": "JSON contains box=[xmin,ymin,xmax,ymax] and points, an ordered list of integer [x,y] pairs. Coordinates are planar."
+          }
+        ],
+        "required_apis": [
+          "ST_Contains"
+        ],
+        "forbidden_apis": []
+      },
+      "source_revision": "751453f04cd6e09842adf3073b2b3dac7d1777bc",
+      "control_runs": [
+        {
+          "sha256": "c1ac2cf66ccb72676b3d27d25ea6a1fd3cc543917d3b9be84ffcf92b5a836968",
+          "controls": 3
+        },
+        {
+          "sha256": "0fe6bf86a2e8ee837ad4bad1d672716860d7e4e551ec467b40b00a34f8699cff",
+          "controls": 3
+        }
+      ],
+      "validation_seconds": 5.77
+    },
+    {
+      "public_case": {
+        "id": "sedonadb_st_isclosed_bound_input",
+        "kind": "micro",
+        "difficulty": "easy",
+        "task": {
+          "goal": "Decide whether each line ends at its starting point. Preserve the order of the lines.",
+          "input_contract": "JSON contains lines. Each line contains at least three integer [x,y] positions in traversal order.",
+          "output_contract": "Print a JSON object whose value is a list of booleans, one per line."
+        },
+        "fixture_roles": [
+          {
+            "role": "input",
+            "description": "JSON contains lines. Each line contains at least three integer [x,y] positions in traversal order."
+          }
+        ],
+        "required_apis": [
+          "ST_IsClosed"
+        ],
+        "forbidden_apis": []
+      },
+      "source_revision": "751453f04cd6e09842adf3073b2b3dac7d1777bc",
+      "control_runs": [
+        {
+          "sha256": "3a99d92a78562d7e44a214fa5dbee4d1be2bc1a4cb6075a7c9f3320e2e646430",
+          "controls": 3
+        },
+        {
+          "sha256": "c5fb4e93deaaab109b768e2dba216392fb65d679856235eed604487ea951bee3",
+          "controls": 3
+        }
+      ],
+      "validation_seconds": 5.63
+    },
+    {
+      "public_case": {
+        "id": "sedonadb_st_numinteriorrings_bound_input",
+        "kind": "micro",
+        "difficulty": "easy",
+        "task": {
+          "goal": "Count the holes in each polygon. Exclude the exterior boundary.",
+          "input_contract": "JSON contains polygons. Each polygon lists the closed exterior ring followed by zero or more closed interior rings of integer coordinate pairs.",
+          "output_contract": "Print a JSON object whose value is the ordered list of integer hole counts."
+        },
+        "fixture_roles": [
+          {
+            "role": "input",
+            "description": "JSON contains polygons. Each polygon lists the closed exterior ring followed by zero or more closed interior rings of integer coordinate pairs."
+          }
+        ],
+        "required_apis": [
+          "ST_NumInteriorRings"
+        ],
+        "forbidden_apis": []
+      },
+      "source_revision": "751453f04cd6e09842adf3073b2b3dac7d1777bc",
+      "control_runs": [
+        {
+          "sha256": "38426eb9b25341c96f7a4bff598db0a966e079909e4bdf63af11688bfda20c69",
+          "controls": 3
+        },
+        {
+          "sha256": "1a7b041730ac6d33ad11eccca1877538c389ec9b08f4bb81ae431cc9056bb5a2",
+          "controls": 3
+        }
+      ],
+      "validation_seconds": 5.91
+    },
+    {
+      "public_case": {
+        "id": "sedonadb_st_xmin_bound_input",
+        "kind": "micro",
+        "difficulty": "easy",
+        "task": {
+          "goal": "Return the leftmost x coordinate attained by each supplied polyline.",
+          "input_contract": "JSON contains lines, each an ordered sequence of at least two planar integer [x,y] coordinates.",
+          "output_contract": "Print a JSON object whose value gives the minimum x coordinate of each line in input order."
+        },
+        "fixture_roles": [
+          {
+            "role": "input",
+            "description": "JSON contains lines, each an ordered sequence of at least two planar integer [x,y] coordinates."
+          }
+        ],
+        "required_apis": [
+          "ST_XMin"
+        ],
+        "forbidden_apis": []
+      },
+      "source_revision": "751453f04cd6e09842adf3073b2b3dac7d1777bc",
+      "control_runs": [
+        {
+          "sha256": "b293c6b0591ab4030fb5ce31e12de4f96dc2624ae652b966f2534239578d2b72",
+          "controls": 3
+        },
+        {
+          "sha256": "f606fdcf980264660756d16b210d598d009fccd3a71211bf13b11d96fac75aa9",
+          "controls": 3
+        }
+      ],
+      "validation_seconds": 5.91
+    }
+  ]
+}
