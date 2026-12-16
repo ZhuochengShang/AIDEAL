@@ -16,18 +16,73 @@ import tempfile
 from scripts.sedonadb import treatment_control_adapter as adapter
 from workflow.native_hints import MARKER, _validation_inputs
 from workflow.ablation import bind
+from workflow.source_hint_controls import validate_source_hint_controls
 
 
 def read(path):
     return json.loads(Path(path).read_bytes())
 
 
+def paired_binary_check(study, variant, output):
+    """Repeat the frozen negative-control plan with an identified candidate installation."""
+    screen = study / "native-caller-screen"
+    original_control = screen / "hint-negative-control-original-binary"
+    plan_path = original_control / "negative-plan.json"
+    context_path = original_control / "negative-checker-context.json"
+    if (bind(plan_path)["sha256"] != "0594674497339efbcafbe90d7f8336bd65e1dffaedbdfd520e7306f6ed5d64ee"
+            or bind(context_path)["sha256"] != "055a97a173d4f6a73140dc6cc7f7eac89648656897e77627603a12d5c34acc4f"):
+        raise ValueError("Original paired-control inputs changed")
+    plan, context = read(plan_path), read(context_path)
+    build = screen / "isolated-wheel-builds/admission/build"
+    proposal_path = build.parent / "candidates/hint-combined/proposal.json"
+    source, = read(proposal_path)["sources"]
+    for role, name in (("baseline", "baseline"), ("candidate", variant)):
+        manifest = build / "runtime-identity" / (name + "-tree.json")
+        preflight = build / "preflight" / (name + ".json")
+        site = (build / "site-packages" / name).resolve(strict=True)
+        tree, probe = read(manifest), read(preflight)
+        expect = source["candidate" if name in ("hint", "combined") else "baseline"]
+        if (not probe["ready"] or tree["root"] != str(site)
+                or not Path(probe["extension"]["path"]).is_relative_to(site)
+                or bind(build / "sources" / name / source["path"])["sha256"] != expect["sha256"]):
+            raise ValueError(f"Wheel preflight or compiled source differs for {name}")
+        context["runtimes"][role] = {"site_packages": str(site), "tree_sha256": tree["tree_sha256"]}
+        context["artifacts"].extend([bind(manifest), bind(preflight)])
+    output.mkdir(exist_ok=False)
+    control = output / "checker-context.json"
+    control.write_text(json.dumps(context, indent=2) + "\n")
+    plan["adapter"]["artifacts"] = [ref for ref in plan["adapter"]["artifacts"]
+                                    if ref["path"] != str(context_path)] + [bind(control)]
+    for row in plan["controls"].values():
+        row["checker_context"] = bind(control)
+    plan_copy = output / "paired-plan.json"
+    plan_copy.write_text(json.dumps(plan, indent=2) + "\n")
+    os.environ.update(read(study / "wheel-geos/READY.json")["build_environment"])
+    for key in ("GOOGLE_API_KEY", "GEMINI_API_KEY", "GOOGLE_APPLICATION_CREDENTIALS"):
+        os.environ.pop(key, None)
+    os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
+    validate_source_hint_controls(proposal_path, plan_copy, output / "paired")
+    proof = read(output / "paired/validation.json")
+    checks = {row["role"]: row["valid"] for row in proof["checks"]}
+    expected = {role: role != "trigger" or variant != "alias" for role in
+                ("trigger", "corrected", "valid", "nearby_negative")}
+    if checks != expected or len(proof["records"]) != 8:
+        raise ValueError(f"The {variant} binary did not produce the expected paired results: {checks}")
+    print(json.dumps({"variant": variant, "checks": checks, "native_executions": 8,
+                      "provider_calls": 0, "validation": bind(output / "paired/validation.json")}))
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("study", type=Path)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--paired-variant", choices=("alias", "hint", "combined"),
+                        help="Run all four controls against both the baseline and this built variant")
     args = parser.parse_args()
     study = args.study.resolve(strict=True)
+    if args.paired_variant:
+        return paired_binary_check(study, args.paired_variant, args.output.resolve())
     admission = study / "native-caller-screen/s2-geos-matched-repair-policy/admission"
     build_path = study / "original-wheel-single-builder/BUILD.json"
     proof_path = build_path.with_name("COMPLETE.json")

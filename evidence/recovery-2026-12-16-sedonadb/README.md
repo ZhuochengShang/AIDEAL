@@ -4,7 +4,7 @@ This study asks whether the same audience model can use more of SedonaDB 0.5.0's
 
 ## Results and source branches
 
-The two documentation baselines have complete audience results. Two of the four native builds have finished. Original matches the measured installation on 219 registered scalar names, seven aggregate names, configured features and eight execution checks. The alias build passed the paired SQL controls for both new names and the positive and negative tests in the actual audience scaffold. The hint build is compiling. The six fresh audience conditions begin after the four runtimes pass their shared admission checks. [Baseline comparison](CURRENT_BASELINE.json) · [Native alias checks](ALIAS_BINARY_CONTROLS.json) · [Audience scaffold results](AUDIENCE_ALIAS_CREDIT_ALIAS.json)
+The two documentation baselines have complete audience results. Three of the four native builds have finished. Original matches the measured installation on 219 registered scalar names, seven aggregate names, configured features and eight execution checks. The alias build passed the paired SQL controls for both new names and the positive and negative tests in the actual audience scaffold. The hint build passed the triggering, corrected, valid and unrelated error checks. The combined build is compiling. The six fresh audience conditions begin after the four runtimes pass their shared admission checks. [Baseline comparison](CURRENT_BASELINE.json) · [Native alias checks](ALIAS_BINARY_CONTROLS.json) · [Audience scaffold results](AUDIENCE_ALIAS_CREDIT_ALIAS.json)
 
 Empty measurement cells mean pending. Each column of pass counts is cumulative over the same 217 targets.
 
@@ -13,9 +13,9 @@ Empty measurement cells mean pending. Each column of pass counts is cumulative o
 | [original](https://github.com/ZhuochengShang/AIDEAL-SedonaDB/tree/study/2026-12-16-gemini-3.1-flash-lite/original) | Original | None | 80 | 132 | 159 |
 | [readme-only](https://github.com/ZhuochengShang/AIDEAL-SedonaDB/tree/study/2026-12-16-gemini-3.1-flash-lite/readme-only) | Generated | None | 101 | 159 | 177 |
 | [alias-only](https://github.com/ZhuochengShang/AIDEAL-SedonaDB/tree/study/2026-12-16-gemini-3.1-flash-lite/alias-only) | Original | Two aliases | — | — | — |
-| error-hints-only | Original | Embedded hint | — | — | — |
+| [error-hints-only](https://github.com/ZhuochengShang/AIDEAL-SedonaDB/tree/study/2026-12-16-gemini-3.1-flash-lite/error-hints-only) | Original | Embedded hint | — | — | — |
 | [readme-alias](https://github.com/ZhuochengShang/AIDEAL-SedonaDB/tree/study/2026-12-16-gemini-3.1-flash-lite/readme-alias) | Generated | Two aliases | — | — | — |
-| readme-error-hints | Generated | Embedded hint | — | — | — |
+| [readme-error-hints](https://github.com/ZhuochengShang/AIDEAL-SedonaDB/tree/study/2026-12-16-gemini-3.1-flash-lite/readme-error-hints) | Generated | Embedded hint | — | — | — |
 | alias-error-hints | Original | Both | — | — | — |
 | combined | Generated | Both | — | — | — |
 
@@ -44,6 +44,8 @@ For scheduling, tripling the two baseline runs gives 4 h 45 min and 2,487 native
 
 The alias controls also ran on the measured installation and an independent rebuild of Original. Both rejected the two proposed names, accepted the canonical call, rejected its invalid arguments, and returned identical results for the unrelated raster query. For a negative hint control, the validator received the proposed Rust source while both roles loaded the same unmodified binary. Across eight executions it rejected the hint because the original trigger emitted no guidance. The corrected program, valid use and unrelated failure met their paired checks. These development runs used zero model calls. [Control outputs, timings and evidence hashes](OFFLINE_SQL_CONTROL_CHECKS.json)
 
+The hint-only build passed all four paired development checks across eight executions. The original build emitted the padding error. The hint build appended both remedies to that error. Corrected and valid programs returned the same results on both builds. An invalid tile width still produced the same separate error. Replaying the saved audience program also produced the full guidance. On the hint-only build, the two proposed alias names remained unavailable. On the alias-only build, the padding failure retained its original message. [Paired hint controls](HINT_BINARY_CONTROLS.json) · [Saved program on the hint build](SAVED_PROGRAMS_HINT.json) · [Hint-only alias tests](AUDIENCE_ALIAS_CREDIT_HINT.json) · [Alias-only hint tests](ALIAS_HINT_NEGATIVE_CONTROL.json)
+
 ## Inspect the source without disturbing a run
 
 The native builder runs in the [original pinned release](https://github.com/ZhuochengShang/AIDEAL/tree/b9c2428c533cb63af3f7e6df7834c77d9957e1a5/scripts/sedonadb). Start a code review with the [current validator release](https://github.com/ZhuochengShang/AIDEAL/tree/6176ed040f7b13f4de1c775c105f4c4eb952f835/scripts/sedonadb). It adds post-build recovery and recognizes each variant’s isolated compiler directories. The Mac copy is `AIDEAL_WORKSPACE/01_Runtime/SedonaDB_0.5.0_validation_6176ed0/`. Its 189 files match the deployment in `/home/zshan011/apps/aideal/releases/2026-12-16-sedonadb-validation-6176ed0/` and the corresponding published Git files. The full Mac test suite passed 901 tests and 455 subtests in 230.85 seconds. The SedonaDB subset passed 97 tests and 18 subtests. On the deployed cluster release, all 14 packaged build and handoff tests passed. The runtime packages, cluster plan and live outputs have separate evidence paths.
@@ -60,7 +62,7 @@ For the per-API loop, open [the shared repair runner](https://github.com/Zhuoche
 
 For local inspection these three matching files are also together under `AIDEAL_WORKSPACE/03_Experiments/2026-11-17-latest-stable-canonical/review/recovery-2026-12-16-sedonadb/operator/`. From that directory, `python3 matched_treatment_repairs.py --help` imports the SedonaDB adapter and the exact shared loop without a provider call. Their corresponding lab review folder is `review_snapshot/review/recovery-2026-12-16-sedonadb/operator/`. A measured run uses the frozen cluster plan, fixtures and verified native builds.
 
-All eight refs on the Mac and the lab start with `study/2026-12-16-gemini-3.1-flash-lite/`. The GitHub links above open the two measured baselines and the two checked alias versions. [Every source commit and tree](SOURCE_BRANCHES.json) · [Comparison with the staged native source](SOURCE_TREE_COMPARISON.json)
+All eight refs on the Mac and the lab start with `study/2026-12-16-gemini-3.1-flash-lite/`. The GitHub links above open the two measured baselines, two checked alias versions and two checked hint versions. [Every source commit and tree](SOURCE_BRANCHES.json) · [Comparison with the staged native source](SOURCE_TREE_COMPARISON.json)
 
 On the Mac the existing library clone is at `/Users/clockorangezoe/Documents/phd_projects/code/geoAI/AIDEAL_workflow/.local/library_publications/sedonadb`. To inspect the changes without switching any checkout:
 
