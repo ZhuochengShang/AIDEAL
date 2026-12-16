@@ -1,6 +1,8 @@
 # Experiment results by library
 
-Open **By round** first. Each row shows one initial attempt or repair across the API bank. Filter by documentation and source changes to compare conditions. All files open in Excel.
+Open **By round** first. Each row shows one initial attempt or repair across the API bank. Filter by documentation and source changes to compare conditions. All CSV files open in Excel.
+
+[December 16 progress and finish estimates](progress-2026-12-16.md) · [Time, passes, calls and tokens by round](round-timing-2026-12-16.csv)
 
 | Library | By round | All conditions and costs | Individual API attempts |
 |---|---|---|---|
