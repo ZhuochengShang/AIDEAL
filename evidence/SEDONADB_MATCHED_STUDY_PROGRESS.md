@@ -41,7 +41,11 @@ Relative to `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonic
 | Exact alias and hint requests, within the study directory | `alias-readiness/REQUEST.json`, `hint-readiness/requests/batch-000{1,2,3}.json` |
 | Authoring status and calls | `authoring-controller/STATE.json` |
 | Original runtime and feature evidence | `s2-matched/original-runtime.json` |
-| Active downstream evaluation plan | `s2-matched/evaluation-plan.json` |
-| Future admission, execution and verified report | `s2-matched/admission/`, `s2-matched/evaluation-results/`, `s2-matched/final-report/` |
+| Active downstream evaluation plan | `s2-openssl3-matched/evaluation-plan.json` |
+| Future admission, execution and verified report | `s2-openssl3-matched/admission/`, `s2-openssl3-matched/evaluation-results/`, `s2-openssl3-matched/final-report/` |
 
 The authoring worker uses release `ebfb769`. Admission and evaluation use `b2ff592`, which includes the S2 build correction. The two November completion file hashes are `cb7d8b88f3b56b2fe48b07e9a9c169ef82b12abd50d2f708e67e1d0e87a599fc` and `f0a226e0bd81eb4158a28b738c21822f7489dca9e3e69b6b8c31ad7d13104ecc`, respectively.
+
+## Subsequent lab build check, December 16 UTC
+
+The S2 source probe failed with the host OpenSSL headers. A second probe bound the OpenSSL 3 headers and static libraries to the build and supplied the host zlib. It compiled all 134 CMake build steps, linked the S2 C interface and loaded a test extension against OpenSSL 3. The successful probe took 187 seconds. The full SedonaDB wheel, its comparison with the recorded Original runtime, and treatment behavior checks are separate steps. The Rust dependency prefetch resumed after the offline check identified a missing crate. The authoring controller was waiting behind three running evaluation workers at this checkpoint. [Build receipt and downstream scripts](recovery-2026-12-16-sedonadb/)

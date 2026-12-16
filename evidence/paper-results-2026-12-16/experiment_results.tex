@@ -1,0 +1,29 @@
+\subsection{Experiment Results}
+\label{sec:experiment-results}
+
+\subsubsection{What changes when the audience uses a generated README?}
+Table~\ref{tab:corrected-native-r0} compares the original documentation with the generated README (D1). Each condition uses one Gemini 3.1 Flash-Lite trial per API. The audience writes a program and its assertions. Native acceptance means that the program passes the configured execution and API checks. Independent task correctness requires a separate expected output.
+
+\input{tables/corrected_native_r0}
+
+SedonaDB shows the largest gain from D1. On the first attempt, 101 of 217 programs passed with D1, compared with 80 under Original. D1 therefore sent 21 fewer programs to the first repair and 27 fewer to the second. After two repairs it retained an advantage of 18 passes and used 48 fewer model calls (391 versus 439). These records explain the saving in repair work. They do not identify which README edits produced the initial gain.
+
+The timing of the comparison matters. In mir\_eval, D1 began seven passes ahead, but Original recovered 28 programs after feedback and D1 recovered 20. Original thus finished one pass ahead. In Thumbnailator, an audit of the generated documentation found a concrete regression mechanism. An example for \texttt{BufferedImageBuilder.build} suggested a constructor with no arguments. The audience copied the call, and the compiler rejected it because the constructor requires dimensions. Another audited example in RDPro described a new \texttt{Statistics} object as invalid. The implementation returns true from \texttt{isValid()} on a new instance, so a program that follows the documented expectation rejects the correct result. These traces identify specific misleading entries. The aggregate differences also include other program and assertion errors.
+
+Across all 2,814 targets, D1 yielded nine additional final passes (0.3 percentage points). MDAnalysis alone contributed 24 additional passes and accounts for more than half the targets. The pooled result therefore obscures losses in both RDPro banks and Thumbnailator.
+
+\subsubsection{When do aliases and embedded hints help?}
+\input{tables/completed_single_factor}
+
+Table~\ref{tab:completed-treatments} groups each treatment with its documentation baseline. Among conditions with matched repair policies, final differences range from $-1.7$ to $+1.7$ percentage points. With Original documentation, adding aliases yielded three more final passes in mir\_eval, two fewer in Thumbnailator and six fewer in tslearn. Each difference describes one trial per target. The RDPro treatment runs use a different repair policy from the displayed baselines, so their final counts describe those runs individually.
+
+A hint can affect a repair only if the program reaches the annotated exception and the audience receives the diagnostic. None of the four Thumbnailator conditions with hints emitted a hint marker. For MDAnalysis, the condition combining D1 and hints emitted guidance twice. The corresponding D1 programs recovered in the same rounds without that guidance. In mir\_eval, the native diagnostic explains that every reference interval needs a corresponding pitch. Two treatment combinations recovered the affected validation task where their baselines failed. Recording hint delivery and the matched outcome distinguishes a possible contribution from a change in the aggregate score.
+
+\subsubsection{What does an independent task check?}
+Table~\ref{tab:independent-examples} pairs a single API task with a broader puzzle for each library. Thumbnailator illustrates why the expected output belongs to the task. Forcing an image to the requested width and height can change its aspect ratio. Fitting it inside a bounding box must preserve that ratio. An agent can write a consistent assertion for the wrong operation. An independent check tests the dimensions required by the task.
+
+\input{tables/independent_examples}
+
+In a separate Thumbnailator pilot, both documentation conditions passed one microbenchmark and one puzzle on the initial attempt. This small pilot verifies the evaluation path. The broader bank has 13 microbenchmark candidates covering 12 distinct APIs and six puzzle candidates that passed their controls. We report no cross-library accuracy estimate from these controls. The \href{https://github.com/ZhuochengShang/AIDEAL/blob/8e7f6cd5c487438d3ea6b088a34719ded096083b/evidence/independent_bank_candidates/2026-12-16-parallel/LIBRARY_EXAMPLES.md}{artifact guide} provides the public programs, observed outputs and full task contracts.
+
+\input{results_repair}

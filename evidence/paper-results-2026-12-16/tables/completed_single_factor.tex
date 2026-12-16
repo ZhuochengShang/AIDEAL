@@ -1,0 +1,26 @@
+\begin{table*}[t]
+\centering
+\caption{Native acceptance after up to two program repairs. Counts give accepted programs on the same API targets within each bank. Each group starts with its documentation baseline.}
+\label{tab:completed-treatments}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lr rrrr rrrr@{}}
+\toprule
+ & & \multicolumn{4}{c}{Original documentation} & \multicolumn{4}{c}{Generated README (D1)} \\
+\cmidrule(lr){3-6}\cmidrule(l){7-10}
+Bank & APIs & Base & Alias & Hint & Both & Base & Alias & Hint & Both \\
+\midrule
+RDPro Java & 69 & 37 & $33^{\dagger}$ & -- & -- & 25 & $25^{\dagger}$ & -- & -- \\
+RDPro Scala & 261 & 50 & $54^{\dagger}$ & -- & -- & 38 & -- & -- & -- \\
+SedonaDB & 217 & 159 & -- & -- & -- & 177 & -- & -- & -- \\
+MDAnalysis & 1,514 & \textbf{929} & -- & 921 & -- & 953 & -- & \textbf{960} & -- \\
+tslearn & 354 & \textbf{293} & 287 & -- & -- & \textbf{290} & \textbf{290} & -- & -- \\
+mir\_eval & 178 & 157 & \textbf{160} & 155 & \textbf{160} & 156 & 154 & 156 & \textbf{159} \\
+Thumbnailator & 221 & 152 & 150 & \textbf{154} & \textbf{154} & 147 & 144 & \textbf{150} & 148 \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{0.96\textwidth}\footnotesize
+Both combines aliases and source-embedded hints. Bold marks the largest count within a documentation group with at least two comparable completed conditions. A dash denotes an unavailable measurement. $\dagger$ marks a completed arm with a different repair policy from the displayed baseline. All 33 reported cells have a complete denominator, with zero infrastructure or provider-pending outcomes. An invalid model generation counts as a nonpass.
+\end{minipage}
+\end{table*}
