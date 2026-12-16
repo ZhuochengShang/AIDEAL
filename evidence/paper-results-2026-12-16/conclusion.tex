@@ -1,0 +1,35 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+AIDEAL evaluates how documentation, callable aliases, and native error messages affect an agent's use of a software library. Across six libraries, allowing two program repairs recovered 628 initially unsuccessful programs with the original documentation. Replacing that documentation with a generated README changed which APIs the agent could use successfully. After repair, 288 targets passed only with the generated README and 279 passed only with the original. The small net difference concealed changes in both directions.
+
+The execution records help developers decide what to change. In SedonaDB, naming a valid raster loader allowed the agent to reach a target it had previously failed to call. In Thumbnailator, the agent copied an invalid constructor from a generated example. An embedded hint can help only when the failing program reaches the edited exception and the agent receives its message. Recording that event and checking outputs against independently specified answers provide two practical ways to distinguish a useful library change from a program that merely passes its own assertion.
+
+% We presented AIDEAL, a system for evaluating how effectively agents use
+% software libraries and improving the resources that support that use.
+% AIDEAL connects executable tasks with README generation and targeted
+% revision, callable aliases, source-level error guidance, and reusable
+% development history. Its central principle is to validate a resource
+% change through a fresh agent under an explicit, reproducible protocol.
+
+% The evidence yields three lessons for library developers. First,
+% documentation can clarify valid usage, while missing dependencies or
+% inaccessible interfaces may require changes to the execution environment
+% or API surface. Improvements should address the
+% observed failure rather than add context indiscriminately. Second,
+% compilation recovery does not imply a correct result. Independent output
+% checks remain necessary, particularly when a generated test can omit the
+% operation that previously failed. Third, treatment availability does not
+% establish treatment use. Alias calls and hint exposure must be recorded
+% before an observed gain can be attributed to those mechanisms.
+
+% The archived evidence spans six libraries,
+% it supports further study of documentation and interface design, but does
+% not establish additive gains from combining resources. The planned study
+% crosses generated documentation, aliases, and source-embedded hints in
+% eight conditions across all six libraries. It separates improvement within
+% two program repairs from the effect of a frozen, revised README on fresh
+% program generation. Its results remain pending. Accumulating error memory
+% across tasks requires a separate experiment with explicit transfer and reset
+% rules. These studies will test how well the observed lessons transfer across
+% workloads and environments.

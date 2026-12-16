@@ -1,6 +1,6 @@
 # Results reported in the paper
 
-[Open the paper in Overleaf](https://www.overleaf.com/project/6994c3a9272624262d5bba44). The three LaTeX files in this snapshot belong to the full manuscript. Table 5 compares native acceptance. Table 6 describes the independent tasks and library treatments.
+[Open the paper in Overleaf](https://www.overleaf.com/project/6994c3a9272624262d5bba44). This snapshot includes the compiled study tables, results discussion, repair analysis and conclusion. Table 5 compares native acceptance. Table 6 describes the independent tasks and library treatments.
 
 [Download the 34 verified results](NATIVE_RESULT_SOURCES.csv). Each row identifies one completed library, language and condition. It includes the API count, cumulative passes at each round, and the study-relative path and SHA-256 digests for the completion record and its launch. The lab study root is `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonical`. All 34 completion records reconcile with the selected targets and have zero pending provider or infrastructure outcomes.
 
@@ -52,13 +52,13 @@ For aliases and hints, the native treatment table indicates which repair policie
 
 The completed RDPro Scala run with D1 and aliases accepted 14 programs initially, 33 after the first repair and 40 after the second, out of 261. Its repair policy differs from that of the D1-only baseline. Table 5 marks this result with a dagger.
 
-## Cluster progress at 11:09 p.m. Pacific on December 15
+## Cluster progress at 11:24 p.m. Pacific on December 15
 
 | Library | Completed configurations out of eight per bank | Current work |
 |---|---|---|
 | RDPro | Java 4/8 and Scala 4/8 | Both alias and D1 plus alias comparisons finished. Neither bank has an admitted embedded hint. |
-| SedonaDB | 2/8 | The Original source build matched the measured wheel. Two aliases and one hint are in native build and behavioral validation. The six audience runs depend on these checks. |
-| MDAnalysis | 4/8 | Two workers run concurrently. Alias has completed 1,111/1,514 targets and D1 plus alias 1,177/1,514. |
+| SedonaDB | 2/8 | The Original source build matched the measured wheel. Two aliases and one hint are in native build and behavioral validation. The four Original hint controls matched their expected outputs and errors. The six audience runs depend on paired treatment checks. |
+| MDAnalysis | 4/8 | Two workers run concurrently. Alias has recorded outcomes for 1,124/1,514 targets and D1 plus alias 1,192/1,514. |
 | tslearn | 4/8 | The proposed hint failed validation. The four configurations requiring a hint remain unavailable. |
 | mir_eval | 8/8 | All native configurations complete. |
 | Thumbnailator | 8/8 | All native configurations complete. |
