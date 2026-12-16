@@ -1,6 +1,6 @@
 # SedonaDB experiment
 
-Status at **December 15, 2026, 10:14 p.m. Pacific**. The 217-target SQL bank has completed the Original and generated README (D1) comparisons with Gemini 3.1 Flash-Lite. In each condition the audience wrote a SQL example and a check. It could revise a failing program twice. The score counts programs accepted by the native runner.
+Status at **December 15, 2026, 10:28 p.m. Pacific**. The 217-target SQL bank has completed the Original and generated README (D1) comparisons with Gemini 3.1 Flash-Lite. In each condition the audience wrote a SQL example and a check. It could revise a failing program twice. The score counts programs accepted by the native runner.
 
 | Condition | First attempt | After one repair | After two repairs | Audience calls | Recorded work | Token cost at study rates |
 |---|---:|---:|---:|---:|---:|---:|
@@ -44,9 +44,17 @@ These cases illustrate a gain and a regression. They were selected after inspect
 
 ## Aliases and embedded hints
 
-The six follow-up configurations are alias, hint, D1 + alias, D1 + hint, alias + hint, and D1 + alias + hint. The authoring controller has one alias request and three hint requests queued. At the snapshot, every request was still waiting for a worker. The follow-ups had used zero model tokens and produced zero trial results.
+The six follow-up configurations are alias, hint, D1 + alias, D1 + hint, alias + hint, and D1 + alias + hint. The authoring controller has one alias request and two hint requests queued. At the snapshot, every request was still waiting for a worker. The follow-ups had used zero model tokens and produced zero trial results.
 
-Development uses the 137 Original failures at the first attempt on this same API bank. They form 42 diagnostic groups for alias authoring. Six cases had sufficient source evidence for hint proposals. Each available treatment proceeds through native build and behavioral checks before fresh evaluation. This design measures adaptive same-bank performance.
+Development uses the 137 Original failures at the first attempt on this same API bank. They form 42 diagnostic groups for alias authoring. Three cases have a matching source diagnostic for hint authoring. Each available treatment proceeds through native build and behavioral checks before fresh evaluation. This design measures adaptive same-bank performance.
+
+| Source-bound hint candidate | Misuse in the development run | Diagnostic in the pinned library |
+|---|---|---|
+| `rs_ensureloaded` | Passed a text value where the function expects raster data | The planner requires a Raster struct and reports the supplied type |
+| `ST_Y` | Asked for the Y coordinate of an unsupported geometry | The existing geometry check reports `Expected POINT` |
+| `RS_Tile` | Supplied a nodata value while padding with nodata was disabled | The existing check says nodata is meaningful only with `pad_with_nodata = true` |
+
+Three other failures originally matched the same Rust statement during S2 kernel initialization. The statement formats a forwarded error as `"{e}"`, so its text alone could match any diagnostic. In the pinned source, the scalar SQL dispatcher constructs the observed `No kernel matching arguments` wording after checking the registered kernels. This supports recording a kernel-selection failure. It does not establish a function-specific correction to install in S2 initialization. The three failures remain in the development ledger. The original request preview was superseded before any model call. [Source-site review and request fingerprints](recovery-2026-12-16-sedonadb/SOURCE_SITE_AUDIT.json)
 
 The source build pins SedonaDB 0.5.0 at `751453f04cd6e09842adf3073b2b3dac7d1777bc`. The installed Original runtime exported the `s2geography` feature and passed checks for S2 geography, SQL geometry, raster conversion, projection, aggregation, and actual use of the target function. The treatment builder now requests this feature and checks the installed wheel's feature list.
 
@@ -60,13 +68,13 @@ Relative to `/home/zshan011/apps/aideal/studies/2026-11-17-latest-stable-canonic
 |---|---|
 | Original and D1 completions | `ablation-2026-11-27/matched-native-repair-2/sedonadb-interpreter-fix2/{original,generated_d1}/completion.json` |
 | Follow-up study directory | `review_snapshot/operator/sedonadb-treatments-matched-r0-2026-12-16/` |
-| Exact alias and hint requests, within the study directory | `alias-readiness/REQUEST.json`, `hint-readiness/requests/batch-000{1,2,3}.json` |
-| Authoring status and calls | `authoring-controller/STATE.json` |
+| Exact alias and hint requests, within the study directory | `alias-readiness/REQUEST.json`, `checked-diagnostics/hint-readiness/requests/batch-000{1,2}.json` |
+| Authoring status and calls | `checked-diagnostics/authoring-controller/STATE.json` |
 | Original runtime and feature evidence | `s2-matched/original-runtime.json` |
-| Active downstream evaluation plan | `s2-geos-matched-repair-policy/evaluation-plan.json` |
-| Future admission, execution and verified report | `s2-geos-matched-repair-policy/admission/`, `s2-geos-matched-repair-policy/evaluation-results/`, `s2-geos-matched-repair-policy/audited-final-report/` |
+| Active downstream evaluation plan | `checked-diagnostics/s2-geos-matched-repair-policy/evaluation-plan.json` |
+| Future admission, execution and verified report | `checked-diagnostics/s2-geos-matched-repair-policy/admission/`, `checked-diagnostics/s2-geos-matched-repair-policy/evaluation-results/`, `checked-diagnostics/s2-geos-matched-repair-policy/final-report/` |
 
-The authoring worker uses release `ebfb769`. Admission and evaluation use `fc8d660`, which retains the S2 build correction and restores the baseline repair instructions. The two November completion file hashes are `cb7d8b88f3b56b2fe48b07e9a9c169ef82b12abd50d2f708e67e1d0e87a599fc` and `f0a226e0bd81eb4158a28b738c21822f7489dca9e3e69b6b8c31ad7d13104ecc`, respectively.
+Authoring, admission, evaluation and reporting use release `bae4aea`. Its audience instructions match the baseline repair audit. The independent Original wheel is still built by the existing single builder. The two November completion file hashes are `cb7d8b88f3b56b2fe48b07e9a9c169ef82b12abd50d2f708e67e1d0e87a599fc` and `f0a226e0bd81eb4158a28b738c21822f7489dca9e3e69b6b8c31ad7d13104ecc`, respectively.
 
 ## Subsequent lab build check, December 16 UTC
 
@@ -87,6 +95,8 @@ The November baseline launcher replaced an obsolete instruction forbidding repai
 
 For each of the 830 requests we checked the target, model, output allowance and study instruction. For all 396 repairs, the prior program and diagnostic produced the same feedback bytes as the saved request. The audit recorded zero differences and used zero provider calls. Its scope is the set of observed baseline failures. A new alias or hint can produce a different program or diagnostic. [Audit record](recovery-2026-12-16-sedonadb/BASELINE_FEEDBACK_AUDIT.json)
 
-The independent Original wheel build and the authoring queue operate in parallel. The active evaluation namespace is `s2-geos-matched-repair-policy/`. The build and the admission checks use separate wheels, installations and output directories. Progress on compilation, software tests and prompt replay contributes no audience passes to the six pending conditions.
+The independent Original wheel build and the authoring queue operate in parallel. The active evaluation namespace is `checked-diagnostics/s2-geos-matched-repair-policy/`. The build and the admission checks use separate wheels, installations and output directories. Progress on compilation, software tests and prompt replay contributes no audience passes to the six pending conditions.
 
-The corrected resource reader counts unusable model replies only when the saved provider usage reconciles with the attempt. It rejects inconsistent token counts and any execution attributed to a rejected reply. The SedonaDB regression suite passed on Mac and lab (86 tests plus seven subtests), and replay used no model calls. A separate reader will generate the final report at `s2-geos-matched-repair-policy/audited-final-report/` from the completed condition receipts.
+The corrected resource reader counts unusable model replies only when the saved provider usage reconciles with the attempt. It rejects inconsistent token counts and any execution attributed to a rejected reply. The SedonaDB regression suite passed on Mac and lab (86 tests plus seven subtests), and replay used no model calls. The verified release will generate the final report at `checked-diagnostics/s2-geos-matched-repair-policy/final-report/` from the completed condition receipts.
+
+The lab reproduced the three supported source matches from the 137 original failures without calling Gemini. The combined source-authoring and SedonaDB tests passed on Mac and lab (104 tests and seven subtests). The corrected pipeline waits for a provider slot for resource authoring and for the existing source build before native validation.
