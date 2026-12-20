@@ -338,7 +338,9 @@ def _check_pair(hint, role, base, candidate):
     if base['execution_pass'] or candidate['execution_pass'] or not base['error_type'] or base['error_type'] != candidate['error_type']:
         return False
     if role == 'trigger':
-        return (base['error_message'] == hint['original_message'] and
+        # Matching text from the caller cannot prove the library raised the error.
+        return (base['target_reached'] and candidate['target_reached'] and
+                base['error_message'] == hint['original_message'] and
                 candidate['error_message'] == hint['emitted_message'] and
                 hint['emitted_message'] in candidate['public_feedback'] and MARKER not in base['public_feedback'])
     return (base['error_message'] == candidate['error_message'] and

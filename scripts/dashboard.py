@@ -1,0 +1,292 @@
+"""Build the default, offline AIDEAL dashboard from a reviewed native catalogue.
+
+Run python3 scripts/dashboard.py --open. Add --lab for read-only progress.
+Only completed catalogue cells contribute to scores, even when a lab worker
+has moved ahead. This script needs only Python's standard library.
+"""
+import argparse
+import base64
+import csv
+import datetime as dt
+import gzip
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+from urllib.parse import quote
+import webbrowser
+
+ROOT = Path(__file__).resolve().parents[1]
+CODES = ('O', 'R', 'A', 'H', 'RA', 'RH', 'AH', 'RAH')
+
+
+def rows(path):
+    with path.open(encoding='utf-8-sig', newline='') as source:
+        yield from csv.DictReader(source)
+
+
+def check(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def load(path):
+    return json.loads(path.read_text(encoding='utf-8'))
+
+
+def write(path, content):
+    """Do not leave a half-written report if a refresh is interrupted."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile('w', dir=path.parent, encoding='utf-8', delete=False) as tmp:
+        tmp.write(content)
+    try:
+        os.replace(tmp.name, path)
+    finally:
+        Path(tmp.name).unlink(missing_ok=True)
+
+
+def read_catalogue(folder):
+    """Check all API pairings and keep the original and audited verdicts side by side."""
+    audit = load(folder / 'Audit.json')
+    banks, cells, results = {}, {}, {}
+    for r in rows(folder / 'Conditions.csv'):
+        bank, code, n = r['Bank'], r['Code'], int(r['Targets'])
+        b = banks.setdefault(bank, dict(name=bank, n=n, states={}, usage={}, errors={}, hints={},
+                                        missing=[0, 0, 0], missingTrials=0))
+        check(n > 0 and n == b['n'] and code in CODES and code not in b['states'],
+              f'Invalid or duplicate condition {bank} {code}')
+        b['states'][code] = r['Status']
+        if r['Status'] == 'Verified':
+            cells[bank, code] = r
+            b['usage'][code] = dict(calls=0, inputs=0, outputs=0, seconds=0, third=0, thirdPass=0)
+            results[bank, code] = {}
+    check(len(cells) == audit['cells'], 'Inconsistent number of reviewed conditions')
+    attempts = 0
+    for r in rows(folder / 'Trials.csv'):
+        bank, code, key = r['Bank'], r['Code'], r['API']
+        cell = results[bank, code]
+        check(key and key not in cell, f'Duplicate or empty target in {bank} {code}')
+        passed = [i for i in range(3) if r[f'R{i}'] == 'Passed']
+        end = r['Outcome by R2']
+        check((len(passed) == 1 and end == f'Passed R{passed[0]}') or
+              (not passed and end in ('Failed R2', 'Stopped R1', 'Stopped R2')), 'Invalid trial verdict')
+        check([i for i in range(3) if r[f'R{i}']] == list(range(int(end[-1])+1)),
+              'Gap or extra repair in saved trial')
+        attempts += int(end[-1]) + 1
+        missing = [r[f'R{i}'] in ('FileNotFoundError', 'FileNotFoundException') for i in range(3)]
+        if any(missing):
+            banks[bank]['missingTrials'] += 1
+            for i in range(3):
+                banks[bank]['missing'][i] += int(missing[i])
+        # Store the first accepted round. 3 means no acceptance through R2.
+        cell[key] = passed[0] if passed else 3
+        stats = banks[bank]['usage'][code]
+        stats['calls'] += int(r['Model calls'])
+        stats['inputs'] += int(r['Input tokens'])
+        stats['outputs'] += int(r['Output tokens'])
+        stats['seconds'] += float(r['Recorded seconds'])
+        if r['Separate R3']:
+            check(end == 'Failed R2' and code in ('O', 'R'), 'Ineligible third repair')
+            stats['third'] += 1
+            stats['thirdPass'] += int(r['Separate R3'] == 'pass')
+    check(attempts == audit['native_attempts'] and sum(map(len, results.values())) == audit['native_trials'],
+          'Attempt or trial totals differ from catalogue')
+    for (bank, code), verdicts in results.items():
+        b, meta = banks[bank], cells[bank, code]
+        check(len(verdicts) == b['n'] and verdicts.keys() == results[bank, 'O'].keys(),
+              f'Unmatched APIs in {bank} {code}')
+        check(all(list(verdicts.values()).count(i) == int(meta[f'R{i} new passes']) for i in range(3))
+              and sum(v < 3 for v in verdicts.values()) == int(meta['Passed by R2']),
+              f'Inconsistent acceptance counts for {bank} {code}')
+        b['usage'][code]['seconds'] = round(b['usage'][code]['seconds'], 2)
+    flags = set()
+    for r in rows(folder / 'passes/verified.csv'):
+        bank, code, key = t = r['bank'], r['condition'], r['api']
+        check(t not in flags and r['round'] in ('R0','R1','R2')
+              and results[bank, code][key] == int(r['round'][1]), 'Flag mismatch or repeated exclusion')
+        flags.add(t)
+    for bank, b in banks.items():
+        check(set(b['states']) == set(CODES), f'Missing scheduled condition in {bank}')
+        b['apis'] = [dict(name=key, first={c: results[bank, c][key] for c in b['usage']},
+                          exclude=[c for c in b['usage'] if (bank, c, key) in flags])
+                     for key in results[bank, 'O']]
+    # Error charts describe what actually ran. A withheld pass is not another execution.
+    total = 0
+    for r in rows(folder / 'Error-types.csv'):
+        dest = banks[r['Bank']]['errors'].setdefault(r['Group'], [0, 0, 0])
+        for i in range(3):
+            dest[i] += int(r[f'R{i}'])
+            total += int(r[f'R{i}'])
+    check(total == audit['native_nonpasses'], 'Inconsistent diagnostic total')
+    for r in rows(folder / 'Hint-reach.csv'):
+        banks[r['Bank']]['hints'][r['Code']] = [int(r[k]) for k in ('Repair requests','Exact deliveries','Next passed')]
+    deliveries = []
+    for r in rows(folder / 'Hint-deliveries.csv'):
+        bank, code, api = r['Bank'], r['Code'], r['API']
+        control = code.replace('H','') or 'O'
+        reference = results[bank, control][api]
+        check(r['Next attempt'] in ('pass','fail','generation_invalid'), 'Invalid repair status')
+        deliveries.append(dict(bank=bank, code=code, api=api, received=r['Received at'], message=r['Diagnostic'],
+                               passed=r['Next attempt']=='pass', control=reference,
+                               flagged=(bank,control,api) in flags, excluded=(bank,code,api) in flags))
+    for bank, b in banks.items():
+        check(set(b['hints']) == {k for k in b['usage'] if 'H' in k}, 'Missing hint delivery audit')
+        for code, (requests, emitted, success) in b['hints'].items():
+            observed = [d for d in deliveries if d['bank']==bank and d['code']==code]
+            check(requests >= emitted == len(observed) and sum(x['passed'] for x in observed)==success,
+                  'Inconsistent delivery or repair count')
+    check(len(deliveries)==audit['exact_hint_deliveries'] and
+          sum(v[0] for b in banks.values() for v in b['hints'].values())==audit['hint_repair_requests'],
+          'Missing hint requests')
+    return dict(banks=list(banks.values()), deliveries=deliveries, flags=len(flags),
+                trials=audit['native_trials'], attempts=attempts, failures=total, cells=len(cells))
+
+
+def tracker_status(review, lab=False, override=None):
+    """Progress never changes the score ledger. Keep the latest local observation."""
+    study = review.parent.name
+    check(re.fullmatch(r'[a-zA-Z0-9_-]+', study), 'Invalid study identifier')
+    versions = sorted(review.glob('study-progress-????-??-??/STATUS.json'))
+    memo = ROOT / '.local' / 'dashboard' / (study+'.json')
+    def summary(record):
+        info = record.get('hints', {}).get('rdpro', {}).get('progress', {})
+        return dict(at=record['at'], verified=sum(len(v['cells']) for v in record['verified_comparisons'].values()),
+                    progress={code:info[key] for code,key in [('AH','alias_error_hints'),('RAH','combined')] if key in info})
+    choices = [summary(load(p)) for p in versions[-1:]]
+    if memo.exists() and not override:
+        choices.append(load(memo))
+    if lab:
+        check(versions, 'The study has no lab status reader')
+        stamp = versions[-1].parent.name
+        check(re.fullmatch(r'study-progress-\d{4}-\d{2}-\d{2}', stamp), 'Unexpected tracker version')
+        # The existing lab observer reads progress only. No model or evaluation is started.
+        remote = f'"$HOME/apps/aideal/venv/bin/python" -IB "$HOME/apps/aideal/studies/{study}/review_snapshot/operator/{stamp}/status.py" --json'
+        res = subprocess.run(['ssh','-o','BatchMode=yes','-o','ClearAllForwardings=yes','lab',remote],
+                             stdout=subprocess.PIPE, check=True, timeout=200)
+        choices.append(summary(json.loads(res.stdout)))
+    elif override:
+        choices = [summary(load(override))]
+    if not choices:
+        return {}
+    latest = max(choices, key=lambda s: dt.datetime.fromisoformat(s['at']))
+    if lab:
+        write(memo, json.dumps(latest, indent=2))
+    return latest
+
+
+def attach_errors(folder, data):
+    """Attach only reviewed attempts. Refuse a stale detail export after a refresh."""
+    ledger = folder/'Failures.csv'
+    detail = folder/'error-examples'
+    if not ledger.is_file():
+        return {}
+    links = {'Recorded failures':ledger}
+    source = ledger
+    if (detail/'Index.json').is_file():
+        receipt = load(detail/'Index.json')
+        check(receipt['catalogue_sha256'] == sha256(ledger.read_bytes()).hexdigest(),
+              'Error examples belong to a different snapshot')
+        for key, name in [('All error examples','All-errors'), ('Assertion examples','Assertions'),
+                          ('Missing files','Missing-files')]:
+            path = detail/(name+'.csv')
+            if path.name in receipt['csv_sha256']:
+                check(sha256(path.read_bytes()).hexdigest() == receipt['csv_sha256'][path.name],
+                      f'Error example file has changed: {path.name}')
+                links[key] = path
+        source = links['All error examples']
+    # Decompress only on the errors tab. This keeps the overview quick offline.
+    report = list(rows(source))
+    check(len(report)==data['failures'], 'Error detail does not match the reviewed total')
+    if report:
+        payload = [list(report[0])] + [list(r.values()) for r in report]
+        blob = json.dumps(payload, ensure_ascii=False, separators=(',',':')).encode()
+        data['errorsGz'] = base64.b64encode(gzip.compress(blob, compresslevel=4, mtime=0)).decode()
+    return links
+
+
+def build(folder, dest, lab=False, status=None):
+    data = read_catalogue(folder)
+    review = folder.parents[1]
+    data.update(snapshot=folder.name.removeprefix('failure-catalogue-'), tracker=tracker_status(review,lab,status))
+    latest = sorted(review.glob('study-progress-????-??-??/PROGRESS.md'))
+    replication = folder.parent/('results-'+data['snapshot'])/'rdpro-tasks.csv'
+    data['tasks'] = list(rows(replication)) if replication.is_file() else []
+    # Only use public diagnostic categories here, never reference answers.
+    tasks = folder/'task-bank/rdpro_attempts.csv'
+    if tasks.exists() and data['tasks']:
+        remaining = {r['case_id']: r['category'] for r in rows(tasks)
+                     if r['condition']=='Repaired' and r['round']=='R2' and r['verdict']!='pass'}
+        for t in data['tasks']:
+            t['Revised failure'] = remaining.get(t['Task'],'')
+            check(not t['Revised failure'] or t['Revised']=='Failed', 'Independent trial status mismatch')
+    alias = review/'paper-results-2026-12-16/MDANALYSIS_ALIAS_EXPOSURE.json'
+    example = folder.parent/'analysis/transform_RtoS.json'
+    replay = folder.parent/'analysis/transform_RtoS_replay.json'
+    if example.exists() and data['snapshot']=='2026-12-20':
+        data['example'] = load(example)
+        if replay.exists():
+            evidence = load(replay)
+            expected = {r['round']:r for r in data['example'] if r['arm']=='RA' and r['round'] in (1,2)}
+            check(len(evidence['attempts'])==2 and {r['round'] for r in evidence['attempts']}==set(expected)=={1,2},
+                  'Incomplete missing-file replay')
+            for r in evidence['attempts']:
+                before = expected[r['round']]
+                after = r['without_filename_override']
+                check(before['response_sha256']==r['response_sha256'] and before['code'].splitlines().count(r['removed_code'])==1
+                      and r['isolated_replay']['exit']!=0 and after['exit']==0 and '(10, 3)' in after['stdout']
+                      and after['same_runtime_receipt'] and r['isolated_replay']['same_runtime_receipt'],
+                      'Unmatched replay evidence')
+            data['replay'] = evidence
+    if alias.exists() and data['snapshot']=='2026-12-20':
+        groups=load(alias)['groups']
+        data['alias'] = [groups['alias_description_configured']['targets'], groups['no_alias_description_configured']['same_recorded_initial_prompt']]
+    links = {'Audit':folder.parent/'analysis/native-check-v4.md', 'Failure catalogue':folder/'Open.html',
+             'Trial ledger':folder/'Trials.csv','Matched results':folder/'Same-targets.csv',
+             'Hint log':folder/'Hint-deliveries.csv','API bank':folder/'task-bank/README.md',
+             'Alias audit':alias,'Task outcomes':replication,'Study design':folder/'README.md',
+             'Case study':example, 'Isolated replay':replay,
+             'Environment audit':folder/'dependencies/MDAnalysis_dependency_audit.md'}
+    if latest:
+        links['Study tracker'] = latest[-1]
+    links.update(attach_errors(folder, data))
+    links['Fix checklist'] = ROOT/'docs/ERROR_REVIEW.md'
+    data['links'] = {k:quote(os.path.relpath(path, dest.parent),safe='/.-_') for k,path in links.items() if path.is_file()}
+    encoded = json.dumps(data, ensure_ascii=False, separators=(',',':'),allow_nan=False).replace('<',r'\u003c')
+    template = (ROOT/'templates/dashboard.html').read_text(encoding='utf-8')
+    check(dest.suffix.lower()=='.html' and (not dest.exists() or 'name="aideal-dashboard"' in dest.read_text(encoding='utf-8')[:512]),
+          'Use a new HTML path or a previously generated dashboard')
+    write(dest, template.replace('/*DATA*/', encoded))
+    return data
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--catalogue',type=Path,help='Reviewed failure-catalogue directory')
+    parser.add_argument('--output',type=Path,default=ROOT/'DASHBOARD.html')
+    group=parser.add_mutually_exclusive_group()
+    group.add_argument('--lab',action='store_true',help='Read progress from the configured lab SSH host')
+    group.add_argument('--status-json',type=Path,help='Read a specific study tracker export')
+    parser.add_argument('--open',action='store_true',help='Open the dashboard in your default browser')
+    args=parser.parse_args()
+    folder=args.catalogue
+    try:
+        if not folder:
+            study=load(ROOT/'CURRENT_STUDY.json')['study']
+            review=ROOT.parent/'AIDEAL_WORKSPACE'/'03_Experiments'/study/'review'
+            candidates=sorted(review.glob('vldb-*/failure-catalogue-????-??-??/Audit.json'))
+            check(candidates, 'No reviewed catalogue found. Specify --catalogue PATH to a failure-catalogue directory.')
+            folder=max(candidates,key=lambda p:p.parent.name).parent
+        dest=args.output.resolve()
+        data=build(folder.resolve(),dest,args.lab,args.status_json)
+    except (OSError,ValueError,KeyError,subprocess.SubprocessError) as error:
+        parser.error(str(error))
+    print(f"{data['cells']} reviewed configurations, {data['trials']:,} trials. Open {dest}")
+    if args.open:
+        webbrowser.open(dest.as_uri())
+
+
+if __name__=='__main__':
+    main()

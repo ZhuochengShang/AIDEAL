@@ -1,7 +1,8 @@
 """Native comprehension execution, bounded snippet repair, and checkpoint evidence.
 
-This module preserves the historical native scoring and prompt protocol; it is
-separate from the portable three-README evaluator in workflow/."""
+Each new attempt carries a versioned execution contract. The native example
+and its checks come from the audience model. Independent tasks use workflow/.
+"""
 from __future__ import annotations
 
 import random
@@ -11,9 +12,14 @@ from .config import AidealConfig
 from .api_registry import target_key
 from .error_log import ErrorLog, new_run_id
 from .execution import exclusive_work_dir
+from .native_execution_contract import (
+    execution_contract, assertion_environment, isolate_output_bindings, rebind_output_text,
+    native_check_passed, native_witness_issue, input_path_issue,
+)
 from .readme_agent import public_api_details, public_api_surface
 from .doc_check_sources import _build_catalogue_context
 from .doc_check_inputs import (
+    _check_python_requirements, preloaded_path_roles,
     _execute_sample_data, _fill_scaffold, _owner_map, _receiver_hint,
     _resolve_io_hints, _resolve_preamble, _strip_fences,
 )
@@ -82,8 +88,10 @@ def _canonical_prompt_targets(cfg) -> dict[str, dict] | None:
                 if row.get(field):
                     target[field] = row[field]
             if row.get("consumer_receiver_route"):
-                # Preserve the reviewed concrete receiver in the frozen task
-                # instead of asking the audience to construct an abstract owner.
+                # Receiver reachability is a reviewed callability fact.  Keep
+                # it in the frozen requested-target receipt and prompt rather
+                # than asking the audience to invent a constructor for the
+                # defining owner (which may be abstract).
                 target["consumer_receiver_route"] = row["consumer_receiver_route"]
         if qualified_inventory:
             if not row.get("api_id"):
@@ -136,6 +144,25 @@ def _requested_target_context(execution_context: str, target: dict | None) -> st
     return execution_context + ("\n\n" if execution_context else "") + block
 
 
+def _execution_targets(cfg, ex, inventory, sample, seed):
+    """Apply the same owner, explicit ID and sampling rules for preflight and execution."""
+    import os
+    include = set(ex.get("include", []) or [])
+    exclude = set(ex.get("exclude", []) or [])
+    entry_classes = set(ex.get("entrypoint_classes", []) or [])
+    if entry_classes and not include:
+        include = {target_key(d) for d in public_api_details(cfg)
+                   if (d["visibility"] == "public" or d.get("public_exposure_established"))
+                   and os.path.basename(d["file"])[:-6] in entry_classes}
+    if include:
+        inventory = [e for e in inventory if e.name in include]
+    if exclude:
+        inventory = [e for e in inventory if e.name not in exclude]
+    if sample and sample < len(inventory):
+        inventory = random.Random(seed).sample(inventory, sample)
+    return inventory
+
+
 @exclusive_work_dir
 def _comprehension_execute(cfg: AidealConfig, inventory, sample, seed, doc_source: str,
                            show_code: bool = False, class_context: bool = False,
@@ -143,18 +170,12 @@ def _comprehension_execute(cfg: AidealConfig, inventory, sample, seed, doc_sourc
                            resume: bool = False, timeout_s: int | None = None,
                            shared_doc: str | None = None,
                            doc_scope: str = "entry") -> dict:
-    # Ask the audience model to write programs for the selected API entries.
-    # Insert each program into the configured scaffold, then build and run it.
-    # Save execution evidence and use failures for the permitted code repairs.
-    # Success follows this native runner's checks, not the portable study oracle.
-    """Compile/run each API's audience snippet via the configured command.
-    PASS = the program runs (success_marker present, exit 0). Real failures
-    (compile/runtime) are logged with the actual error text.
+    """Check setup, request one example per selected API and evaluate each attempt.
 
-    class_context: INDEX-FIRST — prefix each API's body with its catalogue class
-    header (receiver + a verified sibling's real call pattern) so the snippet writer
-    stops inventing the receiver/entry point. Complements the existing `{receiver}`
-    TYPE hint with a proven, compiled example. Off -> bare per-API body (baseline)."""
+    A pass requires a successful exit and the configured markers. When correctness
+    checking is enabled the program must also print a witness for this exact API.
+    See native_check_passed for the rule shared with saved program replay.
+    """
     import os
     import shlex
     import subprocess
@@ -167,6 +188,15 @@ def _comprehension_execute(cfg: AidealConfig, inventory, sample, seed, doc_sourc
     import time as _time
 
     ex = cfg.comprehension.get("execute", {}) if cfg.comprehension else {}
+    runtime_profile = None
+    if ex.get("runtime_profile"):
+        # Optional repository operator support; ordinary standalone engine use
+        # does not import workflow modules. Verify before spending model tokens.
+        from workflow.runtime_profile import (load_runtime_profile, verify_runtime_profile,
+                                              require_runtime_ready)
+        runtime_profile = load_runtime_profile((cfg.root / ex["runtime_profile"]).resolve())
+        verify_runtime_profile(runtime_profile, command=ex.get("command", ""))
+        require_runtime_ready(runtime_profile)
     manifest_inventory_n = len(inventory)
     cmd_template = ex.get("command", "")
     scaffold_path = ex.get("scaffold", "")
@@ -246,9 +276,28 @@ def _comprehension_execute(cfg: AidealConfig, inventory, sample, seed, doc_sourc
         v = str(v)
         return str((cfg.root / v).resolve()) if (not v.startswith("/") and "/" in v) else v
 
-    # Typed sample-data catalog: name -> resolved path. Each becomes a `val` in
-    # the scaffold; the model picks the one(s) matching the API's param types.
-    sample_data, available_inputs, sample_data_warnings = _execute_sample_data(cfg, ex)
+    # Check the inputs that we supply before even an automatic preamble can
+    # call a model. A filename invented later by a snippet is a program error.
+    try:
+        sample_data, available_inputs, sample_data_warnings = _execute_sample_data(cfg, ex)
+    except (OSError, ImportError, ValueError) as exc:
+        sample_data_warnings = [str(exc) or type(exc).__name__]
+    # Select once before any model call when tools depend on the requested API.
+    # Keep the full inventory for the manifest and document fingerprints below.
+    selected = (_execution_targets(cfg, ex, inventory, sample, seed)
+                if "required_tools_by_api" in ex else None)
+    issues = sample_data_warnings or _check_python_requirements(
+        cfg, ex, inventory=inventory, selected=selected)
+    if issues:
+        return {
+            "check": "comprehension", "mode": "execute", "doc_source": doc_source,
+            "status": "blocked_inputs" if sample_data_warnings else "blocked_dependencies",
+            "passed": False, "score": None,
+            "run": {"complete": False, "attempted_api_count": 0,
+                    "manifest_api_count": manifest_inventory_n},
+            "metrics": {}, "sample_data_warnings": sample_data_warnings,
+            "details": {"error": "Check the configured runtime before running. " + " | ".join(issues)},
+        }
     _lang = cfg.language.lower()
     _is_py = _lang == "python"
     _is_java = _lang == "java"
@@ -257,10 +306,9 @@ def _comprehension_execute(cfg: AidealConfig, inventory, sample, seed, doc_sourc
          f'String {k} = "{p}";' if _is_java else
          f'val {k} = "{p}"')
         for k, p in sample_data.items())
-    # Option-2 isolation: a codebase-specific `preamble` pre-loads typed inputs
-    # (e.g. rasterRDD, featuresRDD) right after the path vals, so a per-API test
-    # writes ONLY the API call — I/O can no longer fail the test. The model is
-    # then shown the pre-loaded typed vars instead of raw paths.
+    # A preamble can load typed inputs before the generated snippet runs.
+    # The prompt lists recognized variables and path names, so it may hide
+    # literal paths. Generated code can still misuse a path or invent one.
     preamble = _resolve_preamble(cfg, ex, sample_data)   # 'auto' -> LLM-generated, cached
     if preamble:
         _cmt = "#" if _is_py else "//"
@@ -281,17 +329,15 @@ def _comprehension_execute(cfg: AidealConfig, inventory, sample, seed, doc_sourc
                 "Pre-loaded and already in scope — use these directly, do NOT re-load:\n"
                 + "\n".join(f"- {n}: {t.strip()}" for n, t in preloaded)
                 + "\n(raw input path strings also in scope if needed: "
-                + ", ".join(sample_data) + ")")
+                + ", ".join(sample_data) + ")"
+                + preloaded_path_roles(sample_data, ex.get("output_bindings")))
     # legacy {{KEY}} placeholders still supported
     placeholders = {k: _resolve(v) for k, v in (ex.get("placeholders", {}) or {}).items()}
-    success_marker = ex.get("success_marker", "")
     error_marker = ex.get("error_marker", "")
-    # Phase-A correctness gate: when require_correctness is on, a run only PASSES if
-    # it emitted the structured witness (check_marker) — i.e. the snippet actually
-    # ran the require(...) correctness assertion and produced a non-degenerate
-    # result. Catches a wrong pixel TYPE that reads garbage without throwing, which
-    # a plain "it ran" (success_marker) check would let through. Default off.
-    check_marker = ex.get("check_marker", "__CHECK__")
+    # A native correctness witness must name this exact API on stdout.
+    # This gate checks emitted evidence; it does not independently establish
+    # that a model-written assertion is meaningful or its expectation is right.
+    check_marker = ex.get("check_marker") or "__CHECK__"
     require_correctness = bool(ex.get("require_correctness", False))
     timeout = int(timeout_s or ex.get("timeout_seconds", 600) or 600)
     strip_snippet_imports = bool(ex.get("strip_snippet_imports", False))
@@ -337,6 +383,8 @@ def _comprehension_execute(cfg: AidealConfig, inventory, sample, seed, doc_sourc
         missing = sorted({entry.name for entry in inventory} - set(canonical_targets))
         if missing:
             raise ValueError("Requested APIs lack a canonical target declaration: " + repr(missing))
+    native_contract = execution_contract(cfg.language)
+    fingerprint_components["native_execution_contract"] = native_contract
     experiment_fingerprint = digest_native(fingerprint_components)
 
     # Crash-proof progress: one JSONL row per finished API, flushed as it
@@ -378,27 +426,7 @@ def _comprehension_execute(cfg: AidealConfig, inventory, sample, seed, doc_sourc
             except OSError:
                 pass             # worst case: stale rows only matter under --resume
 
-    # Scope execution to user-facing, runnable APIs. Most of the public surface
-    # is internal/utility defs (close, copy, compareTo, hasNext, ...) that aren't
-    # standalone-runnable — completeness covers all of them; execution shouldn't.
-    include = set(ex.get("include", []) or [])
-    exclude = set(ex.get("exclude", []) or [])
-    # Reproducible alternative to a hand-list: select by DEFINING CLASS. User-
-    # facing ops live in entrypoint classes (the SparkContext/RasterRDD mixin and
-    # the operation objects); internal helpers live in tile/reader/serializer
-    # classes. Derived from the `file` of each API — no manual judgment.
-    entry_classes = set(ex.get("entrypoint_classes", []) or [])
-    if entry_classes and not include:
-        import os as _os
-        include = {target_key(d) for d in public_api_details(cfg)
-                   if (d["visibility"] == "public" or d.get("public_exposure_established"))
-                   and _os.path.basename(d["file"])[:-6] in entry_classes}
-    if include:
-        inventory = [e for e in inventory if e.name in include]
-    if exclude:
-        inventory = [e for e in inventory if e.name not in exclude]
-    if sample and sample < len(inventory):
-        inventory = random.Random(seed).sample(inventory, sample)
+    inventory = selected if selected is not None else _execution_targets(cfg, ex, inventory, sample, seed)
     import sys as _count_sys
     _count_sys.stderr.write(
         f"[comprehension] APIs to execute: {len(inventory)} of "
@@ -494,15 +522,9 @@ def _comprehension_execute(cfg: AidealConfig, inventory, sample, seed, doc_sourc
         api_t0 = _time.time()
         api_u0 = usage_snapshot()
         work_api = work_dir / f"run_{api_storage_key(entry.name)}"
-        (work_api / "classes").mkdir(parents=True, exist_ok=True)
+        work_api.mkdir(parents=True, exist_ok=True)
+        # Initialize the evidence path even if the provider never returns code.
         scala_file = work_api / str(ex.get("test_filename", "ApiTest.scala"))
-        cmd = (cmd_template.replace("{scala_file}", str(scala_file))
-               .replace("{test_file}", str(scala_file))
-               .replace("{root}", str(cfg.root))
-               .replace("{uberjar}", uberjar).replace("{jars}", jars)
-               .replace("{classpath}", classpath).replace("{work}", str(work_api))
-               .replace("{packages}", packages_flag)
-               .replace("{repositories}", repositories_flag))
 
         ran = False
         last = {}
@@ -533,26 +555,70 @@ def _comprehension_execute(cfg: AidealConfig, inventory, sample, seed, doc_sourc
             evidence_number = max(previous_attempts, default=0) + 1
             evidence_dir = work_api / f"attempt_{evidence_number:04d}"
             evidence_dir.mkdir()
+            # Native adapters resolve the frozen target relative to {work}.
+            # Since {work} is now per attempt, keep the exact target beside the
+            # program as well as in the API-level provenance directory.
+            if requested_target is not None:
+                (evidence_dir / "requested_target.json").write_text(_json.dumps(
+                    requested_target, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+            (evidence_dir / "classes").mkdir()
+            # Every API and repair attempt owns a fresh directory. A snippet
+            # cannot turn another task's output filename into a directory.
+            attempt_data, attempt_placeholders, output_receipt = isolate_output_bindings(
+                sample_data, evidence_dir, placeholders, ex.get("output_bindings"))
+            attempt_bindings = rebind_output_text(bindings, output_receipt)
+            attempt_inputs = rebind_output_text(available_inputs, output_receipt)
+            # State the representation as well as the destination. JVM local
+            # filesystem constructors and URI-aware APIs accept different inputs.
+            # This shared instruction is independent of the documentation arm.
+            if str(attempt_data['output_dir']).startswith('file://'):
+                output_format = (
+                    "a file URI, not a filesystem path. For local filesystem APIs, "
+                    "convert it with the language's URI/path utilities; URI-aware "
+                    "APIs may use it directly")
+            else:
+                output_format = "a local filesystem path"
+            attempt_inputs += (
+                f"\nWritable output_dir is {output_format}. "
+                "It identifies a directory unique to this attempt; "
+                "keep generated files beneath it.")
+            scala_file = evidence_dir / str(ex.get("test_filename", "ApiTest.scala"))
+            cmd = (cmd_template.replace("{scala_file}", str(scala_file))
+                   .replace("{test_file}", str(scala_file))
+                   .replace("{root}", str(cfg.root))
+                   .replace("{uberjar}", uberjar).replace("{jars}", jars)
+                   .replace("{classpath}", classpath).replace("{work}", str(evidence_dir))
+                   .replace("{packages}", packages_flag)
+                   .replace("{repositories}", repositories_flag))
+            child_env = assertion_environment(os.environ, cfg.language, cmd)
+            (evidence_dir / "execution_contract.json").write_text(_json.dumps({
+                **native_contract, **output_receipt, "sample_data": attempt_data,
+                "cwd": str(evidence_dir),
+            }, ensure_ascii=False, indent=2), encoding="utf-8")
             attempt_evidence.append(str(evidence_dir))
             selected_model = writer_spec if attempt == 0 else fixer_spec
+            if runtime_profile is not None:
+                verify_runtime_profile(runtime_profile, command=cmd)
+                require_runtime_ready(runtime_profile)
             provider_t0 = _time.time()
             provider_u0 = usage_snapshot()
             try:
                 delivered_prompt = load_prompt(cfg, "aideal/comprehension_write_exec",
                                  api_body=body_for(entry), api_name=entry.name,
-                                 available_inputs=available_inputs,
+                                 available_inputs=attempt_inputs,
                                  receiver=receiver or "(receiver type not resolved)",
                                  known_failures=known or "(none yet)",
                                  execution_context=_requested_target_context(
-                                     ex.get("execution_context", ""), requested_target),
+                                     rebind_output_text(ex.get("execution_context", ""), output_receipt), requested_target),
                                  exec_hints=ex.get("exec_hints", ""),
-                                 io_hints=io_hints_text)
+                                 io_hints=rebind_output_text(io_hints_text, output_receipt))
                 prompt_hashes.append(_hashlib.sha256(_json.dumps(delivered_prompt).encode()).hexdigest())
                 # Store only the selected model and rendered messages, never
                 # model configuration objects, credentials, or environment values.
                 (evidence_dir / "request.json").write_text(_json.dumps({
                     "api": entry.name, "round": attempt, "run_id": run_id,
                     "attempt_number": evidence_number,
+                    "execution_contract": native_contract,
                     "provider": selected_model.provider, "model": selected_model.model,
                     **({"max_output_tokens": selected_model.max_output_tokens}
                        if selected_model.max_output_tokens is not None else {}),
@@ -595,36 +661,53 @@ def _comprehension_execute(cfg: AidealConfig, inventory, sample, seed, doc_sourc
                            task=task, status="fail", function=entry.name,
                            error_category=cat, error=msg[:500], round=attempt)
                 break
-            scala = _fill_scaffold(scaffold.replace("// AIDEAL_DATA_BINDINGS", bindings)
-                                   .replace("# AIDEAL_DATA_BINDINGS", bindings),
-                                   snippet, region, placeholders)
+            attempt_scaffold = rebind_output_text(scaffold, output_receipt).replace(
+                "// AIDEAL_DATA_BINDINGS", attempt_bindings).replace("# AIDEAL_DATA_BINDINGS", attempt_bindings)
+            scala = _fill_scaffold(attempt_scaffold, snippet, region, attempt_placeholders)
+            if _is_py:
+                from .evaluation_scope import bind_python_scaffold_inputs
+                scala = bind_python_scaffold_inputs(scala, attempt_scaffold, region)
             scala_file.write_text(scala, encoding="utf-8")
-            (evidence_dir / scala_file.name).write_text(scala, encoding="utf-8")
+            if runtime_profile is not None:
+                verify_runtime_profile(runtime_profile, command=cmd)
             execution_t0 = _time.time()
+            # A valid fixture may still be replaced by a model-chosen path.
+            # Count that response as a failed attempt and allow the normal repair
+            # budget. Never execute, silently patch or credit the invalid program.
+            violation = input_path_issue(snippet, output_receipt['input_bindings']) if _is_py else ''
             try:
-                # shell=True so the `scalac && jar && spark-submit` pipeline runs
-                from .execution import run_command
-                proc = run_command(cmd, cwd=work_dir, timeout=timeout, env=dict(os.environ))
-                out, err_out, rc = proc.stdout, proc.stderr, proc.returncode
+                if violation:
+                    out, err_out, rc, output_decoding = "", "", None, None
+                else:
+                    from .execution import run_command
+                    proc = run_command(cmd, cwd=evidence_dir, timeout=timeout,
+                                       env=child_env, guard_dir=work_dir)
+                    out, err_out, rc = proc.stdout, proc.stderr, proc.returncode
+                    output_decoding = getattr(proc, "output_decoding", None)
             except subprocess.TimeoutExpired as e:
                 # TimeoutExpired carries the captured streams as BYTES even with
                 # text=True — concatenating raw killed the 2026-07-01 full run
                 # ("can't concat str to bytes" at plotImage, ~120 APIs in).
                 def _txt(b):
-                    return b.decode("utf-8", "ignore") if isinstance(b, (bytes, bytearray)) else (b or "")
+                    return b.decode("utf-8", "backslashreplace") if isinstance(b, (bytes, bytearray)) else (b or "")
                 out, err_out, rc = _txt(e.stdout), _txt(e.stderr) + "\n[timeout]", 124
+                output_decoding = getattr(e, "output_decoding", None)
+            finally:
+                if runtime_profile is not None:
+                    verify_runtime_profile(runtime_profile, command=cmd)
             last_run = {"stdout": out or "", "stderr": err_out or "", "exit_code": rc}
             (evidence_dir / "stdout.txt").write_text(last_run["stdout"], encoding="utf-8")
             (evidence_dir / "stderr.txt").write_text(last_run["stderr"], encoding="utf-8")
             (evidence_dir / "execution.json").write_text(_json.dumps({
-                "command": cmd, "cwd": str(work_dir), "timeout_s": timeout,
+                "command": cmd, "cwd": str(evidence_dir), "timeout_s": timeout,
+                "launched": not violation, "input_contract_error": violation or None,
+                "execution_contract": native_contract, "output_root": output_receipt["output_root"],
                 "exit_code": rc, "wall_s": _time.time() - execution_t0,
                 "stdout_file": "stdout.txt", "stderr_file": "stderr.txt",
+                "output_decoding": output_decoding,
             }, ensure_ascii=False, indent=2), encoding="utf-8")
             merged = (out or "") + "\n" + (err_out or "")
-            ran = (rc == 0) and (success_marker in merged if success_marker else True) \
-                and not (error_marker and error_marker in merged) \
-                and (check_marker in merged if require_correctness else True)
+            ran = native_check_passed(out, err_out, rc, entry.name, ex)
             if ran:
                 rounds_trace.append({"round": attempt, "status": "pass"})
                 _sys.stderr.write(f"  [{entry.name}] round {attempt}: PASS\n"); _sys.stderr.flush()
@@ -641,25 +724,30 @@ def _comprehension_execute(cfg: AidealConfig, inventory, sample, seed, doc_sourc
                                root_cause=last.get("locus", ""), code=last.get("code", ""),
                                suggested_fix_code=snippet.strip()[:1000], round=attempt)
                 break
-            cat, msg, locus = _classify_error(merged, rc, error_marker,
-                                              language=cfg.language)
-            # coarse cat (compile/runtime/timeout) drives metrics/report; the shared
-            # FIX_GUIDE adds a FINER, actionable hint (e.g. type-mismatch -> "pick the
-            # geoTiff[T] that matches the raster"). Stored so failures_for replays it
-            # into the next round, the same way the demo agent converges.
-            from .fix_guide import classify as _classify_fix
-            _, fix_hint = _classify_fix(merged)
-            # ran clean but omitted the correctness witness -> tell the model exactly
-            # what's missing instead of a vague "unknown" (Phase-A gate).
-            if (require_correctness and rc == 0 and check_marker not in merged
-                    and not (error_marker and error_marker in merged)):
-                cat = "no-correctness-check"
-                msg = (f"ran without a correctness check: no '{check_marker}' witness printed. "
-                       f"End the snippet with require(<result non-degenerate>, ...) then "
-                       f"println(\"{check_marker} {entry.name} \" + <witness>).")
-                fix_hint = msg
+            if violation:
+                cat, msg, locus, fix_hint = 'input-contract', violation, '', ''
+            else:
+                from .fix_guide import classify as _classify_fix
+                cat, msg, locus = _classify_error(merged, rc, error_marker, language=cfg.language)
+                _, fix_hint = _classify_fix(merged)
+            # A successful process can still report that verification was skipped.
+            # Give the next repair a concrete reason, without suggesting an answer.
+            if require_correctness and rc == 0 and not (error_marker and error_marker in merged):
+                issue = native_witness_issue(out, entry.name, check_marker)
+                if issue:
+                    cat, msg, locus, fix_hint = "no-correctness-check", issue, "", issue
+            # Keep the failed program and original error. Give both the single-round
+            # export and the built-in repair loop the same file-specific guidance.
+            input_hint = ''
+            if rc and _lang in ("java", "scala") and "FileNotFoundException:" in merged:
+                from .doc_check_errors import _jvm_path_hint
+                input_hint = _jvm_path_hint(snippet, merged, output_receipt['input_bindings'],
+                                            attempt_data.get("output_dir", ""), preamble or "")
+                if input_hint:
+                    fix_hint = input_hint
+            feedback = f"{input_hint} {msg}" if input_hint else msg
             frames = _codebase_frames(merged, file_index)
-            last = {"cat": cat, "msg": msg, "locus": locus,
+            last = {"cat": cat, "msg": feedback, "locus": locus,
                     "code": snippet.strip()[:1000], "frames": frames}
             rounds_trace.append({"round": attempt, "status": "fail", "category": cat,
                                  "error": msg[:160],
@@ -787,6 +875,7 @@ def _comprehension_execute(cfg: AidealConfig, inventory, sample, seed, doc_sourc
             "experiment_fingerprint": experiment_fingerprint,
             "fingerprint_components": fingerprint_components,
             "checkpoint_reuse": reuse,
+            "execution_contract": native_contract,
             "doc_scope": doc_scope,
         },
         # Retain the historical selected-API denominator. An interrupted score
@@ -807,8 +896,7 @@ def _comprehension_execute(cfg: AidealConfig, inventory, sample, seed, doc_sourc
             "infra_excluded": infra_n,
             "untested_intended": sorted(intended - covered)[:20],
         },
-        # surfaced (not fatal): typed inputs whose path is missing or the wrong type.
-        # A non-empty list here usually explains a run of runtime I/O failures.
+        # Retained for compatibility. Invalid local inputs now block the run.
         "sample_data_warnings": sample_data_warnings,
         "metrics": metrics,   # per-API: status, attempts, pass_round, wall_s, tokens, by_model
         "details": per_api,

@@ -290,6 +290,14 @@ def build_native_r0_preview(manifest_path, manifest, output, *, max_cases=16):
             stderr = Path(evidence['stderr']['path']).read_text()
             code = Path(evidence['executed_program']['path']).read_text()
             response = Path(evidence['response']['path']).read_text()
+            # A rejected binding is evidence about the generated program.
+            # No library code ran, so it cannot support an embedded exception hint.
+            if process.get('launched') is False:
+                if (process.get('exit_code') is not None or not process.get('input_contract_error')
+                        or stdout or stderr):
+                    raise ValueError('Inconsistent pre-execution rejection receipt')
+                omit('input_contract_rejection')
+                continue
             if type(process.get('exit_code')) is not int:
                 raise ValueError('Native execution receipt lacks an integer exit code')
             diagnostic = stdout + '\n' + stderr
@@ -298,11 +306,13 @@ def build_native_r0_preview(manifest_path, manifest, output, *, max_cases=16):
             if process['exit_code'] == 0:
                 # Missing witnesses are recorded separately; neither case is a
                 # proven thrown source exception suitable for a native message edit.
+                from aideal.native_execution_contract import native_witness_issue
                 success = execution.get('success_marker', '')
-                check = execution.get('correctness_marker', '__CHECK__')
+                check = execution.get('check_marker') or execution.get('correctness_marker') or '__CHECK__'
+                required = execution.get('require_correctness', execution.get('require_correctness_check', True))
                 error = execution.get('error_marker', '')
-                passed = ((not success or success in diagnostic) and (not error or error not in diagnostic)
-                          and (not execution.get('require_correctness_check', True) or check in diagnostic))
+                passed = ((not success or success in stdout) and (not error or error not in diagnostic)
+                          and (not required or not native_witness_issue(stdout, api, check)))
                 omit('recorded_marker_pass' if passed else 'marker_or_oracle_failure_without_exception'); continue
             if process['exit_code'] == 124:
                 omit('timeout'); continue

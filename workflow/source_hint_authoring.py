@@ -1264,6 +1264,23 @@ def verify_source_hint_authoring(path):
     return value
 
 
+def _check_caller_correction(case, proposal):
+    """Reject installer instructions and library exceptions posing as caller fixes."""
+    action = proposal["action"].strip()
+    if re.match(r"^(?:append|add|insert)\s+(?:(?:a|the|constant|corrective)\s+)*"
+                r"(?:guidance suffix|message suffix|hint suffix)\b", action, re.I) \
+            or action.lower() in {"message_suffix_only", "message_only", "append"}:
+        raise ValueError("Hint action must tell the caller how to correct the call")
+    if not case["requested_target"]["api_id"].startswith("python:"):
+        return
+    try:
+        statements = ast.parse(proposal["corrected_program"]).body
+    except SyntaxError as exc:
+        raise ValueError("Expected a Python caller snippet") from exc
+    if not statements or any(isinstance(statement, ast.Raise) for statement in statements):
+        raise ValueError("Expected a corrected caller, not an unconditional exception")
+
+
 def validate_authoring_response(request_path, response):
     """Validate model JSON without accepting arbitrary source/control-flow edits."""
     request = load(request_path) if isinstance(request_path, (str, Path)) else request_path
@@ -1276,7 +1293,8 @@ def validate_authoring_response(request_path, response):
             or response["schema_version"] != 1 or not isinstance(response["proposals"], list):
         raise ValueError("Unknown authoring response schema")
     case_ids = request["case_ids"]
-    if [row.get("case_id") for row in response["proposals"]] != case_ids:
+    if (not all(isinstance(row, dict) for row in response["proposals"])
+            or [row.get("case_id") for row in response["proposals"]] != case_ids):
         raise ValueError("Authoring response must cover the exact ordered batch")
     cases = {row["case_id"]: row for row in json.loads(request["user"])["cases"]}
     validated = []
@@ -1302,6 +1320,7 @@ def validate_authoring_response(request_path, response):
                 or not proposal["corrected_program"].strip()):
             raise ValueError("Proposal is not grounded in the supplied source and correction")
         _suffix(proposal["requirement_id"], proposal["action"])
+        _check_caller_correction(case, proposal)
         validated.append({**proposal, "status": "unvalidated",
                           "permitted_source_change": "message_suffix_only"})
     return validated

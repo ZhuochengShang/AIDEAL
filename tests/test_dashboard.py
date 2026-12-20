@@ -1,0 +1,82 @@
+"""Small offline catalogue. Generated pages must never score partial jobs."""
+import csv
+import json
+from pathlib import Path
+from unittest.mock import patch
+
+import pytest
+
+from scripts import dashboard as dash
+
+
+def table(path, data):
+    path.parent.mkdir(exist_ok=True, parents=True)
+    with path.open('w', newline='') as dest:
+        out = csv.DictWriter(dest, fieldnames=list(data[0]))
+        out.writeheader()
+        out.writerows(data)
+
+
+def catalogue(tmp_path):
+    folder = tmp_path/'study/review/vldb-test/failure-catalogue-2026-01-01'
+    key = 'py:api</script>'
+    table(folder/'Conditions.csv', [
+        {'Bank':'Example', 'Code':c, 'Status':'Verified' if c=='O' else 'Queued', 'Targets':1,
+         'R0 new passes':0, 'R1 new passes':1, 'R2 new passes':0, 'Passed by R2':1}
+        for c in dash.CODES])
+    table(folder/'Trials.csv', [
+        {'Bank':'Example', 'Code':'O', 'API':key, 'R0':'Type error', 'R1':'Passed', 'R2':'',
+         'Outcome by R2':'Passed R1', 'Separate R3':'', 'Model calls':2, 'Input tokens':88,
+         'Output tokens':12, 'Recorded seconds':1.2}])
+    table(folder/'passes/verified.csv',[dict(bank='Example',condition='O',api=key,round='R1')])
+    table(folder/'Error-types.csv',[dict(Bank='Example',Group='Type',R0=1,R1=0,R2=0)])
+    for name in ('Hint-reach.csv','Hint-deliveries.csv'):
+        (folder/name).write_text('Bank,Code\n')
+    (folder/'Audit.json').write_text(json.dumps(dict(cells=1,native_trials=1,native_attempts=2,
+        native_nonpasses=1,exact_hint_deliveries=0,hint_repair_requests=0)))
+    return folder
+
+
+def test_audit_never_replaces_recorded_verdict_or_adds_partial_cells(tmp_path):
+    folder = catalogue(tmp_path)
+    before = (folder/'Trials.csv').read_bytes()
+    out = tmp_path/'DASHBOARD.html'
+    with patch.object(dash.subprocess,'run',side_effect=AssertionError('network in offline mode')):
+        data = dash.build(folder,out)
+    bank = data['banks'][0]
+    assert bank['apis'][0]['first']=={'O':1}
+    assert bank['apis'][0]['exclude']==['O']
+    assert bank['states']['A']=='Queued' and 'A' not in bank['usage']
+    assert (folder/'Trials.csv').read_bytes()==before
+    assert 'py:api</script>' not in out.read_text()
+    assert '/*DATA*/' not in out.read_text()
+
+
+def test_inconsistent_counts_leave_previous_dashboard_in_place(tmp_path):
+    folder = catalogue(tmp_path)
+    dest = tmp_path/'DASHBOARD.html'
+    dash.build(folder,dest)
+    before = dest.read_bytes()
+    path = folder/'Trials.csv'
+    with path.open('a') as stream:
+        stream.write(path.read_text().splitlines()[1]+'\n')
+    with pytest.raises(ValueError,match='Duplicate'):
+        dash.build(folder,dest)
+    assert dest.read_bytes()==before
+
+
+def test_wrong_audit_round_is_rejected(tmp_path):
+    folder = catalogue(tmp_path)
+    path = folder/'passes/verified.csv'
+    path.write_text(path.read_text().replace('R1','R2'))
+    with pytest.raises(ValueError,match='Flag mismatch'):
+        dash.read_catalogue(folder)
+
+
+def test_never_overwrite_an_unrelated_report(tmp_path):
+    folder = catalogue(tmp_path)
+    page = tmp_path/'other.html'
+    page.write_text('user work')
+    with pytest.raises(ValueError,match='Use a new HTML'):
+        dash.build(folder,page)
+    assert page.read_text()=='user work'

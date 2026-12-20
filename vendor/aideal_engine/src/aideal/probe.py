@@ -199,6 +199,7 @@ def run_probe(cfg: AidealConfig, name: str, *, signature: str = "", params=None,
     dry_run=True assembles inputs + snippet + scaffold + command and returns them
     WITHOUT compiling (works offline, no jars/Spark/LLM needed)."""
     from .doc_checks import _fill_scaffold, _classify_error
+    from .native_execution_contract import native_witness_issue
     params = params or []
     ctx = resolve_exec_context(cfg)
     input_var = _pick_input(ctx["sample_data"], signature, params, returns)
@@ -248,12 +249,12 @@ def run_probe(cfg: AidealConfig, name: str, *, signature: str = "", params=None,
         except subprocess.TimeoutExpired as e:
             out, err_out, rc = (e.stdout or ""), (e.stderr or "") + "\n[timeout]", 124
         merged = (out or "") + "\n" + (err_out or "")
-        ok = (rc == 0) \
-            and (ctx["success_marker"] in merged if ctx["success_marker"] else True) \
-            and not (ctx["error_marker"] and ctx["error_marker"] in merged) \
-            and (ctx["check_marker"] in merged if ctx["require_correctness"] else True)
-        if ok:
-            witness = next((ln for ln in merged.splitlines() if ctx["check_marker"] in ln), "")
+        issue = native_witness_issue(out, name, ctx["check_marker"]) if ctx["require_correctness"] else ""
+        clean = (rc == 0 and (not ctx["success_marker"] or ctx["success_marker"] in (out or ""))
+                 and not (ctx["error_marker"] and ctx["error_marker"] in merged))
+        if clean and not issue:
+            witness = next((ln for ln in (out or "").splitlines()
+                            if not native_witness_issue(ln, name, ctx["check_marker"])), "")
             rounds.append({"round": attempt, "status": "pass"})
             if log:
                 _elog.append(run_id=run_id, step="probe", language=cfg.language,
@@ -261,7 +262,10 @@ def run_probe(cfg: AidealConfig, name: str, *, signature: str = "", params=None,
                              code=snippet.strip()[:1500], library_version=version)
             return ProbeResult(name=name, status="pass", snippet=snippet, witness=witness.strip(),
                                rounds=rounds, scala_file=str(scala_file), command=cmd, input_var=input_var)
-        cat, msg, locus = _classify_error(merged, rc, ctx["error_marker"])
+        if clean and issue:
+            cat, msg, locus = "no-correctness-check", issue, ""
+        else:
+            cat, msg, locus = _classify_error(merged, rc, ctx["error_marker"])
         rounds.append({"round": attempt, "status": "fail", "category": cat, "error": msg[:160]})
         last = {"cat": cat, "msg": msg, "locus": locus}
         if log:

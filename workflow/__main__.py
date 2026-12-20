@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from .ablation import ARMS
+from .evaluation_inputs import EIGHT_ARMS
 from .evaluation_report import verify
 from .evaluation_setup import CONDITIONS
 
@@ -31,13 +32,13 @@ def main():
     p.add_argument('--study')
     sub.add_parser('serve', help='Expose the portable controller as an MCP tool server')
     sub.add_parser('verify', help='Check toolkit artifact integrity, not evaluation scores')
-    p = sub.add_parser('freeze-conditions', help='Validate each backend and freeze a five-arm, six-arm or refactor comparison')
+    p = sub.add_parser('freeze-conditions', help='Validate and freeze a five, six, eight condition or refactor comparison')
     p.add_argument('--config', required=True)
     p.add_argument('--output', required=True)
     p = sub.add_parser('run-conditions', help='Execute/resume a frozen treatment comparison')
     p.add_argument('--study', required=True)
     p.add_argument('--output', required=True)
-    p.add_argument('--condition', choices=[*ARMS, 'refactor_only'])
+    p.add_argument('--condition', choices=[*EIGHT_ARMS, 'refactor_only'])
     p.add_argument('--max-units', type=int)
     p.add_argument('--retry-provider', action='store_true')
     p = sub.add_parser('freeze-evaluation', help='Validate real oracle controls and freeze three README conditions')

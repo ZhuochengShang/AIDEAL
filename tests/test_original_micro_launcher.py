@@ -113,6 +113,20 @@ class OriginalMicroLauncherTests(unittest.TestCase):
             self.assertEqual(saved, (self.destination / 'configs/aideal.yaml').read_bytes())
         self.assert_original_unchanged()
 
+    def test_missing_input_blocks_safely_even_when_prior_results_exist(self):
+        cfg, _ = launcher.prepare(self.library, self.destination, self.model, 1)
+        saved = self.destination / 'result.json'
+        saved.write_text('{"old":true}')
+        cfg.comprehension['execute']['sample_data'] = {'input_file':'missing.txt'}
+        summary, result, provider = self.run_library(cfg, [], 1)
+        provider.assert_not_called()
+        self.assertEqual('blocked', summary['status'])
+        self.assertEqual('blocked_inputs', summary['stage'])
+        self.assertIn('missing.txt', summary['reason'])
+        self.assertEqual({'old': True}, result)
+        blocked = json.loads((self.destination / 'setup_blocked.json').read_text())
+        self.assertIsNone(blocked['score'])
+
     def test_r0_runs_once_and_resume_reuses_a_completed_failure(self):
         cfg, _ = launcher.prepare(self.library, self.destination, self.model, 1)
         summary, result, provider = self.run_library(cfg, ['raise ValueError("deliberate R0 failure")'], 1)

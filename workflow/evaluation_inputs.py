@@ -6,14 +6,16 @@ from .source_hints import strip_source_hints, index_source_hints
 from .native_hints import verify_native_validation
 from .evaluation_setup import (_mapping, _path, _string_list, _text, _valid_identifier,
                                assert_review_released)
-from .treatment_versions import _run, _trees, _check_worktree
+from .treatment_versions import _run, _trees, _check_worktree, _read_proposal, _artifact_role
 
 FIVE_ARMS = ('original', 'readme_only', 'alias_only', 'error_hints_only', 'combined')
+EIGHT_ARMS = ('original', 'readme_only', 'alias_only', 'error_hints_only',
+              'readme_alias', 'readme_error_hints', 'alias_error_hints', 'combined')
 DESIGNS = {'five_arm': FIVE_ARMS, 'refactor_pair': ('original', 'refactor_only'),
-           'six_arm': FIVE_ARMS + ('refactor_only',)}
-ALIAS_ARMS = ('alias_only', 'combined')
-HINT_ARMS = ('error_hints_only', 'combined')
-README_ARMS = ('readme_only', 'combined')
+           'six_arm': FIVE_ARMS + ('refactor_only',), 'eight_arm': EIGHT_ARMS}
+ALIAS_ARMS = ('alias_only', 'readme_alias', 'alias_error_hints', 'combined')
+HINT_ARMS = ('error_hints_only', 'readme_error_hints', 'alias_error_hints', 'combined')
+README_ARMS = ('readme_only', 'readme_alias', 'readme_error_hints', 'combined')
 
 
 def bind_command(item, name, base, refs):
@@ -47,6 +49,8 @@ def read_bank(path, cfg, refs):
         if not _valid_identifier(c.get('id')) or c['id'] in ids:
             raise ValueError('Unsafe or duplicate case ID')
         ids.add(c['id'])
+        if 'alias_control' in c:
+            raise ValueError('Held-out cases cannot supply private alias controls')
         if c.get('kind') not in ('micro', 'puzzle') or c.get('split') != 'held_out':
             raise ValueError('Cases need micro/puzzle kind and held_out split')
         _text(c.get('prompt'), 'Case prompt')
@@ -131,11 +135,36 @@ def hint_bundle(path, function_ids):
     return value
 
 
+def _match_factorial_pairs(cfg, backends, signatures):
+    """Cross each of four pinned implementations with the same two documents."""
+    if cfg['schema_version'] != 3:
+        raise ValueError('eight_arm requires schema_version 3 with native diagnostics')
+    conditions = cfg['conditions']
+    generated = signatures['readme_only']
+    if generated == signatures['original']:
+        raise ValueError('eight_arm requires distinct original and generated documentation')
+    for baseline, revised in (('original', 'readme_only'), ('alias_only', 'readme_alias'),
+                              ('error_hints_only', 'readme_error_hints'),
+                              ('alias_error_hints', 'combined')):
+        if signatures[revised] != generated:
+            raise ValueError(f'{revised} must reuse the generated documentation bytes')
+        if backends[baseline] != backends[revised]:
+            raise ValueError(f'{revised} must reuse the exact {baseline} backend code tree, runtime and adapter')
+    for arms, field in ((ALIAS_ARMS, 'alias_interface'), (HINT_ARMS, 'native_hints_validation')):
+        if len({bind(conditions[arm][field])['sha256'] for arm in arms}) != 1:
+            raise ValueError(f'eight_arm requires identical {field} bytes across treatments')
+    for baseline, hinted in (('original', 'error_hints_only'), ('alias_only', 'combined')):
+        if backends[baseline]['code_files'] == backends[hinted]['code_files']:
+            raise ValueError(f'{hinted} requires an installed native message change')
+
+
 def match_treatments(cfg, backends):
     """Reject treatment contamination before any model or checker command."""
     # Check that each arm receives its assigned resources. The combined
     # arm must reuse the same resources as the corresponding individual arms.
     conditions = cfg['conditions']
+    if set(conditions) != set(DESIGNS[cfg['design']]):
+        raise ValueError('Conditions do not match the declared design')
     signatures = {arm: [bind(p)['sha256'] for p in c['documents']] for arm, c in conditions.items()}
     original = signatures['original']
     for arm, c in conditions.items():
@@ -150,6 +179,8 @@ def match_treatments(cfg, backends):
         if arm in ('readme_only', 'error_hints_only'):
             if not _matching_implementation(cfg, backends, 'original', arm):
                 raise ValueError(f'{arm} must retain the original backend code tree')
+    if cfg['design'] == 'eight_arm':
+        _match_factorial_pairs(cfg, backends, signatures)
     if 'combined' in conditions:
         if signatures['readme_only'] != signatures['combined']:
             raise ValueError('Combined must reuse the README-only documentation bytes')
@@ -177,6 +208,70 @@ def match_treatments(cfg, backends):
             raise ValueError('Alias-only must add wrappers without modifying baseline tracked files')
     if 'refactor_only' in conditions and backends['refactor_only']['code_tree_sha256'] == backends['original']['code_tree_sha256']:
         raise ValueError('Refactor-only requires a changed backend with the original target IDs')
+
+
+def read_alias_controls(cfg, base, bank, backends, refs):
+    """Bind the complete installed alias bundle and its independent development controls.
+
+    A proposal's syntax/install status is not validation. Every declared wrapper
+    needs valid-input and error-behavior pairs, plus wrong-result and alias-bypass
+    controls. A study that supplies this plan must pass it before evaluation.
+    """
+    plan = _mapping(cfg.get('alias_validation'), 'Eight-arm alias_validation')
+    proposal_path = _path(base, plan.get('proposal'))
+    proposal, _ = _read_proposal(proposal_path, cfg['conditions']['original']['source']['revision'])
+    aliases = proposal.get('aliases')
+    if not isinstance(aliases, list) or not aliases:
+        raise ValueError('Alias bundle needs its complete declared wrapper inventory')
+    names = {}
+    for alias in aliases:
+        _mapping(alias, 'Alias inventory entry')
+        name = _text(alias.get('name'), 'Alias name')
+        target = _text(alias.get('target_function'), 'Alias target')
+        if name in names or target not in cfg['api_function_ids'].values():
+            raise ValueError('Alias names must be unique and target the declared API scope')
+        names[name] = target
+    alias_root = Path(cfg['conditions']['alias_only']['source']['worktree'])
+    artifacts = proposal['artifacts']
+    sources = {item['target']: item for key, item in artifacts.items() if _artifact_role(key) == 'alias'}
+    added = set(backends['alias_only']['code_files']) - set(backends['original']['code_files'])
+    if set(sources) != added or any(bind(alias_root / path)['sha256'] != item['sha256'] for path, item in sources.items()):
+        raise ValueError('Installed alias source must exactly match the complete declared bundle')
+    if 'alias_interface' not in artifacts or bind(cfg['conditions']['alias_only']['alias_interface'])['sha256'] != artifacts['alias_interface']['sha256']:
+        raise ValueError('Installed alias interface differs from the declared bundle')
+    refs.extend([bind(proposal_path), *(bind(item['path']) for item in artifacts.values())])
+    cases = plan.get('cases')
+    if not isinstance(cases, list) or not cases:
+        raise ValueError('Eight-arm aliases require development control cases')
+    held_out = {case['id'] for case in bank['cases']}
+    development = set(cfg.get('development_case_ids', []))
+    seen, coverage = set(), {name: set() for name in names}
+    for case in cases:
+        _mapping(case, 'Alias development control')
+        if (not _valid_identifier(case.get('id')) or case['id'] in seen or case['id'] in held_out
+                or case['id'] not in development or case.get('split') != 'development'):
+            raise ValueError('Alias controls need distinct declared development IDs outside the held-out bank')
+        seen.add(case['id'])
+        alias = _text(case.get('alias'), 'Control alias')
+        api = _text(case.get('target_api'), 'Control target')
+        if alias not in names or cfg['api_function_ids'].get(api) != names[alias]:
+            raise ValueError('Alias control target does not match its bundle mapping')
+        if case.get('kind') not in ('valid', 'error'):
+            raise ValueError('Alias controls must label valid or error behavior')
+        coverage[alias].add(case['kind'])
+        case['target_apis'] = [api]
+        for key in ('canonical_reference', 'alias_reference', 'oracle'):
+            case[key] = str(_path(base, case.get(key)))
+            refs.append(bind(case[key]))
+        for key in ('negative_controls', 'alias_negative_controls'):
+            _string_list(case.get(key), 'Alias ' + key)
+            case[key] = [str(_path(base, item)) for item in case[key]]
+            refs.extend(bind(item) for item in case[key])
+    if any(kinds != {'valid', 'error'} for kinds in coverage.values()):
+        raise ValueError('Every declared alias needs valid and error development controls')
+    plan['proposal'] = str(proposal_path)
+    plan['aliases'] = names
+    return plan
 
 
 def _matching_implementation(cfg, backends, baseline, treatment):

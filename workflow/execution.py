@@ -7,6 +7,7 @@ from pathlib import Path
 import signal
 import subprocess
 import time
+import sys
 
 from .ablation import load
 
@@ -49,10 +50,24 @@ def _stop_process_group(process):
     except ProcessLookupError:
         return None  # The group has already exited.
     except PermissionError as exc:
+        if sys.platform == 'darwin':
+            # Darwin can return EPERM for a group that has already disappeared.
+            # Verify the complete PID/PGID table, not just the direct child's exit.
+            try:
+                snapshot = subprocess.run(['/bin/ps', '-axo', 'pid=,pgid='],
+                    capture_output=True, text=True, timeout=2, check=True)
+                rows = [tuple(map(int, line.split())) for line in snapshot.stdout.splitlines() if line.strip()]
+                if rows and all(len(row) == 2 and row[1] != process.pid for row in rows):
+                    return None
+            except (OSError, subprocess.SubprocessError, ValueError):
+                pass
         # Some host sandboxes deny group signals. Still stop our direct child,
         # and record that descendant cleanup could not be confirmed.
         if process.poll() is None:
-            process.kill()
+            try:
+                process.kill()
+            except OSError:
+                pass
         return str(exc)
     return None
 
@@ -70,6 +85,9 @@ def invoke(command, request, directory, timeout):
     # Treat a completed directory as cached evidence. Its saved request must match
     # exactly before the result can be reused.
     directory = Path(directory)
+    guard = directory.parent / '.aideal_unreconciled_process.json'
+    if guard.exists():
+        raise RuntimeError(f'Unreconciled process evidence at {guard}; execution blocked')
     if (directory / 'process.json').exists():
         result = load(directory / 'process.json')
         if load(directory / 'request.json') != request:
@@ -81,6 +99,7 @@ def invoke(command, request, directory, timeout):
     atomic_json(directory / 'request.json', request)
     started = time.monotonic()
     status, payload = 'adapter_error', None
+    cleanup_error, interrupted = None, None
     with (directory / 'stdout.txt').open('w') as stdout, (directory / 'stderr.txt').open('w') as stderr:
         try:
             process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=stdout, stderr=stderr,
@@ -105,21 +124,32 @@ def invoke(command, request, directory, timeout):
                     pass
         except subprocess.TimeoutExpired:
             status = 'timeout'
-            _stop_process_group(process)
-            process.communicate()
-        except BaseException:
-            _stop_process_group(process)
-            process.wait()
-            raise
+            cleanup_error = _stop_process_group(process)
+            try:
+                process.communicate(timeout=2)
+            except subprocess.TimeoutExpired:
+                cleanup_error = cleanup_error or 'Direct child did not stop after termination'
+        except BaseException as exc:
+            status, interrupted = 'interrupted', exc
+            cleanup_error = _stop_process_group(process)
+            try:
+                process.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                cleanup_error = cleanup_error or 'Direct child did not stop after interruption'
         finally:
             # Nested compilers/debuggers can leave children after adapter failure.
             # Every invocation owns a new process group, so cleanup is scoped.
-            cleanup_error = _stop_process_group(process)
+            final_cleanup = _stop_process_group(process)
+            cleanup_error = cleanup_error or final_cleanup
     result = {'status': status, 'returncode': process.returncode,
               'seconds': time.monotonic() - started, 'payload': payload}
     if cleanup_error:
-        result['cleanup_error'] = cleanup_error
+        result.update(status='cleanup_error', payload=None, cleanup_error=cleanup_error)
+        atomic_json(guard, {'process_group': process.pid, 'reason': cleanup_error,
+                           'attempt': str(directory), 'recorded_epoch': time.time()})
     atomic_json(directory / 'process.json', result)
+    if interrupted is not None:
+        raise interrupted
     return result
 
 

@@ -252,7 +252,7 @@ def verified_outcome(process):
     # A verdict passes only if execution, correctness, and target use all pass.
     p = process.get('payload')
     keys = ('execution_pass', 'oracle_pass', 'target_reached')
-    if process['status'] != 'ok' or not isinstance(p, dict) or any(type(p.get(k)) is not bool for k in keys):
+    if process.get('cleanup_error') or process['status'] != 'ok' or not isinstance(p, dict) or any(type(p.get(k)) is not bool for k in keys):
         return None
     if p['oracle_pass'] and not p['execution_pass']:
         return None

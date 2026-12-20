@@ -21,6 +21,7 @@ import yaml
 from aideal.config import load_config
 from aideal.api_registry import relocated_inventory_binding, inventory_runtime_bindings
 from aideal.doc_check_comprehension import comprehension_check
+from aideal.doc_check_inputs import _execute_sample_data, fixture_input_paths
 from aideal.doc_check_sources import _load_manifest
 from aideal.original_documentation import original_document_paths
 from aideal.doc_check_provenance import _sha256_files
@@ -38,6 +39,16 @@ def write_once(path, content):
             raise ValueError(f'Prepared input changed. Choose a new output root: {path}')
     else:
         path.write_bytes(content)
+
+
+def resolve_inputs(cfg):
+    """Use the runner's own fixture rules before moving YAML to the run directory."""
+    execution = cfg.comprehension['execute']
+    # Keep plain paths plain until the prepared worker applies local_uris.
+    data, _, warnings = _execute_sample_data(cfg, dict(execution, local_uris=False))
+    if warnings:
+        raise ValueError('Invalid fixture inputs: ' + ' | '.join(warnings))
+    return data, fixture_input_paths(data, execution.get('output_bindings'))
 
 
 def prepare(spec, destination, model, sample, *, max_fix_rounds=0, api=None, mode='baseline'):
@@ -143,11 +154,17 @@ def prepare(spec, destination, model, sample, *, max_fix_rounds=0, api=None, mod
         raise ValueError('This launch needs a prebuilt runtime; inspect its build configuration first')
     if execution.get('preamble') == 'auto' or execution.get('io_hints') == 'auto':
         raise ValueError('Use explicit execution setup for an Original R0 run')
-    for name, value in execution.get('sample_data', {}).items():
-        if isinstance(value, str):
-            execution['sample_data'][name] = str((original.root / value).resolve())
-        elif isinstance(value, dict) and value.get('path'):
-            value['path'] = str((original.root / value['path']).resolve())
+    # Resolve relative inputs against the source project once. Preserve explicit
+    # URIs and package-resource records, and leave writable targets in the new run.
+    data, fixtures = resolve_inputs(original)
+    configured = execution.setdefault('sample_data', {})
+    configured.pop('output_dir', None)  # Use execution/output, even on a relocated launch.
+    for name in fixtures:
+        value = configured.get(name)
+        if not isinstance(value, dict):
+            configured[name] = data[name]
+        elif 'path' in value and not {'package', 'resource'}.intersection(value):
+            value['path'] = data[name]
     raw['comprehension']['class_context'] = False
     # Preserve the reviewed context budget. Some versioned API reference
     # entries exceed the legacy 12,000-character default and must not be cut.
@@ -160,10 +177,7 @@ def prepare(spec, destination, model, sample, *, max_fix_rounds=0, api=None, mod
         inputs.append(destination / 'inputs/api_inventory.json')
     for pattern in original.source_globs:
         inputs.extend(Path(p) for p in glob.glob(str(original.root / pattern), recursive=True))
-    for value in execution.get('sample_data', {}).values():
-        value = value.get('path') if isinstance(value, dict) else value
-        if value and not str(value).startswith(('http:', 'https:')):
-            inputs.append(Path(str(value).removeprefix('file://')))
+    inputs.extend(path for path in fixtures.values() if path is not None)
     inputs.extend(runtime_artifacts)
     if files.get('prompts_dir') and Path(files['prompts_dir']).exists():
         inputs.extend(p for p in Path(files['prompts_dir']).rglob('*') if p.is_file())
@@ -178,6 +192,9 @@ def prepare(spec, destination, model, sample, *, max_fix_rounds=0, api=None, mod
                 'launcher_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
     if api is not None or mode != 'baseline':
         identity.update(api=api, mode=mode)
+    remote = sorted(name for name, path in fixtures.items() if path is None)
+    if remote:
+        identity['unverified_remote_inputs'] = remote
     write_once(destination / 'launch.json', (json.dumps(identity, indent=2) + '\n').encode())
     manifest_bytes = ((json.dumps([api]) + '\n').encode() if api is not None
                       else Path(spec['manifest']).read_bytes())
@@ -202,6 +219,12 @@ def run_library(cfg, destination, sample):
             class_context=False, max_fix_rounds=0, resume=True,
             doc_scope='relevant', sample=sample,
             manifest=str(destination / 'inputs/api_manifest.json'))
+        # A missing fixture on resume must not replace an earlier measured result.
+        if result.get('status') in ('blocked_inputs', 'blocked_dependencies'):
+            atomic_json(destination / 'setup_blocked.json', result)
+            return {'status': 'blocked', 'stage': result['status'],
+                    'reason': result['details']['error'], 'recorded': 0,
+                    'output': str(destination)}
         atomic_json(destination / 'result.json', result)
         if result.get('metrics'):
             write_report(cfg, destination / 'result.json', out_path=destination / 'REPORT.md')
@@ -275,6 +298,8 @@ def main():
                     atomic_json(output / 'summary.json', results)
                     results[name] = run_library(cfg, destination, args.sample)
                     print(f'  {name}: {results[name]["status"]}', flush=True)
+                    if results[name].get('reason'):
+                        print(f'  {results[name]["reason"]}', flush=True)
             except (OSError, ValueError, RuntimeError) as exc:
                 results[name] = {'status': 'blocked', 'reason': str(exc)}
                 print(f'{name}: BLOCKED — {exc}', flush=True)

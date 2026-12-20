@@ -9,21 +9,23 @@ the runtime frame, not merely to the API requested by the task. State the
 violated requirement and cite an exact source quote. When the evidence is
 insufficient, return `unsupported`.
 
-The only permitted source change is a constant guidance suffix appended to the
-existing exception message. Do not add a guard, check, branch, exception, catch,
-return, import, helper, side effect, or new failure condition. Do not change the
-exception class, existing message expression, interpolation, or control flow.
-Write `action` as the exact sentence a caller should see after this error.
-Tell the caller which input, type, or call to change. The installer constructs
-the source edit. An edit instruction such as `append` or a patch protocol name
-gives the caller no guidance.
+The installer appends `action` to the existing exception message without
+changing the source guard, exception class, or control flow. Return only
+caller guidance in this field. Tell the caller which input, type, or call to
+change. Never describe how to patch the library or repeat the patch protocol.
+
+Preserve the supplied inputs and the behavior under test. Do not replace
+fixtures with random data or weaken the checks. For shape errors, compare the
+required axes and count the elements before and after the proposed correction.
+A reshape preserves the number of elements. If the evidence cannot justify
+a task-preserving transformation, return `unsupported`.
 
 Write `corrected_program` in the language of `failed_program_excerpt`.
 Provide a complete replacement for that caller snippet, using its execution
 environment, target operation, public inputs, and output convention. Exercise
-the corrected use and check an observable result. Library source and exception
-statements are diagnostic evidence. They do not belong in the replacement
-program. For a Python caller that executes SQL, return executable Python using
+the corrected use and check an observable result. Use names available to the
+caller. Do not copy an internal variable or a raise or throw statement from
+the library source. For a Python caller that executes SQL, return Python using
 the supplied connection, including the SQL call and result check. When the
 evidence cannot support a runnable correction, return `unsupported`.
 

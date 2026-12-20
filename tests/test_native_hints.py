@@ -100,6 +100,19 @@ class NativeHintTests(unittest.TestCase):
         self.assertIn('raise ValueError("Width must be positive. [AIDEAL fix:positive_width]', edited)
         self.assertIn('raise ValueError("Height must be positive.")', edited)
 
+    def test_trigger_must_reach_target_in_both_runs(self):
+        from workflow.native_hints import _check_pair
+        hint = dict(original_message='Width', emitted_message='Width [AIDEAL fix:width] Use a positive width.')
+        base = dict(target_reached=True, execution_pass=False, error_type='ValueError',
+                    error_message='Width', public_feedback='Width')
+        changed = dict(base, error_message=hint['emitted_message'], public_feedback=hint['emitted_message'])
+        self.assertTrue(_check_pair(hint, 'trigger', base, changed))
+        for left, right in ((False, True), (True, False), (False, False)):
+            self.assertFalse(_check_pair(hint, 'trigger', dict(base, target_reached=left),
+                                         dict(changed, target_reached=right)))
+        unrelated = dict(base, target_reached=False)
+        self.assertTrue(_check_pair(hint, 'nearby', unrelated, unrelated))
+
     def test_rejects_wrong_output_correction(self):
         proposal = self.prepare()
         self.context.write_text(json.dumps({'corrected': [999, 999], 'valid': [8, 4]}))

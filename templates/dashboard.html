@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="aideal-dashboard" content="1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AIDEAL · Experiment dashboard</title>
+<style>
+:root{--navy:#132d47;--ink:#172d43;--muted:#50677c;--line:#d7e1e9;--paper:#f3f6fa;--pos:#087569;--neg:#b2462a;--blue:#245ea4;--gain:#119986;--loss:#d46b49;--r0:#426da5;--r1:#0e9380;--r2:#edac4c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);font:14px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+header{background:var(--navy);color:white}
+.wrap{max-width:1400px;padding:0 clamp(15px,3.6vw,56px);margin:auto}
+header .wrap,.row,.tools,.nav,.filters,.key,.kpis,.btns,.meta{display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+header .wrap{min-height:67px;padding-top:12px;padding-bottom:12px}
+.brand{font-size:21px;font-weight:750;letter-spacing:1px;display:flex;align-items:center;gap:9px}
+.sub{border-left:1px solid #547089;padding-left:16px;color:#e1eef9;font-weight:550;letter-spacing:.2px}
+.meta{margin-left:auto;font-size:12px;color:#d1e2f3}
+nav{border-bottom:1px solid var(--line);background:white}
+.nav{gap:24px;overflow-x:auto;flex-wrap:nowrap}
+.nav a{padding:14px 1px 12px;font-size:14px;font-weight:600;white-space:nowrap;color:#50647a;border-bottom:3px solid transparent}
+.nav a.active{border-color:var(--blue);color:#174e8d}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+button,select,input,.btn{font:inherit;font-size:13px;font-weight:550;color:var(--ink);background:white;padding:8px 11px;border:1px solid #bfcfdf;border-radius:7px;max-width:100%;cursor:pointer;min-height:36px}
+button:hover,.btn:hover{background:#edf4fb;text-decoration:none}
+button.sel,.primary{border-color:#25588c;background:#204f80;color:white}
+button.sel:hover,.primary:hover{background:#193c60}
+:focus-visible{outline:3px solid #6699d2;outline-offset:3px}
+.tools{justify-content:space-between;align-items:flex-end;margin:25px 0 19px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(23px,2.1vw,32px);font-weight:700;letter-spacing:-.8px;line-height:1.22}
+h2{font-size:18px;letter-spacing:-.3px;line-height:1.35}h3{font-size:15px}
+small,.small,.legend,.key,.muted,figcaption,.note{color:var(--muted);font-size:12.5px}
+p,figcaption{margin-top:6px}p{color:var(--muted)}
+.eyebrow,.filters label>span,.metric>span,.tiny{font-size:11px;display:block;letter-spacing:.9px;color:var(--muted);font-weight:700;text-transform:uppercase;margin-bottom:4px}
+.filters{align-items:end;gap:10px}.filters select{width:100%}
+.card,.kpis{border:1px solid var(--line);background:white;border-radius:12px;box-shadow:0 2px 3px #18345103}
+.card{min-width:0;padding:20px;margin-bottom:16px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-bottom:17px}
+.metric{padding:16px 20px;min-width:0}.metric+.metric{border-left:1px solid var(--line)}
+.metric strong{display:block;line-height:1.2;font-size:27px;letter-spacing:-.7px;margin-bottom:4px}
+.metric .suffix{font-size:14px;color:var(--muted);letter-spacing:0;font-weight:500}
+.pos{color:var(--pos)}.neg{color:var(--neg)}.strong{font-weight:700}
+.grid,.three{display:grid;gap:16px;align-items:stretch}.grid{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.row{justify-content:space-between}.btns{gap:6px}.btns button{font-size:12px;padding:6px 10px;min-height:31px}
+.key{margin:12px 0;gap:15px}.dot{display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:2px;vertical-align:baseline}
+.plot{min-width:0;overflow:auto;margin-top:12px}
+.bars{display:grid;align-items:center;gap:10px;min-height:39px;grid-template-columns: minmax(109px,1fr) minmax(120px,1.7fr) 68px;text-align:right}
+.bars span:first-child{text-align:left}
+.track{display:flex;position:relative;height:17px;background:#eef3f7;border-radius:3px;overflow:hidden}
+.track i{flex:none;display:block}
+.diverge{display:block;position:relative;height:22px;background:linear-gradient(90deg,#fcf5f1 0 50%,#eef8f6 50%);border-radius:2px}
+.diverge:after{position:absolute;content:'';background:#8195a9;left:50%;top:-3px;bottom:-3px;width:1px}
+.diverge i{position:absolute;top:3px;height:16px;min-width:1px}
+.note{border-left:3px solid #7299c5;background:#f1f6fb;padding:11px 14px;margin-top:13px;line-height:1.55;color:#324e69;border-radius:0 5px 5px 0}
+.note b,.muted b{color:var(--ink)}
+table{border-spacing:0;border-collapse:collapse;width:100%;font-size:13px}
+td,th{padding:10px 8px;text-align:right;line-height:1.38;white-space:nowrap}
+tr+tr td,tbody tr:first-child td{border-top:1px solid #e6ecf2}
+td:first-child,th:first-child{text-align:left;padding-left:1px}
+th{font-size:11.5px;color:#53667a;font-weight:650}
+tr.chosen td{background:#edf4fb}
+tr:hover td{background:#f4f8fc}
+td button.link{min-height:0;background:none;border:0;padding:0 4px;font-weight:600;line-height:1.5;color:#174f88;text-align:left}
+td button.link:hover{text-decoration:underline}
+td.graph{width:36%;min-width:146px}
+th.graph{text-align:center}
+.blue{color:var(--blue)}
+.block{min-width:0}
+.matrix td,.matrix th{padding:6px 4px;text-align:center}
+.matrix td:first-child,.matrix th:first-child{text-align:left}
+.matrix .cell{border-radius:6px;display:block;padding:9px 4px;min-width:76px;color:#21476f;font-size:13px;font-weight:600}
+.cell small{display:block;font-weight:400;font-size:11.5px;color:inherit}
+.cell.best{box-shadow:inset 0 0 0 2px #247d72;color:#055d51}
+.cell.open{background:#fff0d2;color:#855311}.cell.off{background:#eff2f6;color:#607082}
+.hist{display:flex;gap:3px;margin:20px 0 10px}
+.bin{flex:1;display:flex;align-items:center;flex-direction:column;font-size:11px;min-width:0}
+.bin .col{height:101px;display:flex;flex-direction:column;justify-content:end;align-items:center;width:100%;border-bottom:1px solid #acbccc}
+.bin i{display:block;width:78%;border-radius:3px 3px 0 0}.bin b{font-size:11px;margin-bottom:3px}.bin span{margin-top:3px}
+.count{font-size:24px;font-weight:680;letter-spacing:-.4px}
+code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;overflow-wrap:anywhere}
+pre{background:#112d46;color:#eaf6ff;padding:15px;border-radius:7px;white-space:pre-wrap;line-height:1.6}
+details{margin-top:12px}summary{cursor:pointer;color:var(--blue);font-weight:600}
+.filterline{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.filterline input{flex:1;min-width:160px}
+.barset{margin:17px 0}.barset .track{margin:6px 0;height:18px}
+.pill{display:inline-block;font-size:12px;background:#edf4fb;color:var(--blue);font-weight:600;padding:4px 9px;border-radius:20px}
+footer{padding:2px 0 26px}.footerlinks{display:flex;flex-wrap:wrap;gap:10px 20px;margin:8px 0 12px}
+.api{max-width:440px;white-space:normal;overflow-wrap:anywhere}.evidence td,.evidence th{text-align:left;white-space:normal;vertical-align:top}
+@media(max-width:1030px){.grid{grid-template-columns:1fr}.three{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}.metric:nth-child(3){border-left:none}.metric:nth-child(n+3){border-top:1px solid var(--line)}.meta{font-size:11px}.bars{grid-template-columns:minmax(115px,1fr) minmax(90px,2fr) 63px}.tools{margin-top:19px}}
+@media(max-width:630px){.meta{margin:0}.nav{gap:18px}.sub{font-size:12px;padding-left:10px}.card{padding:14px}.metric{padding:11px}.metric strong{font-size:22px}.metric small{font-size:11.6px}.metric>span{font-size:10px;letter-spacing:.3px}.filters{gap:8px}.tools{margin:14px 0}.filters select{padding:7px}.bars{font-size:12px;gap:5px}.row{gap:8px}.filters label{flex:1 0 auto}.small,small{font-size:12px}header .wrap{gap:7px}.plot{padding-bottom:4px}.key{gap:8px}}
+@media print{body{background:white;font-size:11px}.wrap{padding:0}header{color:#142e4a;background:white}.meta,.sub{color:var(--muted)}nav,.filters,.btns,.filterline,footer,button:not(.link){display:none}.card,.kpis{break-inside:avoid;box-shadow:none}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}.plot{overflow:visible}table{font-size:10px}.card{padding:9px}.matrix .cell{min-width:0;font-size:10px}.metric{padding:10px}.metric strong{font-size:21px}.three,.grid{display:block}.bin{max-width:80px}}
+.walk{display:flex;align-items:start;gap:12px;margin-top:20px}
+.walk>b{background:#e3f0fa;color:#215882;line-height:28px;text-align:center;min-width:28px;border-radius:50%}
+.start{color:var(--ink);display:block}.start:hover{border-color:#74a1cd;text-decoration:none;background:#f9fcff}
+.start .eyebrow{color:#1f5e9d;margin-bottom:9px}
+#raw{max-width:650px;margin:20px auto}
+.errorCase{padding:16px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.errorCase p{margin:7px 0}.errorCase pre{margin:7px 0;padding:10px 12px}
+.errorMsg{color:#80351f;background:#fff4ea;padding:9px 12px;border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+#errorFilters select{max-width:100%}#errorFilters label{max-width:100%}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" width="30" height="30"><rect x="1" y="18" width="7" height="12" rx="1.5" fill="#78b8f4"/><rect x="12" y="10" width="7" height="20" rx="1.5" fill="#4cd1b4"/><rect x="23" y="2" width="7" height="28" rx="1.5" fill="#fff"/></svg>AIDEAL</div><div class="sub">Experiment dashboard</div><div class="meta" id="meta"></div></div></header>
+<nav><div class="wrap nav" id="nav"></div></nav>
+<main class="wrap"><div class="tools"><div><h1 id="title"></h1><p id="context" class="small"></p></div><div class="filters" id="filters"></div></div>
+<div id="body"></div></main>
+<div class="wrap"><footer id="links"></footer></div>
+<section id="raw" class="card"><h2>Open your results</h2>
+<p>This file is the dashboard template. The project dashboard contains your experiment results.</p>
+<p><a href="../DASHBOARD.html#guide">Open the AIDEAL dashboard →</a></p>
+<p class="small">To build the report, run <code>python3 scripts/dashboard.py --open</code> in the project folder.</p></section>
+<script id="snapshot" type="application/json">/*DATA*/</script>
+<script>
+'use strict';
+const source=document.getElementById('snapshot').textContent.trim();
+const D=source.startsWith('{')?JSON.parse(source):null;
+if(D)document.getElementById('raw').remove();
+const $=id=>document.getElementById(id), esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const names={O:'Original',R:'Generated README',A:'Aliases',H:'Hints',RA:'README + aliases',RH:'README + hints',AH:'Aliases + hints',RAH:'All three'};
+const codes=Object.keys(names), factors=['R','A','H'], pages={guide:'Start here',contributions:'Contributions',tracker:'Tracker',repair:'Repairs & errors',exposure:'Hints & aliases',tasks:'Independent tests'};
+let page='contributions', scope='all', strict=true, round=2, arm='RAH', split=false, csvRows=[], explorer=[], shown=[], histogramRows=[];
+const n=v=>v.toLocaleString('en-US'),pct=(x,y)=>y?(100*x/y).toFixed(1)+'%':'—',signed=(v,d=0)=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d);
+const tone=x=>x>0?'pos':x<0?'neg':'',pp=x=>signed(x,2)+' pp',sum=a=>a.reduce((x,y)=>x+y,0),total=bs=>sum(bs.map(b=>b.n));
+const colors=['var(--r0)','var(--r1)','var(--r2)'],dot=(c,t)=>`<span><i class="dot" style="background:${c}"></i>${t}</span>`;
+const verified=(b,c)=>b.states[c]==='Verified', complete=b=>codes.every(c=>verified(b,c));
+const selected=()=>D.banks.filter(b=>scope==='all'||(scope==='complete'?complete(b):scope===b.name));
+const has=(a,c,r=round)=>a.first[c]<=r&&(!strict||!a.exclude.includes(c));
+const gain=(a,c)=>Number(has(a,c)), titleRound=()=>['Initial attempt','Through repair 1','Through repair 2'][round];
+const link=k=>D.links[k]?`<a href="${esc(D.links[k])}" target="_blank" rel="noopener">${esc(k)} ↗</a>`:'';
+const metric=(t,v,d,cl='')=>`<div class="metric"><span>${t}</span><strong class="${cl}">${v}</strong><small>${d}</small></div>`;
+const card=(title,lead,body)=>`<section class="card"><h2>${title}</h2>${lead?`<p>${lead}</p>`:''}${body}</section>`;
+const table=(hdr,rows,classes='')=>`<div class="plot"><table class="${classes}"><thead><tr>${hdr.map(t=>`<th>${t}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+const row=cells=>`<tr>${cells.map(v=>`<td>${v}</td>`).join('')}</tr>`;
+function selector(label,id,opts,current){
+ return `<label><span>${label}</span><select id="${id}">${opts.map(([v,l])=>`<option value="${esc(v)}" ${String(v)===String(current)?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`;
+}
+function track(values,max,cols=colors){
+ return `<span class="track">${values.map((x,i)=>`<i style="width:${max?100*x/max:0}%;background:${cols[i]}"></i>`).join('')}</span>`;
+}
+function divergent(delta,max){
+ const width=Math.abs(delta)*50/(max||1);
+ return `<span class="diverge">${delta?`<i style="${delta>0?'left':'right'}:50%;width:${width}%;background:var(--${delta>0?'gain':'loss'})"></i>`:''}</span>`;
+}
+function bar(label,v,max,suffix=''){
+ return `<div class="bars"><span>${esc(label)}</span>${divergent(v,max)}<b class="${tone(v)}">${signed(v,2)}${suffix}</b></div>`;
+}
+function pair(bs,base,other,r=round){
+ const p={base,other,n:0,gain:0,loss:0,yes:0,ref:0};
+ for(const b of bs)if(verified(b,base)&&verified(b,other))for(const a of b.apis){
+    const x=has(a,base,r),y=has(a,other,r);
+    p.n++;p.yes+=y;p.ref+=x;p.gain+=y&&!x;p.loss+=x&&!y;
+ }
+ p.net=p.gain-p.loss;p.delta=p.n?100*p.net/p.n:null;
+ return p;
+}
+function rounds(bs,cs){
+ const v=[0,0,0];let all=0,third=0,thirdPass=0;
+ for(const b of bs)for(const c of cs)if(verified(b,c)){
+    all+=b.n;third+=b.usage[c].third;thirdPass+=b.usage[c].thirdPass;
+    for(const a of b.apis)if(has(a,c,2))v[a.first[c]]++;
+ }
+ return {all,v,final:sum(v),third,thirdPass};
+}
+function guide(){
+ const docs=rounds(D.banks,['O','R']),all=pair(D.banks,'O','RAH',2);
+ const solved=D.tasks.filter(t=>t.Revised!=='Failed').length,goal=Math.ceil(.9*D.tasks.length);
+ const progress=D.tracker.progress?.AH;
+ const navcard=(id,k,t,body)=>`<a href="#${id}" class="card start"><span class="eyebrow">${k} →</span><h2>${t}</h2><p>${body}</p></a>`;
+ csvRows=[];
+ const baseline=sum(D.banks.map(b=>b.n));
+ return `<div class="kpis">
+ ${metric('Reviewed',D.cells+' / '+D.banks.length*8,'Library and condition pairs')}
+ ${metric('API targets',n(baseline),'RDPro Java and Scala are separate')}
+ ${metric('Passed after repairs',pct(docs.final,docs.all),'Agent checks · both README runs')}
+ ${metric('Revised README',D.tasks.length?solved+' / '+D.tasks.length:'—','Independent RDPro tasks')}</div>
+ <div class="grid">
+ <section class="card"><h2>Start with two different questions</h2>
+ <div class="walk"><b>1</b><div><h3>Can Gemini write an example that runs?</h3>
+ <p>Gemini writes a program and its own checks. AIDEAL runs it, returns the error and allows two repairs. For the original and generated READMEs together, ${n(docs.v[0])} passed immediately. The first repair added ${n(docs.v[1])} and the second added ${n(docs.v[2])}.</p>
+ <p><a href="#repair">See the repair rounds →</a>${D.errorsGz?' &nbsp; <a href="#assertions">Inspect failed checks →</a>':''}</p></div></div>
+ <div class="walk"><b>2</b><div><h3>Does the program solve a fixed task?</h3>
+ <p>Here AIDEAL supplies the inputs and checks the answer independently. ${D.tasks.length?`The revised README passed ${solved} of ${D.tasks.length} RDPro tasks. To reach 90%, it would need ${goal} passes, ${Math.max(0,goal-solved)} more at the same task count.`:'This snapshot has no independent task export.'}</p>
+ <p><a href="#tasks">Inspect the tasks and remaining errors →</a></p></div></div></section>
+ <section class="card"><h2>Read one result</h2><p>${n(all.n)} APIs with all eight settings · after two repairs</p>
+ ${[['Original',all.ref],['Generated README + aliases + hints',all.yes]].map(([name,x],i)=>`<div class="barset"><div class="row"><b>${name}</b> <b>${pct(x,all.n)}</b></div>${track([x],all.n,[i?'var(--gain)':'var(--r0)'])}</div>`).join('')}
+ <div class="note"><b class="pos">${all.gain} gained</b> a pass and <b class="neg">${all.loss} lost</b> a pass. That leaves <b>${signed(all.net)} passes</b>, or ${all.n?pp(all.delta):'—'}. One percentage point (pp) means one extra pass per 100 targets.</div>
+ <p class="small">This page excludes skipped and unverifiable checks. The comparisons describe what changed between runs. They cannot prove which piece of guidance caused a repair.</p></section></div>
+ <div class="three">
+ ${navcard('tracker','01 · Progress','What has finished?',`Green outlines mark the highest available rate. Amber shows pending work. N/A means a resource failed to qualify.${progress&&!progress.completed?' RDPro Scala has resolved '+progress.resolved+' of '+progress.selected+' alias + hint trials.':''}`)}
+ ${navcard('contributions','02 · Compare','Did a change help?','Select Aliases or Hints. Green counts new passes, orange counts lost passes. Choose one library and search for any API.')}
+ ${navcard('histograms','03 · Histograms','What do the bars count?','Each bar counts APIs. +1 means one more win than loss over four comparisons. A zero can also mean that gains and losses cancel.')}
+ ${navcard('example','04 · Real example','Why was a file missing?','See the exact code, the supplied input, two filenames that Gemini guessed and the result of rerunning each repair after a one-line correction.')}
+ ${navcard('exposure','05 · Hint delivery','Did Gemini see the hint?','A library can contain a hint that the program never triggers. Expand any delivered error to see what the next repair received.')}
+ ${navcard('tasks','06 · Accuracy','Can we reach 90%?','Compare Original, Generated and Revised on the same RDPro tasks. Passing a self-written check is weaker evidence than passing a fixed external test.')}
+ </div>`+
+ card('Rounds change the program. Versions change the documentation.',
+ 'R0 is the first program. R1 and R2 are successive repairs with the same resources. D1 is the generated README and D2 is the revised README. Each documentation version starts from a fresh program.',
+ `<p>On other tabs, “Exclude skips” withholds credit from programs that explicitly skipped verification. “As recorded” preserves the original result. The scoring switch never adds a repair that did not happen.</p>
+ <details><summary>How does this compare with published coding benchmarks?</summary>
+ <p>These examples use different models, tasks and attempt limits. Compare their evaluation methods before comparing percentages.</p>
+ ${table(['Published result','Task','Reported score'],[
+ row(['<a href="https://www.anthropic.com/news/github-copilot" target="_blank" rel="noopener">HumanEval · Claude 3.5 Sonnet ↗</a>','Write Python functions from descriptions','93.7%']),
+ row(['<a href="https://arxiv.org/pdf/2406.15877#page=43" target="_blank" rel="noopener">BigCodeBench · GPT-4o ↗</a>','Use multiple library functions in Python','60.2% Complete · 49.9% Instruct, greedy decoding']),
+ row(['<a href="https://proceedings.mlr.press/v202/lai23b/lai23b.pdf#page=7" target="_blank" rel="noopener">DS-1000 · original study ↗</a>','Solve data science problems in seven libraries','43.3% pass@1, insertion setting'])
+ ],'evidence')}
+ <p>AIDEAL keeps the audience model fixed and changes the resources that come with a library. The independent RDPro checker verifies both the output and the requested API call. The larger native study also lets us measure recovery, but the model writes its own checks.</p></details>`);
+}
+function fileReplay(){
+ if(!D.replay)return '';
+ const replay=D.replay;
+ return `<div id="example"><section class="card"><div class="row"><h2>Why did the file go missing?</h2><span class="pill">MDAnalysis · Generated README + aliases</span></div>
+ <p>The test supplied <code>gro_path</code> on line 17. It pointed to <code>${esc(replay.fixture)}</code>. Both repairs replaced that variable on line 39. Line 40 tried to open the guessed filename and failed before the coordinate conversion ran.</p>
+ ${table(['Program','What it tried','Recorded failure','Isolated replay'],[row(['Initial','First trajectory frame','Box is None','Not replayed']),...replay.attempts.map(r=>row(['Repair '+r.round,esc(r.removed_code.split("'")[1]),'File not found','<b class="pos">Passed after removing line 39</b>']))], 'evidence')}
+ <div class="grid" style="margin-top:16px"><div><h3>Keep the provided path</h3><pre># The test already specifies gro_path.
+u = MDAnalysis.Universe(gro_path)
+box = u.dimensions
+assert box is not None</pre></div>
+ <div><h3>What the replay checked</h3><p>Both corrected programs returned ten rows of three coordinates, with the expected data type. Converting the result back recovered the input coordinates within tolerance.</p></div></div>
+ <div class="note">One API trial, two saved repair attempts. These separate diagnostic replays leave the original score unchanged. No new Gemini call was made. ${link('Isolated replay')}</div>
+ </section></div>`;
+}
+function missingFiles(bs){
+ const values=bs.map(b=>[b.name,...b.missing,sum(b.missing),b.missingTrials]);
+ const total=values.reduce((a,v)=>a+v[4],0),trials=values.reduce((a,v)=>a+v[5],0);
+ return card('Did the program request a missing file?',`${n(total)} attempts reported a file-not-found exception in ${n(trials)} trials across the selected banks. A trial can fail more than once. This table uses the first reported symptom in each attempt.`,
+ table(['Bank','Initial','Repair 1','Repair 2','Attempts','Distinct trials'],values.map(([name,...v])=>row([esc(name),...v])))+
+ `<p>A missing file can mean that a program invented a name, picked the wrong directory or needed an input that the study never supplied. ${link('Environment audit')} · <a href="#example">Inspect the verified example →</a></p>`);
+}
+
+
+function contributions(bs){
+ const scores=codes.slice(1).map(c=>pair(bs,'O',c));
+ if(!scores.find(p=>p.other===arm&&p.n))arm=scores.filter(p=>p.n).at(-1)?.other||'R';
+ const pick=scores.find(p=>p.other===arm), all=scores.at(-1), max=Math.max(.01,...scores.map(p=>Math.abs(p.delta)));
+ const rep=rounds(bs,['O','R']), increase=100*(sum(rep.v.slice(0,round+1))-rep.v[0])/rep.all;
+ const done=sum(bs.map(b=>Object.keys(b.usage).length));
+ let out=`<div class="kpis">${metric('Reviewed',`${done}<span class="suffix"> / ${bs.length*8} conditions</span>`,`${n(total(bs))} distinct API targets`)}
+ ${metric('Repair gain',pp(increase),`Original + generated trials · R0 to R${round}`,tone(increase))}
+ ${metric('All three vs Original',all.n?pp(all.delta):'—',all.n?`${signed(all.net)} passes on ${n(all.n)} APIs`:'No matching completed pair',tone(all.delta))}
+ ${metric('Actual hint delivery',hintRate(bs),hintLabel(bs))}</div>`;
+ csvRows=[['Compared with Original','APIs','Original accepted','Change accepted','Gained','Lost','Net','Change in percentage points']];
+ out+=`<div class="grid"><section class="card"><div class="row"><h2>What changed from Original?</h2>
+ <div class="btns"><button data-split="0" class="${split?'':'sel'}">Net change</button><button data-split="1" class="${split?'sel':''}">Gains & losses</button></div></div>
+ <p class="small">Select a row to see its results by library. Both versions use the same targets.</p>
+ <div class="plot"><table><thead><tr><th>Resources added</th><th>APIs</th><th class="graph">${split?'Losses ← 0 → Gains':'Lower ← 0 → Higher'}</th><th>Gain</th><th>Loss</th><th>Net, pp</th></tr></thead><tbody>`;
+ const scale=Math.max(1,...scores.flatMap(p=>[p.gain,p.loss]));
+ for(const p of scores){
+    const c=p.other;
+    if(!p.n){out+=`<tr><td>${names[c]}</td><td>—</td><td colspan="4" class="muted">No matched result</td></tr>`;continue}
+    csvRows.push([names[c],p.n,p.ref,p.yes,p.gain,p.loss,p.net,p.delta.toFixed(4)]);
+    const bars=split?`<span class="diverge">${[p.loss,p.gain].map((x,i)=>x?`<i style="${i?'left':'right'}:50%;width:${x*50/scale}%;background:var(--${i?'gain':'loss'})"></i>`:'').join('')}</span>`:divergent(p.delta,max);
+    out+=`<tr class="${arm===c?'chosen':''}" data-arm="${c}" style="cursor:pointer"><td><button class="link" aria-pressed="${arm===c}">${names[c]}</button></td><td>${n(p.n)}</td><td class="graph">${bars}</td><td class="pos">+${p.gain}</td><td class="neg">−${p.loss}</td><td class="strong ${tone(p.delta)}">${signed(p.delta,2)}</td></tr>`;
+ }
+ out+=`</tbody></table></div><div class="key">${dot('var(--gain)','Newly accepted')}${dot('var(--loss)','Previously accepted, now lost')}<span>pp = percentage points</span></div>
+ <div class="note">${strict?'Excludes reported skips and unverifiable results. Original trial counts stay fixed.':'Includes all originally accepted programs, even if a program reported a skipped check.'} An agent writes its own checks here. See <a href="#tasks">independent tests</a> for fixed answers.</div></section>`;
+ const breakdown=bs.map(b=>[b.name,pair([b],'O',arm)]);
+ const bound=Math.max(.01,...breakdown.map(x=>Math.abs(x[1].delta)));
+ out+=`<section class="card"><div class="row"><h2>${names[arm]} by library</h2><span class="pill">R${round}</span></div><p class="small">Difference from Original in percentage points</p><div style="margin:13px 0">
+ ${breakdown.map(([name,p])=>p.n?bar(name,p.delta,bound):`<div class="bars"><span>${esc(name)}</span><span class="muted">Unavailable</span><b>—</b></div>`).join('')}</div>
+ <div class="note"><b>${signed(pick.net)} net passes</b> across ${n(pick.n)} matched APIs. Original passed ${n(pick.ref)} (${pct(pick.ref,pick.n)}). This configuration passed ${n(pick.yes)} (${pct(pick.yes,pick.n)}).${arm.includes('H')&&round===0?' Hints only reach a later repair.':''}</div>
+ <p class="small">Each library gets one bar. The pooled value weights each target equally. Unavailable comparisons stay out of the totals.</p></section></div>`;
+ out+=components(bs.filter(complete));
+ explorer=[];
+ for(const b of bs)if(verified(b,arm))for(const a of b.apis){
+   const o=has(a,'O'),y=has(a,arm),change=y&&!o?'Gained':o&&!y?'Lost':y?'Both passed':'Neither passed';
+   const verdict=c=>(has(a,c)?'Passed R'+a.first[c]:a.exclude.includes(c)&&a.first[c]<=round?'Withheld':'No pass');
+   explorer.push([b.name,a.name,verdict('O'),verdict(arm),change]);
+ }
+ return out+card('Inspect the individual APIs',`Original vs ${names[arm]} · ${titleRound()}`,`<div class="filterline"><input type="search" placeholder="Search a method, class or library" aria-label="Search APIs" id="query"><select id="match" aria-label="Outcome"><option>All outcomes</option><option>Gained</option><option>Lost</option><option>Both passed</option><option>Neither passed</option></select><button id="exportDetail">Export matching APIs</button></div><div id="matches"></div>`);
+}
+function filterList(){
+ const q=$('query').value.trim().toLowerCase(),s=$('match').value;
+ shown=explorer.filter(a=>(s==='All outcomes'||a[4]===s)&&(a[0]+' '+a[1]).toLowerCase().includes(q));
+ $('matches').innerHTML=`<p class="small">Showing ${Math.min(12,shown.length)} of ${n(shown.length)} matches. Export includes all matches.</p>`+table(['Bank','API','Original',names[arm],'Change'],shown.slice(0,12).map(a=>row([esc(a[0]),`<div class="api" style="text-align:left"><code>${esc(a[1])}</code></div>`,a[2],a[3],a[4]])));
+}
+// Each component has four paired comparisons. The three weighted allocations
+// average over every order in which the library changes could be introduced.
+function components(bs){
+ if(!bs.length)return card('Isolating each component','All eight configurations are required. Select the four complete banks to compare them.','');
+ const N=total(bs), effects=factors.map(c=>{
+    const backgrounds=codes.filter(k=>!k.includes(c)),hist=Array(9).fill(0);
+    const switched=backgrounds.map(base=>[base,factors.filter(i=>i===c||base.includes(i)).join('')]);
+    const pairs=switched.map(([a,b])=>pair(bs,a,b));
+    for(const b of bs)for(const api of b.apis){
+       const diff=sum(switched.map(([x,y])=>gain(api,y)-gain(api,x)));
+       hist[diff+4]++;
+    }
+    const avg=sum(pairs.map(p=>p.delta))/4,share=sum(pairs.map((p,i)=>p.delta*([2,1,1,2][i])))/6;
+    return {c,hist,avg,pairs,share};
+ });
+ const full=pair(bs,'O','RAH'),limit=Math.max(.01,...effects.map(x=>Math.abs(x.share)));
+ histogramRows=[['Component','Combined difference allocated (pp)','Mean on minus off (pp)','APIs',...Array.from({length:9},(_,i)=>'Net '+(i-4))],
+   ...effects.map(e=>[names[e.c],e.share.toFixed(5),e.avg.toFixed(5),N,...e.hist])];
+ const mx=Math.max(...effects.flatMap(e=>e.hist));
+ const cols=effects.map(({c,hist,avg,pairs,share})=>{
+   return `<article class="card"><h3>${names[c]}</h3><div class="count ${tone(share)}">${pp(share)}</div>
+    ${divergent(share,limit)}<div class="hist">${hist.map((v,i)=>`<div class="bin" title="${n(v)} APIs at ${signed(i-4)}"><div class="col"><b>${n(v)}</b><i style="height:${v?Math.max(2,75*v/mx):0}px;background:${i===4?'#96acc0':i>4?'var(--gain)':'var(--loss)'}"></i></div><span>${signed(i-4)}</span></div>`).join('')}</div>
+    <p class="small">Net passes per API over four comparisons</p><p><b class="pos">${n(sum(hist.slice(5)))} improved</b> · ${n(hist[4])} even · <b class="neg">${n(sum(hist.slice(0,4)))} declined</b></p>
+    <details><summary>Four matched comparisons</summary>${table(['Added to','Gain','Loss','Net, pp'],pairs.map(p=>row([names[p.base],p.gain,p.loss,signed(p.delta,2)])))}
+    <p class="small">Giving each comparison the same weight gives ${pp(avg)}. The headline uses the six possible orders instead.</p></details></article>`;
+ }).join('');
+ return `<div id="histograms"><section class="card"><div class="row"><h2>How much does each component contribute?</h2><span class="pill">${n(N)} APIs · ${bs.length} ${bs.length===1?'bank':'banks'}</span></div>
+ <p>All three together changed acceptance by <b class="${tone(full.delta)}">${pp(full.delta)}</b>. We split this difference by averaging each component’s contribution over all six orders of adding the README, aliases and hints.</p>
+ <p class="small">Matched banks · ${bs.map(b=>esc(b.name)).join(', ')}. These descriptive shares include run variation. The histograms count APIs by net wins from switching one component on in four settings. Zero includes wins offset by losses. ${round===0?'No embedded hint was delivered before R0.':''}</p>
+ <div class="row" style="align-items:baseline"><details style="flex:1"><summary>How to read the histograms</summary><p>For one API, compare the same settings with and without the component. Give +1 for a new pass, −1 for a lost pass and 0 for an unchanged result. Sum four pairs to place that API in one bin from −4 to +4. The vertical axis counts APIs. The horizontal bar above the histogram shows the contribution in points. For that calculation we give the comparison with neither other component and the comparison with both a weight of ⅓ each. Each remaining comparison gets ⅙. The three shares sum to the combined difference before rounding. Exposure is measured separately in <a href="#exposure">Hints & aliases</a>.</p></details><button id="bins">Export histograms as CSV</button></div></section>
+ <div class="three">${cols}</div></div>`;
+}
+function tracker(bs){
+ const t=D.tracker, dates=t.at?esc(t.at.replace('T',' ')):'No separate lab timestamp';
+ const data=bs.flatMap(b=>codes.map(c=>[b,c,b.states[c]])),closed=data.filter(x=>x[2]==='Verified').length;
+ const open=data.filter(x=>['In progress','Queued'].includes(x[2])).length;
+ const waiting=data.length-closed-open;
+ const partial=(b,c)=>b.name==='RDPro Scala'?t.progress?.[c]:null;
+ const matrix=[];
+ csvRows=[['Bank','Condition','Status','Targets','Progress reported','Accepted','Percent','Gained vs Original','Lost vs Original']];
+ for(const b of bs){
+    const vals=codes.map(c=>pair([b],'O',c)),best=Math.max(...vals.map(v=>v.yes));
+    const cols=vals.map((v,i)=>{
+       const c=codes[i],s=b.states[c],u=partial(b,c),active=['In progress','Queued'].includes(s);
+       const msg=u?(u.completed?'Awaiting audit':n(u.resolved)+' / '+n(u.selected)):s;
+       csvRows.push([b.name,names[c],s,b.n,v.n||u?.resolved||'',v.n?v.yes:'',v.n?pct(v.yes,v.n):'',v.n?v.gain:'',v.n?v.loss:'']);
+       if(!v.n)return `<span title="${esc(s)}" class="cell ${active?'open':'off'}">${active?esc(msg):'N/A'}</span>`;
+       return `<span class="cell ${v.yes===best?'best':''}" style="background:rgba(69,141,201,${.045+.19*v.yes/v.n})">${pct(v.yes,v.n)}<small>${n(v.yes)} / ${n(v.n)}</small></span>`;
+    });
+    matrix.push(row([`<b>${esc(b.name)}</b><br><small>${Object.keys(b.usage).length}/8 reviewed</small>`,...cols]));
+ }
+ const notes=bs.map(b=>{const missing=codes.filter(c=>!verified(b,c));
+    return missing.length?`<p><b>${esc(b.name)}.</b> ${[...new Set(missing.map(c=>b.states[c]))].map(s=>esc(s)+' ('+missing.filter(c=>b.states[c]===s).map(c=>names[c]).join(', ')+')').join('. ')}.</p>`:''}).join('');
+ const awaiting=t.verified>D.cells?`<div class="note">The tracker has ${t.verified} reviewed cells. This catalogue has ${D.cells}. Refresh the reviewed export to score new conditions.</div>`:'';
+ return `<div class="kpis">${metric('Reviewed',closed+' / '+data.length,'Completed configurations')}${metric('Open',open,'In progress or queued')}${metric('Unavailable',waiting,'No validated automatic hint')}${metric('Finished trials',n(sum(bs.map(b=>b.n*Object.keys(b.usage).length))),'Includes repeated targets')}</div>`+
+ card('Eight configurations by library',`${titleRound()} · Each cell gives acceptance and the number of passes over all selected targets. Green outlines mark the best available rate per row. Ties share the outline.`,
+ table(['Bank','Original','Generated<br>README','Aliases','Hints','README<br>+ aliases','README<br>+ hints','Aliases<br>+ hints','All three'],matrix,'matrix')+
+ `<div class="note">${notes||'All selected conditions have reviewed results.'} Amber cells show progress only. N/A means no qualifying run. Conditions without the generated README use the original documentation.</div>${awaiting}<p>Lab observation · ${dates}. Scores use the ${esc(D.snapshot)} reviewed catalogue. ${link('Study tracker')}</p>`)
+ +card('Refresh from the project folder','The HTML opens offline. Lab refresh requires the configured SSH connection. A newer progress count cannot overwrite a reviewed score.',
+ `<pre>python3 scripts/dashboard.py --open
+python3 scripts/dashboard.py --lab --open</pre><p>First command rebuilds from local evidence. Second command also requests a read-only progress update. Neither command launches model calls.</p>`);
+}
+let errorData, errorLoad, errorFilter={};
+function errorPanel(){
+ if(!D.errorsGz)return '';
+ return '<section id="errors" class="card"><div class="row"><h2>Inspect individual errors</h2>'+
+ '<div class="btns"><button data-errors="Assertion">Assertions</button><button data-errors="files">Missing files</button><button data-errors="all">Clear filters</button></div></div>'+
+ '<p>A failed assertion means that a check rejected the result. The program may have expected the wrong value. An empty message gives no evidence about the actual value. One API can appear in several conditions and rounds.</p>'+
+ '<div class="filterline" id="errorFilters">Reading saved examples…</div><div id="errorRows" aria-live="polite"></div>'+
+ '<p class="small">Each row is a saved attempt. Check expressions appear when traced to a check in the generated program. Some diagnostics are shortened or masked. The full trace stays on the lab machine. The CSV includes the source location and lab directory.</p></section>';
+}
+async function loadErrors(bs,group){
+ const panel=$('errorFilters');
+ if(!panel)return;
+ try{
+   if(!errorLoad)errorLoad=(async()=>{
+     const bytes=Uint8Array.from(atob(D.errorsGz),c=>c.charCodeAt(0));
+     const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+     return new Response(stream).json();
+   })();
+   errorData=await errorLoad;
+ }catch{
+   panel.innerHTML='Use a browser with gzip decompression or open the saved CSV. '+(link('All error examples')||link('Recorded failures'));return;
+ }
+ if(panel!==$('errorFilters'))return;
+ const [header,...records]=errorData, pos=Object.fromEntries(header.map((k,i)=>[k,i]));
+ const get=(r,k)=>r[pos[k]]||'', bankNames=new Set(bs.map(b=>b.name));
+ const selectedRows=records.filter(r=>bankNames.has(get(r,'Bank')));
+ const categories=[...new Set(records.map(r=>get(r,'Diagnostic group')))].sort();
+ const config=codes.filter(k=>D.banks.some(b=>verified(b,k)));
+ const options=(first,values)=>[['all',first],...values.map(v=>[v,v])];
+ panel.innerHTML=selector('Error category','errGroup',[...options('All categories',categories),['files','Missing files only']],errorFilter.g||group)+
+    selector('Condition','errArm',[['all','All conditions'],...config.map(c=>[c,names[c]])],errorFilter.c||'all')+
+    selector('Attempt','errRound',options('All rounds',['R0','R1','R2']),errorFilter.t||'all')+
+    '<input type="search" id="errText" placeholder="Search an API, check or message" aria-label="Search error examples">'+
+    '<button class="primary" id="errSave">Export matching errors</button>';
+ $('errText').value=errorFilter.query||'';
+ let start=0, matches=[];
+ const batch=6;
+ function update(){
+   start=0;
+   const q=$('errText').value.trim().toLowerCase(),c=$('errArm').value,t=$('errRound').value,g=$('errGroup').value;
+   errorFilter={g,c,t,query:$('errText').value};
+   matches=selectedRows.filter(r=>(c==='all'||get(r,'Code')===c)&&(t==='all'||get(r,'Round')===t)&&
+      (g==='all'||(g==='files'?['FileNotFoundError','FileNotFoundException'].includes(get(r,'Symptom')):get(r,'Diagnostic group')===g))&&
+      (!q||['Example','API','Diagnostic line','Recorded excerpt','Diagnostic excerpt','Check expression','Symptom','File signal'].some(k=>get(r,k).toLowerCase().includes(q))));
+   $('errSave').disabled=!matches.length;
+   showErrors();
+ }
+ function showErrors(){
+   const count=matches.length, stop=Math.min(start+batch,count);
+   $('errorRows').innerHTML='<div class="row"><p><b>'+n(count)+(count===1?' attempt':' attempts')+'</b> · '+(count?n(start+1)+'–'+n(stop):'No matches')+'</p>'+
+     '<div class="btns"><button id="errBack" '+(!start?'disabled':'')+'>Previous</button><button id="errNext" '+(stop===count?'disabled':'')+'>Next</button></div></div>'+
+     matches.slice(start,stop).map(r=>{
+       const val=k=>esc(get(r,k)), expr=val('Check expression'),diagnostic=val('Diagnostic line')||val('Diagnostic excerpt');
+       const final=val(strict?'After skip audit':'Recorded by R2')||val('Outcome by R2');
+       return '<article class="errorCase"><div class="row"><b>'+val('Bank')+' · '+val('Condition')+' · '+val('Round')+(val('Example')?' · #'+val('Example'):'')+'</b><span class="pill">'+val('Diagnostic group')+'</span></div>'+
+         '<p><code>'+val('API')+'</code> &nbsp; '+val('Program location')+'</p>'+
+         (expr?'<pre>'+expr+'</pre>':'')+'<div class="errorMsg"><code>'+diagnostic+'</code></div>'+
+         '<p class="small">'+[val('File signal'),val('Diagnostic source'),val('Log notes')].filter(Boolean).join(' · ')+'</p>'+
+         '<p>Next attempt &nbsp; <b>'+val('Next attempt')+'</b> &nbsp; · &nbsp; Outcome through R2 &nbsp; <b>'+final+'</b></p>'+
+         '<details><summary>Round history and evidence</summary><p>'+['R0','R1','R2'].map(k=>k+' '+(val(k)||'—')).join(' · ')+'</p>'+
+         (val('Recorded excerpt')&&val('Recorded excerpt')!==diagnostic?'<p>'+val('Recorded excerpt')+'</p>':'')+
+         '<p>Library definition &nbsp; <code>'+(val('Target definition')||'Unavailable')+'</code></p><p>Lab attempt &nbsp; <code>'+val('Lab attempt directory')+'</code></p></details></article>';
+     }).join('');
+   $('errBack').onclick=()=>{start-=batch; showErrors();panel.scrollIntoView()};
+   $('errNext').onclick=()=>{start+=batch; showErrors();panel.scrollIntoView()};
+ }
+ for(const id of ['errArm','errRound','errGroup'])$(id).onchange=update;
+ $('errText').oninput=update;
+ $('errSave').onclick=()=>download([header,...matches],'failures-'+$('errGroup').value.toLowerCase().replace(/[^a-z0-9]+/g,'-'));
+ document.querySelectorAll('[data-errors]').forEach(button=>button.onclick=()=>{
+   const choice=button.dataset.errors;
+   if(choice==='all'){$('errRound').value=$('errArm').value='all';$('errText').value=''}
+   $('errGroup').value=choice;update();$('errors').scrollIntoView();
+ });
+ update();
+}
+
+function repairs(bs){
+ const details=rounds(bs,['O','R']),v=details.v;
+ const legend=`<div class="key">${dot(colors[0],'R0 · initial attempt')}${dot(colors[1],'R1 · first repair')}${dot(colors[2],'R2 · second repair')}</div>`;
+ const config=codes;
+ const values=config.map(c=>[c,rounds(bs,[c])]).filter(x=>x[1].all);
+ csvRows=[['Condition','Trials','Initial passes','Added at R1','Added at R2','Cumulative','Final percent']];
+ const barrows=values.map(([c,d])=>{
+   csvRows.push([names[c],d.all,...d.v,d.final,pct(d.final,d.all)]);
+   return `<tr><td>${names[c]}</td><td>${n(d.all)}</td><td class="graph">${track(d.v,d.all)}</td>${d.v.map((x,i)=>`<td>${i?'+':''}${n(x)}</td>`).join('')}<td><b>${pct(d.final,d.all)}</b></td></tr>`;
+ });
+ const summed={};
+ for(const b of bs)for(const [k,a] of Object.entries(b.errors)){
+   summed[k]??=[0,0,0];a.forEach((x,i)=>summed[k][i]+=x);
+ }
+ const errors=Object.entries(summed).sort((a,b)=>sum(b[1])-sum(a[1])), max=sum(errors[0][1]);
+ const errrows=errors.map(([k,v])=>`<tr><td>${D.errorsGz?`<button class="link" data-errors="${esc(k)}">${esc(k)} ↗</button>`:esc(k)}</td><td class="graph">${track(v,max)}</td>${v.map(x=>`<td>${n(x)}</td>`).join('')}<td><b>${n(sum(v))}</b></td></tr>`);
+ const usage=values.map(([c,d])=>{
+   const u=bs.filter(b=>verified(b,c)).map(b=>b.usage[c]),avg=k=>sum(u.map(r=>r[k]))/d.all;
+   return row([names[c],avg('calls').toFixed(2),n(Math.round(avg('inputs'))),n(Math.round(avg('outputs'))),avg('seconds').toFixed(1)]);
+ });
+ return `<div class="kpis">${metric('Initial passes',n(v[0]),pct(v[0],details.all)+' of '+n(details.all)+' trials')}${metric('First repair','+'+n(v[1]),pct(v[0]+v[1],details.all)+' cumulative','pos')}${metric('Second repair','+'+n(v[2]),pct(details.final,details.all)+' cumulative','pos')}${metric('Gain by R2',pp((v[1]+v[2])*100/details.all),'Original and generated only','pos')}</div>`+
+ card('Which attempts succeeded?', 'The summary above pools Original and generated README only. Each bar below covers the full denominator of one configuration. Pale gray marks trials without an accepted program.',
+ legend+table(['Configuration','Trials','Share of all trials','R0','R1','R2','By R2'],barrows)+
+ `<div class="note"><b>Separate third repair.</b> ${n(details.thirdPass)} of ${n(details.third)} eligible, previously unsuccessful Original and generated programs passed the recorded R3 follow-up (${pct(details.thirdPass,details.third)}). Skips flagged later did not receive new retries. The main scores stop at R2.</div>`)+
+ card('Where programs failed','These are recorded nonpassing attempts across all reviewed configurations in the selected banks. One trial can contribute up to three failures. The offline exclusions above do not create new execution records.',
+ legend+table(['Diagnostic group','Relative frequency','R0','R1','R2','Total'],errrows)+`<p>${n(sum(errors.map(x=>sum(x[1]))))} failed or incomplete attempts. ${D.errorsGz?'Choose a category above to see its examples. ':''}${link('Failure catalogue')}</p>`)+
+ errorPanel()+missingFiles(bs)+card('Resource use per trial','Recorded averages include all program attempts through R2. Elapsed time is summed over each trial and excludes queueing. The number of trials varies by configuration.',
+ table(['Configuration','Model calls','Input tokens','Output tokens','Seconds'],usage));
+}
+function hintCounts(bs){
+ const vals=bs.flatMap(b=>Object.values(b.hints));
+ return [0,1,2].map(i=>sum(vals.map(v=>v[i])));
+}
+function hintRate(bs){const [req,num]=hintCounts(bs);return req?(100*num/req).toFixed(2)+'%':'—'}
+function hintLabel(bs){const [req,num]=hintCounts(bs);return req?`${num} of ${n(req)} repair requests`:'No reviewed hint runs'}
+function example(){
+ if(!D.example)return '';
+ const records=D.example.map(r=>row([names[r.arm],`R${r.round}`,r.flags.hint?'Yes':'No',n(r.input_tokens),n(r.output_tokens),
+ `<span class="${r.exit_code?'neg':'pos'}">${r.exit_code?'Failed':'Passed'}</span>`,
+ `<details style="margin:0"><summary>View code</summary><div class="api"><pre>${esc(r.code)}</pre><b>Execution output</b><pre>${esc(r.witness||r.diagnostic)}</pre><p class="small">Saved attempt · ${esc(r.path)}</p></div></details>`]));
+ return fileReplay()+'<div>'+card('Which part did Gemini fix?', 'MDAnalysis · transform_RtoS · one example across four settings. The initial program and prompt were identical in all four. Gemini used the dimensions of a trajectory frame whose box was missing.',
+ `<pre>${esc(D.example.find(r=>r.arm==='RH'&&r.round===0).diagnostic)}</pre>
+ <div class="note"><b>AIDEAL</b> ran the program, captured the exception and passed the diagnostic to the next request. The modified library supplied the extra guidance. <b>Gemini</b> wrote the replacement program. It loaded the supplied GRO file and checked the box before calling the API again.</div>
+ <p>With the generated README alone and with hints, both first repairs passed on ten atoms. With aliases and no hints, the model guessed two missing filenames. With all three resources, it used the provided file and checked an inverse transformation on 47,681 atoms. None of these programs called an alias.</p>
+ ${table(['Configuration','Round','Hint in prompt','Input tokens','Output tokens','Result','Program and output'],records,'evidence')}
+ <p><b>Prompt efficiency.</b> Each of the two R1 prompts that carried a hint repeated its identifier three times. A future comparison could send the diagnostic and hint once, preserve the failing code and fixture names, and measure tokens and acceptance on identical failed programs. The current study does not test this change.</p>`)+'</div>';
+}
+function exposure(bs){
+ const [req,count,ok]=hintCounts(bs),events=D.deliveries.filter(d=>bs.some(b=>b.name===d.bank));
+ const both=events.filter(d=>d.passed&&d.control<3).length;
+ const hist=bs.map(b=>{
+   const [r,c,p]=hintCounts([b]);return row([esc(b.name),r?n(r):'—',r?c:'—',hintRate([b]),r?p:'—']);
+ });
+ const entries=events.map(d=>[d.bank,names[d.code],d.api,d.received,d.passed?'Pass':'Fail',d.control<3?'Passed R'+d.control:'No pass',d.message]);
+ csvRows=[['Bank','Condition','API','Received at','Next attempt','Without hint by R2','Diagnostic'],...entries];
+ const ledger=entries.map(a=>row([esc(a[0]),a[1],`<details class="api" style="margin:0"><summary>${esc(a[2].split('.').at(-1))}</summary><code>${esc(a[2])}</code><p>${esc(a[6])}</p></details>`,a[3],a[4],a[5]]));
+ return `<div class="kpis">${metric('Repair prompts',n(req),'Hint-enabled settings')}${metric('Exact deliveries',n(count),hintRate(bs)+' of repair requests')}${metric('Next repair passed',ok+' / '+count,pct(ok,count)+' after delivery')}${metric('Also passed without hint',both+' / '+ok,'Of immediate successes, by R2')}</div>`+
+ card('How often did the hint reach Gemini?', 'A delivery requires the exact installed message in an execution failure and again in the next prompt for that trial. A repeated string in one prompt counts once. Multiple rounds can belong to one trial.',
+ table(['Bank','Repair requests','Delivered','Reach','Next passed'],hist)+`<div class="note">${count?`Of ${ok} immediate successes, ${ok-both} had no accepted program by R2 in the matching configuration without hints. The model can also change the test or data between attempts. These observations cannot identify a causal effect.`:'There are no reviewed deliveries in this selection. A failure during compilation cannot trigger a runtime hint.'}</div>`)+
+ (bs.some(b=>b.name==='MDAnalysis')?
+ (D.alias?card('Did the model see an alias?', 'MDAnalysis · Generated README with and without aliases. This audit covers one pair of configurations.',
+ `<div class="barset"><b>${D.alias[0]} of ${n(sum(D.alias))} targets received an alias description.</b><p>The other ${n(D.alias[1])} initial prompts were identical. Both accepted programs for the described target, <code>range_length</code>, imported the original function. A difference in pass counts alone cannot establish that an alias helped.</p>${link('Alias audit')}</div>`):'')+example():'')+
+ card('Inspect actual deliveries','Expand an API for the exception and the embedded guidance. The last column gives the original recorded result for that API, with the same documentation and alias setting but hints disabled.',
+ count?table(['Bank','Condition','API','Received','Next result','Without hint'],ledger,'evidence'):'<p>No delivered messages.</p>');
+}
+function independent(){
+ if(!D.tasks.length){csvRows=[];return card('No independent task export','This snapshot includes no independent task scores.','')}
+ csvRows=[Object.keys(D.tasks[0]),...D.tasks.map(t=>Object.values(t))];
+ const docs=['Original','Generated','Revised'],groups=[...new Set(D.tasks.map(t=>t.Type))];
+ const counts=docs.map(c=>D.tasks.filter(t=>t[c]!=='Failed').length);
+ const blocks=groups.map(g=>{
+   const a=D.tasks.filter(t=>t.Type===g);
+   return card(esc(g),`${a.length} fixed tasks per version`,docs.map(c=>{
+     const v=['Initial','Repair 1','Repair 2'].map(v=>a.filter(t=>t[c]===v).length);
+     return `<div class="barset"><div class="row"><b>${c}</b><span>${sum(v)} / ${a.length}</span></div>${track(v,a.length)}<small>${v[0]} initial · +${v[1]} first repair · +${v[2]} second repair</small></div>`;
+   }).join(''));
+ });
+ const labels=D.tasks.map(t=>row([`<code>${esc(t.Task)}</code>`,esc(t.Type),esc(t['Targets a revised API']),...docs.map(c=>`<span class="${t[c]==='Failed'?'neg':'pos'}">${esc(t[c])}</span>`),esc(t['Revised failure']||'—')]));
+ return `<div class="kpis">${docs.map((c,i)=>metric(c+' README',counts[i]+' / '+D.tasks.length,pct(counts[i],D.tasks.length)+' after repairs')).join('')}${metric('Revised vs generated',signed(counts[2]-counts[1]),'Net passes on fixed tasks',tone(counts[2]-counts[1]))}</div>`+
+ card('A different test of correctness','RDPro Scala replication. The task names a required API. A separate checker verifies the result and use of that API on fixed inputs. Separate development failures informed the revision. Each version starts with a fresh program.',
+ `<div class="key">${dot(colors[0],'Initial')}${dot(colors[1],'First repair')}${dot(colors[2],'Second repair')}</div>`)+
+ `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))">${blocks.join('')}</div>`+
+ card('All independent tasks','Each cell gives the first successful attempt. The last column explains failures that remained after two repairs with the revised README. This test covers documentation only.',table(['Task','Group','Revised API','Original','Generated','Revised','Revised failure'],labels));
+}
+function download(rows,label){
+ const csv=rows.map(r=>r.map(v=>{
+    let s=String(v);
+    if(typeof v==='string'&&/^\s*[=+@-]/.test(s)&&!/^[+-][0-9.]+$/.test(s))s="'"+s;
+    return '"'+s.replaceAll('"','""')+'"';
+ }).join(',')).join('\r\n');
+ const url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'})),a=document.createElement('a');
+ a.href=url;a.download=`aideal-${label}-${D.snapshot}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function render(){
+ const path=location.hash.slice(1);page=['errors','assertions','missing'].includes(path)?'repair':path==='example'?'exposure':path==='histograms'?'contributions':Object.hasOwn(pages,path)?path:'guide';
+ const bs=page==='guide'?D.banks:selected(),param=page==='contributions'||page==='tracker',audit=param||page==='repair';
+ $('nav').innerHTML=Object.entries(pages).map(([id,l])=>`<a href="#${id}" class="${id===page?'active':''}" ${id===page?'aria-current="page"':''}>${l}</a>`).join('');
+ $('meta').innerHTML=`<span>Reviewed · ${esc(D.snapshot)}</span><span>Gemini 3.1 Flash Lite</span>`;
+ $('title').textContent=({guide:'How to read this study',contributions:'What helped the model?',tracker:'Experiment tracker',repair:'Program repair and failures',exposure:'Did the model receive help?',tasks:'Independent RDPro tests'})[page];
+ $('context').textContent=page==='guide'?'Six libraries · Seven API banks · Two kinds of checks':(page==='tasks'?'Scala · Fixed checks · Separate replication':`${n(total(bs))} APIs · ${bs.length} ${bs.length===1?'bank':'banks'} · ${audit?(strict?'Excluding skips':'Recorded scores'):'Recorded exposure'}${param?' · '+titleRound():''}`);
+ $('filters').innerHTML=page==='guide'?'<a href="#tracker" class="btn primary">View progress →</a><a href="#example" class="btn">See an example</a><button id="print">Print</button>':(page==='tasks'?'':selector('Library or bank','scope',[['all','All banks'],['complete','All 8 conditions'],...D.banks.map(b=>[b.name,b.name])],scope))+
+ (param?selector('Through round','round',[[0,'R0 · Initial'],[1,'R1 · First repair'],[2,'R2 · Second repair']],round):'')+
+ (audit?selector('Scoring','policy',[[1,'Exclude skips'],[0,'As recorded']],+strict):'')+
+ '<button id="download" class="primary">' + (page==='repair'?'Export summary':'Export CSV') + '</button><button id="print">Print</button>';
+ $('body').innerHTML=({guide,contributions,tracker,repair:repairs,exposure,tasks:independent})[page](bs);
+ if(page==='repair')loadErrors(bs,path==='assertions'?'Assertion':path==='missing'?'files':'all');
+ $('links').innerHTML=`<div class="footerlinks">${Object.keys(D.links).map(link).join('')}</div><p class="small">Offline report · ${n(D.flags)} reported skips or unverifiable checks among ${n(D.attempts-D.failures)} recorded passes. The stricter view withholds these passes without simulating retries. It cannot detect every bypass. The independent task results and exposure log keep their own checks.</p>`;
+ if($('query')){filterList();$('query').oninput=filterList;$('match').onchange=filterList;$('exportDetail').onclick=()=>download([['Bank','API','Original',names[arm],'Change'],...shown],'api-'+arm+'-r'+round)}
+ if($('scope'))$('scope').onchange=e=>{scope=e.target.value;render()};
+ if($('round'))$('round').onchange=e=>{round=+e.target.value;render()};
+ if($('policy'))$('policy').onchange=e=>{strict=!!+e.target.value;render()};
+ document.querySelectorAll('[data-arm]').forEach(r=>r.onclick=()=>{arm=r.dataset.arm;render()});
+ document.querySelectorAll('[data-split]').forEach(r=>r.onclick=()=>{split=!!+r.dataset.split;render()});
+ if($('bins'))$('bins').onclick=()=>download(histogramRows,'histograms-r'+round+(strict?'-audited':'-recorded'));
+ $('print').onclick=()=>window.print();
+ if(!$('download'))return;
+ $('download').disabled=!csvRows.length;
+ $('download').onclick=()=>download(csvRows,page+(param?'-r'+round:'')+(audit?(strict?'-audited':'-recorded'):''));
+}
+function navigate(){
+ errorFilter={};
+ const anchor=location.hash.slice(1);
+ if(['example','histograms','guide','errors','assertions','missing',''].includes(anchor))scope='all';
+ if(anchor==='guide'||!anchor){strict=true;round=2;arm='RAH';split=false}
+ render();
+ const target=['errors','assertions','missing'].includes(anchor)?$('errors'):['histograms','example'].includes(anchor)?$(anchor):null;
+ if(target)target.scrollIntoView();else window.scrollTo(0,0);
+}
+if(D){
+ addEventListener('hashchange',navigate);
+ navigate();
+}
+</script>
+</body></html>

@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import re
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
 from .config import AidealConfig
 from .api_registry import target_key
 
@@ -73,23 +75,68 @@ def _kind_of(suffix: str) -> str | None:
     return name.split("_")[0] if name else None
 
 
+def fixture_input_paths(sample_data: dict[str, str], output_bindings=None) -> dict[str, Path | None]:
+    """Map resolved inputs to local paths for validation and hashing.
+
+    None marks a remote URI. Never treat a remote host's path as a local file.
+    Keep the original value in the generated program, including URI escapes.
+    """
+    inputs = {}
+    for name, value in sample_data.items():
+        if name == "output_dir" or name in (output_bindings or ()):
+            continue
+        value = str(value)
+        if "://" in value or value.startswith("file:"):
+            uri = urlsplit(value)
+            if uri.scheme != "file" or uri.netloc.lower() not in {"", "localhost"}:
+                inputs[name] = None
+                continue
+            value = unquote(uri.path)
+            if not value.startswith("/"):
+                raise ValueError(f"sample_data.{name} requires an absolute file URI")
+        inputs[name] = Path(value)
+    return inputs
+
+
+def preloaded_path_roles(sample_data, output_bindings=None):
+    """Describe verified input kinds without revealing host paths to the model."""
+    roles = []
+    for name, path in fixture_input_paths(sample_data, output_bindings).items():
+        if path is None:
+            kind = "remote URI"
+        elif path.is_dir():
+            kind = "directory"
+        else:
+            kind = "file"
+        roles.append(f"{name} ({kind})")
+    if not roles:
+        return ""
+    return ("\nSupplied inputs: " + ", ".join(roles) + ". "
+            "Use the bound values directly. Do not change them or guess filenames.")
+
+
 def _validate_sample_data(sample_data: dict[str, str]) -> list[str]:
     """Sanity-check every typed input path BEFORE it is compiled into the scaffold, so a
     mis-pinned or missing `sample_data` entry fails LOUDLY and specifically here —
     `sample_data.raster_tif expects .tif/.tiff but path has '.shp'` — instead of
     surfacing many steps later as an opaque Scala runtime error the fix-loop can't parse.
 
-    Only bindings whose NAME encodes a type (the `_FIXTURE_TYPES` convention:
-    raster_tif, vector_shapefile, table_csv, ...) are type-checked; custom names and
-    `output_dir` are exempt (existence-only where sensible). `*_dir` bindings must be
-    directories. Returns human-readable warning lines (empty = all inputs look right)."""
+    Local inputs must be readable. Check typed extensions, *_dir directories
+    and *_file files. Remote stores require checks in their own runtime."""
     import os
     warns: list[str] = []
-    for name, path in sample_data.items():
-        if name == "output_dir":                       # an output target, may not exist yet
+    for name, local in fixture_input_paths(sample_data).items():
+        if local is None:
             continue
-        local = str(path).split("://", 1)[-1]          # strip file:// for on-disk checks
         exists = os.path.exists(local)
+        if exists:
+            directory = os.path.isdir(local)
+            if not directory and not os.path.isfile(local):
+                warns.append(f"sample_data.{name} is not a regular file or directory: {local}")
+            elif not os.access(local, os.R_OK | (os.X_OK if directory else 0)):
+                warns.append(f"sample_data.{name} is not readable: {local}")
+            elif name.endswith("_file") and directory:
+                warns.append(f"sample_data.{name} expects a file but is a directory: {local}")
         if name.endswith("_dir"):                       # folder-of-data binding
             if exists and not os.path.isdir(local):
                 warns.append(f"sample_data.{name} should be a directory but is a file: {local}")
@@ -106,6 +153,85 @@ def _validate_sample_data(sample_data: dict[str, str]) -> list[str]:
         if not exists:
             warns.append(f"sample_data.{name} file not found: {local}")
     return warns
+
+
+def _check_python_requirements(cfg: AidealConfig, ex: dict, *, inventory=(), selected=None) -> list[str]:
+    """Check only explicitly declared requirements inside the Python launcher.
+
+    The controller can have different packages and PATH. Probe the worker with
+    a short local script. Never infer dependencies from a generated program.
+    required_tools_by_api maps exact manifest IDs to additional executables.
+    A missing tool blocks the selected batch without dropping any targets.
+    """
+    import json
+    import os
+    import subprocess
+    import tempfile
+    from pathlib import Path
+    from .execution import run_command
+
+    imports = ex.get("required_imports", [])
+    tools = ex.get("required_tools", [])
+    for values in (imports, tools):
+        if not isinstance(values, list) or not all(isinstance(v, str) and v.strip() for v in values):
+            return ["execute.required_imports and required_tools must be lists of names"]
+    if "required_tools_by_api" in ex:
+        by_api = ex["required_tools_by_api"]
+        if cfg.language.lower() != "python" or selected is None or not isinstance(by_api, dict):
+            return ["execute.required_tools_by_api requires a Python API selection and a mapping"]
+        for api, names in by_api.items():
+            if (not isinstance(api, str) or not api.strip() or not isinstance(names, list)
+                    or not names or not all(isinstance(n, str) and n.strip() and "\x00" not in n for n in names)):
+                return ["execute.required_tools_by_api must map exact API IDs to nonempty lists of names"]
+        # A single-API trace or a pending-only resume can omit other valid IDs.
+        # Reject typos against the full source inventory before spending tokens.
+        outside = by_api.keys() - {entry.name for entry in inventory}
+        if outside:
+            from .api_discovery import public_api_surface
+            unknown = outside - public_api_surface(cfg, override_filter="all")
+            if unknown:
+                return ["Unknown API IDs in execute.required_tools_by_api: " + ", ".join(sorted(unknown))]
+        scoped = [tool for entry in selected for tool in by_api.get(entry.name, ())]
+        tools = list(dict.fromkeys(tools + scoped))
+    if not imports and not tools:
+        return []
+    command = ex["command"]
+    if cfg.language.lower() != "python" or "{test_file}" not in command:
+        return ["Declared requirements need a Python launcher using {test_file}"]
+    work = (cfg.root / ex.get("work_dir", ".aideal_exec")).resolve()
+    marker = "__AIDEAL_DEPENDENCIES__ "
+    probe = f"""import importlib, json, shutil
+issues = []
+for name in {imports!r}:
+    try:
+        importlib.import_module(name)
+    except Exception as exc:
+        issues.append("Cannot import " + name + " (" + type(exc).__name__ + ")")
+for tool in {tools!r}:
+    if not shutil.which(tool):
+        issues.append("Missing executable " + tool)
+print({marker!r} + json.dumps(issues))
+"""
+    with tempfile.TemporaryDirectory(prefix="preflight-", dir=work) as folder:
+        path = Path(folder) / "check_dependencies.py"
+        path.write_text(probe, encoding="utf-8")
+        command = (command.replace("{test_file}", str(path))
+                   .replace("{work}", folder).replace("{root}", str(cfg.root)))
+        try:
+            result = run_command(command, cwd=work, env=dict(os.environ),
+                                 timeout=int(ex.get("timeout_seconds") or 60))
+        except subprocess.TimeoutExpired:
+            return ["Python dependency check timed out"]
+    records = [line[len(marker):] for line in result.stdout.splitlines() if line.startswith(marker)]
+    if result.returncode or len(records) != 1:
+        return [f"Python dependency check did not complete (exit {result.returncode})"]
+    try:
+        issues = json.loads(records[0])
+        if isinstance(issues, list) and all(isinstance(msg, str) for msg in issues):
+            return issues
+    except ValueError:
+        pass
+    return ["Invalid Python dependency check result"]
 
 
 def _discover_fixtures(cfg: AidealConfig, ex: dict) -> dict[str, str]:
@@ -289,6 +415,8 @@ def _execute_sample_data(cfg: AidealConfig, ex: dict) -> tuple[dict[str, str], s
     (see _validate_sample_data); they're also echoed to stderr so a mis-pinned input is
     obvious on the console, not buried in a downstream compile/runtime failure."""
     def _resolve(v):
+        if isinstance(v, dict) and "path" in v and not {"package", "resource"}.intersection(v):
+            v = v["path"]
         if isinstance(v, dict):
             package = v.get("package")
             resource = v.get("resource")
@@ -300,8 +428,11 @@ def _execute_sample_data(cfg: AidealConfig, ex: dict) -> tuple[dict[str, str], s
                 raise FileNotFoundError(
                     f"package resource not found: {package}:{resource}")
             return str(target)
-        v = str(v)
-        return str((cfg.root / v).resolve()) if (not v.startswith("/") and "/" in v) else v
+        if not isinstance(v, str) or not v.strip():
+            raise ValueError("sample_data requires a nonempty path or package resource")
+        # Even a bare filename belongs to the project. The worker runs in its
+        # own directory, which can differ from the launcher's working directory.
+        return v if "://" in v or v.startswith(("/", "file:")) else str((cfg.root / v).resolve())
 
     use_uri = ex.get("local_uris", True)
 
@@ -309,7 +440,7 @@ def _execute_sample_data(cfg: AidealConfig, ex: dict) -> tuple[dict[str, str], s
         p = str(p)
         if "://" in p:
             return p
-        return f"file://{p}" if (use_uri and p.startswith("/")) else p
+        return Path(p).as_uri() if (use_uri and p.startswith("/")) else p
 
     # fixtures auto-discovery is the base; explicit `sample_data` entries OVERRIDE
     # per binding — so you can pin just raster_tif and let geojson/csv auto-fill.
@@ -320,7 +451,10 @@ def _execute_sample_data(cfg: AidealConfig, ex: dict) -> tuple[dict[str, str], s
     available_inputs = "\n".join(f"- {k} = {p}" for k, p in sample_data.items()) or "(none configured)"
     # type/existence check on the input paths (raster_tif must be a .tif, etc.) so a
     # bad binding is caught here, not as an opaque Scala error deep in the run.
-    warnings = _validate_sample_data(sample_data)
+    outputs = ex.get("output_bindings") or []
+    if not isinstance(outputs, list):
+        raise ValueError("execute.output_bindings must be a list of sample-data names")
+    warnings = _validate_sample_data({k: p for k, p in sample_data.items() if k not in outputs})
     if warnings:
         import sys
         for w in warnings:

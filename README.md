@@ -1,181 +1,67 @@
-# AIDEAL — develop documentation and evaluate its effect
+# AIDEAL
 
-Current scope: **2,850 targets across six libraries**, including **330 strict Raptor/raster-support targets** for RDPro (**271 methods + 59 concrete constructors; 261 Scala + 69 Java**). The earlier 2,787 full-Beast, 422 raster, and 406 partially consolidated RDPro banks are preserved historical checkpoints. Other libraries keep their existing inputs and runs.
+AIDEAL measures how well a coding agent uses a library and which changes help it succeed. It compares documentation, executable aliases and guidance embedded in error messages under a common evaluation protocol.
 
-**Start here:** [current experiment guide](experiments/2026-11-17-latest-stable-canonical/EXPERIMENT_GUIDE.md) · [why the counts changed](experiments/2026-11-17-latest-stable-canonical/review/raptor-scope/COUNT_EXPLANATION.md) · [current strict bank](experiments/2026-11-17-latest-stable-canonical/review/raptor-scope/strict-no-wrappers/README.md) · [completed earlier results](experiments/2026-11-17-latest-stable-canonical/RUN_RECOVERY.md).
+[Start with the execution design](docs/EXECUTION_DESIGN.md) · [Experiment design](docs/AIDEAL_EXPERIMENT_DESIGN_EXPLAINED.md) · [Independent test banks](docs/INDEPENDENT_BANKS.md) · [Error review](docs/ERROR_REVIEW.md)
 
-The strict bank excludes reviewed wrappers/adapters, unimplemented bodies and abstract constructor targets before selecting an implementation overload within each API owner. Original documentation retains its native calling forms and unchanged examples. Reviewed original excerpts cover 16 retained implementation identities; 314 have no reviewed API-specific match. The linked tutorials describe 18 raster operation families through 21 calling interfaces, a different counting unit.
+## Try a repair and resume it offline
 
-**November 18 completion:** All six libraries finished Original R0 and README authoring, covering 2,850 targets. No interrupted current jobs remain. [Verified results, recovery evidence and remaining stages](experiments/2026-11-17-latest-stable-canonical/operator/resume/2026-11-18/COMPLETION.md).
-
-**Review navigation:** [RDPro current bank and folder map](experiments/2026-11-17-latest-stable-canonical/review/raptor-scope/README.md) · [selection differences across libraries](experiments/2026-11-17-latest-stable-canonical/review/raptor-scope/maintenance/SELECTION_POLICY.md) · [four changed code files and cleanup](experiments/2026-11-17-latest-stable-canonical/review/raptor-scope/maintenance/CODE_AND_CLEANUP.md). Only RDPro has the completed strict wrapper/stub review; the other banks keep their recorded selection policies.
-
-**Run readiness checked November 12, 2026:** [automation, study prerequisites and code-review route](docs/AUTOMATION_READINESS.md).
-
-[Codex pilot and shared budget](docs/OPENAI_CODEX_PILOT.md) · [Gemini Flash settings](docs/GEMINI_FLASH.md) · [Legacy-code review](docs/LEGACY_CODE_REVIEW.md)
-
-AIDEAL develops documentation, aliases and failure hints for existing libraries,
-then compares how well an LLM uses their APIs. Start with the workflow entrypoints
-and follow helper functions when needed.
-
-| Workflow | Main entry points | Current boundary |
-|---|---|---|
-| **README comparison** | `freeze-evaluation` → `run-evaluation` | Three supplied README versions; one backend and independent bank |
-| **Treatment comparison** | `freeze-conditions` → `run-conditions` | Five treatment arms, Original/refactor pair, or six arms; explicit validated library adapters required |
-| **Development and versions** | `preview-library` → `propose-library` → bundle/install | Bounded LLM batches, multi-file aliases, evidence-based hints and separate refactor candidates |
-
-There is no default library, language or API count. RDPro and SedonaDB are examples.
-The historical three-README RDPro pilot remains paused under its `REVIEW_HOLD.json`.
-The current five-condition treatment study has separate inputs, versions and results.
-
-**GitHub:** [public toolkit repository](https://github.com/ZhuochengShang/AIDEAL) · [local publication checkout and update guide](docs/PUBLICATION.md).
-
-**Outputs:** [API test files, logs and study results](docs/OUTPUTS.md).
-**Cleanup:** [retired RDPro components and restoration record](docs/LEGACY_RDPRO_CLEANUP.md).
-
-**Start here:** [current implementation and real-study status](docs/CURRENT_STATUS.md),
-[library-wide workflow](docs/LIBRARY_TREATMENT_WORKFLOW.md),
-[condition/version navigator](docs/VERSION_NAVIGATION.md), and
-[score formulas and current saved results](docs/EVALUATION_SCORING.md).
-The [system figures](docs/system_design/README.md) are a preserved pre-extension
-review snapshot; use the current guides for the newly implemented treatment runner.
-
-## Start your code review
-
-**Shared evaluation and code guide, November 12:** [interactive workflow and source links](docs/EVALUATION_CODE_GUIDE.html) · [reading order and commands](docs/EVALUATION_CODE_GUIDE.md) · [current treatment workflow](docs/TREATMENT_WORKFLOW.md).
-
-Both evaluation commands now enter one schedule, repair loop and evidence checker.
-Run `python3 scripts/build_code_map.py`, then open `docs/CODE_MAP.html`; the map
-starts at those shared entry points with helpers collapsed underneath. Canonical
-evaluation files use the `evaluation_` prefix so they appear together in the file
-browser.
-
-| Read first | What it owns |
-|---|---|
-| [evaluation_runner.py](workflow/evaluation_runner.py) | `run_study`, `run_unit`, `verify_row` and `replay`: scheduling, bounded repair and verified resume |
-| [evaluation_conditions.py](workflow/evaluation_conditions.py) | Treatment-specific context and library/backend checks |
-| [evaluation_readme.py](workflow/evaluation_readme.py) | Original/Generated/Repaired README selection and shared provider/evidence helpers |
-
-Open `evaluation_freeze.py`, `evaluation_context.py`, `evaluation_inputs.py`
-and `evaluation_report.py` when following those responsibilities. The two old
-main entry modules remain compatibility aliases. Historical studies retain their
-recorded controller; new source requires a new freeze.
-
-Use the **Full function reference** only when following a particular dependency.
-After generating the map, the source index at `docs/FUNCTION_INDEX.md` offers
-clickable locations for code review.
-The [pipeline reference](docs/PIPELINE_REFERENCE.md) explains the boundaries;
-[the simplification record](docs/WORKFLOW_SIMPLIFICATION.md) records removals,
-consolidations and checks. [Earlier module cleanup](docs/CODE_CLEANUP.md) describes
-the split of the two large engine files.
-
-## Three-README evaluation
-
-Supply Original README, Generated README and Repaired README explicitly. The
-runner does not generate those documents. It holds the backend, task bank, model,
-context budget and repair budget constant across conditions.
-
-`freeze-evaluation` validates independent reference/negative controls and freezes
-identities. `run-evaluation` runs or resumes the matched comparison. An adapter
-checks execution, independent correctness and target-API use. A successful exit
-alone is insufficient. Five branches are not required for this comparison.
-
-Read [the evaluation design](docs/EVALUATING_YOUR_LIBRARY.md),
-[the runnable guide](docs/README_EVALUATION_RUNNER.md) and
-[the YAML example](configs/readme_evaluation.example.yaml).
-
-## Documentation development
-
-The engine under `vendor/aideal_engine/src/aideal/` discovers APIs, authors
-README entries, checks examples and repairs documentation. Its CLI and MCP
-interface are separate from the portable controller. The old `readme_agent.py`
-and `doc_checks.py` import their implementations from focused modules.
-
-See [development stages and prompts](docs/PIPELINE_REFERENCE.md#3-legacy-document-development-and-its-prompts)
-and [configuration rules](docs/CONFIGURATION.md). Model grading, native execution
-and independent held-out evaluation are different evidence levels. Development
-answers must not leak into the held-out audience inputs.
-
-## Alias, fix-hint and source refactor development
-
-Use `preview-library` to inspect all configured public APIs in bounded batches,
-then `propose-library` for recorded, resumable model requests. `bundle-proposals`
-combines selected batches without concatenating source files. `install-treatments`
-commits the complete version into the applicable isolated branches. For current native hints, use `preview-native-hints` → `propose-native-hints`
-→ `validate-native-hints` → `install-native-hints`. Install the README/alias
-bundle first, then review, commit and rebuild the native source edits.
-Bundles exclude legacy JSON hints unless `--include-legacy-hints` is selected.
-The [treatment guide](docs/TREATMENT_WORKFLOW.md) records the full sequence and
-the explicitly retained compatibility commands. Generated proposals require
-library-specific checks before evaluation.
-
-`scan-duplicates` and `compare-duplicates` suggest refactors for attached
-libraries and compare compatible before/after reports. `install-refactor` versions
-an explicit source replacement/deletion manifest on a separate branch, preserving
-the original five arms. Tests must establish API compatibility. The [RDPro baseline review](docs/SOURCE_REFACTOR_REVIEW.md)
-contains concrete candidates for schema decoding, raster validation and URL encoding.
-Read [the commands, branch routing and current study inventory](docs/STUDY_TREATMENTS.md)
-and [exact README-generation inputs](docs/README_GENERATION_INPUTS.md).
-
-## Matched treatment and refactor evaluation
-
-The treatment design compares Original, README only, Alias only, Error hints only
-and Combined. Refactor only can be studied separately or as a sixth condition.
-`attach` prepares five isolated worktrees; `versions` shows their exact paths,
-commits, current treatment record and any separate refactor version.
-
-`freeze-conditions` validates the actual checker against reference, wrong-output
-and no-target controls for every backend. `run-conditions` executes the shared
-microtask/puzzle bank and records the delivered README, alias interface and
-post-failure hints. Installed code must be built/imported by the configured adapter;
-a branch or model proposal alone is not a measured improvement.
-
-Library-specific builds, fixtures, independent oracles and regression checks are
-explicit inputs. There is no universal automatic compiler or oracle generator.
-Use `freeze-conditions` followed by `run-conditions` with an explicit study.
-The [workflow diagram and cleanup guide](docs/EVALUATION_CODE_GUIDE.html)
-connects the commands, functions, prompts and saved outputs.
-
-The detailed attachment instructions and planned sequence are in
-[Five-condition preparation](docs/FIVE_CONDITION_PREPARATION.md) and
-[library treatment workflow](docs/LIBRARY_TREATMENT_WORKFLOW.md).
-
-## Installation and software checks
-
-Use Python 3.10+ with `requirements.txt` in the chosen environment. The portable
-launcher works from any directory:
+From the repository root, use Python 3.10 or later. This example uses scripted responses, a local checker and synthetic tasks. It makes no model requests.
 
 ```sh
-python3 /path/to/AIDEAL_workflow/scripts/aideal --help
+python3 -m pip install -r requirements.txt
+python3 scripts/reproduce_demo.py --output .local/demo --pause-after-first
+python3 scripts/reproduce_demo.py --output .local/demo
+python3 scripts/analyze_results.py --results .local/demo/results --output .local/demo/analysis
 ```
 
-From the repository root:
+Open `.local/demo/analysis/index.html`. Compare the initial program, the checker feedback and the revised program under `.local/demo/results`. The [reproduction guide](docs/REPRODUCE.md) also describes the separate results package. Its measured trials are not part of this demo.
+
+For a guided review, open [AIDEAL step by step](notebooks/AIDEAL_step_by_step.ipynb) or the [RDPro walkthrough](notebooks/RDPro_stage_a_walkthrough_2026-11-25.ipynb). The published notebooks start offline. Optional study-specific cells require local evidence or runtimes.
+
+## Follow a real experiment
+
+| Stage | What to inspect | Where to start |
+|---|---|---|
+| Select the workload | Source API identities, documentation coverage, inputs and runtime | [Inventory](docs/QUALIFIED_API_INVENTORY.md) · [Launcher](scripts/run_original_micro.py) |
+| Check the environment | Supplied data, dependencies and reference controls | [Input checks](vendor/aideal_engine/src/aideal/doc_check_inputs.py) · [Cluster controls](scripts/preflight_cluster_libraries.py) |
+| Measure native use | The model writes an example and its own checks | [Prompt](prompts/comprehension_write_exec.md) · [Native loop](vendor/aideal_engine/src/aideal/doc_check_execution.py) |
+| Develop resources | Author a README, propose aliases, validate hints against source | [README authoring](docs/README_GENERATION_RUN.md) · [Treatment workflow](docs/TREATMENT_WORKFLOW.md) |
+| Freeze an independent bank | Validate the checker and pin task, version and model settings | [Inputs](workflow/evaluation_inputs.py) · [Freeze](workflow/evaluation_freeze.py) |
+| Run matched conditions | Follow one trial in `run_unit`, then see how `run_study` schedules and resumes it | [Runner](workflow/evaluation_runner.py) · [Condition policy](workflow/evaluation_conditions.py) · [README policy](workflow/evaluation_readme.py) |
+| Analyze | Inspect per-round outcomes, requests, time and token costs | [Report](workflow/evaluation_report.py) · [Analysis](scripts/analyze_results.py) |
+
+## Compare resources
+
+Use `python3 scripts/aideal --help` to inspect commands. Every real study needs its own library, runtime, inputs, model settings and writable evidence directory.
+
+* **Documentation.** Supply Original, generated (D1) and optionally revised (D2) documentation to `freeze-evaluation` and `run-evaluation`. [D2 development](docs/D2_DEVELOPMENT.md) uses development evidence. Start new trials after changing documentation.
+* **Aliases and hints.** Use `preview-library`, `propose-library` and `bundle-proposals` to review proposed resources. Install the README and alias bundle first. For embedded guidance, follow `preview-native-hints`, `propose-native-hints`, `validate-native-hints` and `install-native-hints`. Review, commit and rebuild the changed library before comparison. A proposal alone provides no performance evidence.
+* **Matched tests.** `freeze-conditions` checks reference, wrong-output and missing-target programs against each backend. `run-conditions` runs the frozen workload. The eight configurations cross original or generated documentation with aliases on or off and hints on or off. Report incomplete configurations separately.
+* **Version control.** `attach` prepares isolated library worktrees. `versions` shows their paths and revisions. A library version can serve multiple configurations when its executable resources agree. Preserve old results when a prompt, fixture, evaluator or library changes.
+* **Optional refactoring.** `scan-duplicates` and `compare-duplicates` review related functions. `install-refactor` applies an explicit source manifest to a separate branch. Check API compatibility before reporting outcomes.
+
+## Review recorded results
+
+The December 20, 2026 audit covers 46 completed configurations from a study with 2,814 selected targets across six libraries. RDPro has separate Java and Scala banks. The [November study guide](experiments/2026-11-17-latest-stable-canonical/EXPERIMENT_GUIDE.md) and `CURRENT_STUDY.json` retain earlier inventory and launch details. Use the dated [failure review](docs/ERROR_REVIEW.md) for the later audit.
+
+If you have a reviewed catalogue, build the offline dashboard locally. Supply the directory containing `Audit.json`, the CSV files and `passes/verified.csv`. Keep the adjacent analysis and tracker files for the optional views. Omit `--open` on a headless worker.
 
 ```sh
-python3 -m unittest discover -s tests
+python3 scripts/dashboard.py --catalogue /path/to/reviewed-catalogue --open
+```
+
+Use `--status-json PATH` for a saved progress snapshot or `--lab` for the configured lab SSH environment. The generated `DASHBOARD.html` can contain individual trial records. Keep it private.
+
+## Check the code
+
+```sh
+python3 -m pip install -r requirements-tests.txt
+PYTHONPATH=vendor/aideal_engine/src:. python3 -m pytest -q tests
 python3 scripts/build_code_map.py
 node --test tests/test_code_map_ui.cjs
 ```
 
-The Python suite uses synthetic/temporary studies. The Node checks exercise
-navigator state with a DOM test double; they do not replace visual browser review.
-The map generator parses source without importing the project or running experiments.
-`python3 -m workflow verify` compares against the historical artifact manifest;
-reviewed source edits can intentionally differ from that snapshot. Do not rewrite
-historical identities to make this check pass.
+To save an offline check report with Python and interface test results, run `python3 scripts/check_project.py --tests --output .local/checks-01`. Use a new output directory for each report.
 
-## Operating the project
-
-Respect review holds and existing edits. Use each study's explicit YAML, validated
-adapter and protocol; keep attempts and conditions separate. New source identities
-require fresh validation/freezing before a new experiment. Preserve actual requests,
-responses, execution logs and unresolved outcomes. The included operator skill
-provides guidance; it is not automatically sent to the audience model.
-
-The optional MCP server uses `requirements-mcp.txt` and `scripts/aideal serve`.
-It exposes attachment, inspection and operating instructions. It is not a Codex
-marketplace plugin or a complete evaluation interface.
-
-[Study examples](studies/README.md), [historical reporting](studies/historical/)
-and [proposed metrics](docs/EVALUATION_METRICS_PROPOSAL.md) remain separate from
-current evaluation results. Historical outcomes are never inserted as new scores.
+The generated `docs/CODE_MAP.html` and `docs/FUNCTION_INDEX.md` link functions to source. Keep model credentials outside source files. Preserve request, response and execution records in the study directory, including failures and unresolved attempts. Review any custom checker or generated code in an isolated runtime with limited access.

@@ -138,6 +138,8 @@ class SourceHintAuthoringTests(unittest.TestCase):
         request = load(receipt["request_previews"][0]["path"])
         self.assertFalse(request["sent"])
         self.assertEqual(request["provider_calls"], 0)
+        self.assertIn("Preserve the supplied inputs", request["system"])
+        self.assertIn("A reshape preserves the number of elements", request["system"])
         self.assertNotIn("expected_output", request["user"])
         self.assertEqual(verify_source_hint_authoring(result["receipt"]), receipt)
 
@@ -181,6 +183,29 @@ class SourceHintAuthoringTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "source patch, new guard"):
             validate_authoring_response(request, {
                 "schema_version": 1, "proposals": [proposal]})
+
+    def test_installer_instructions_and_exception_patches_are_not_caller_fixes(self):
+        receipt = load(self.package()["receipt"])
+        request = load(receipt["request_previews"][0]["path"])
+        proposal = {
+            "case_id": "native-one", "decision": "propose",
+            "requirement_id": "positive_value", "violated_requirement": "x must be positive",
+            "action": "Pass a value greater than zero.", "source_quote": "if x <= 0:",
+            "corrected_program": "requested_api(1)",
+        }
+        for changes, error in [
+                ({"action": "append constant guidance suffix"}, "tell the caller"),
+                ({"action": "message_suffix_only"}, "tell the caller"),
+                ({"corrected_program": "raise ValueError(\n    str(X_fit_dims)\n)"}, "corrected caller"),
+                ({"corrected_program": "requested_api("}, "Python caller snippet")]:
+            with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, error):
+                validate_authoring_response(request, {
+                    "schema_version": 1, "proposals": [{**proposal, **changes}]})
+        proposal["action"] = "Append a positive value to the input list."
+        proposal["corrected_program"] = "result = requested_api(1)\nassert result == 1"
+        rows = validate_authoring_response(request, {
+            "schema_version": 1, "proposals": [proposal]})
+        self.assertEqual(rows[0]["status"], "unvalidated")
 
     def test_grounded_response_stays_unvalidated(self):
         receipt = load(self.package()["receipt"])

@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200" viewBox="0 0 1600 1200">
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+      <path d="M0,0 L12,6 L0,12 Z" fill="#334155"/>
+    </marker>
+    <style>
+      .title { font: 700 34px Arial, sans-serif; fill: #172033; }
+      .h { font: 700 25px Arial, sans-serif; fill: #172033; }
+      .b { font: 20px Arial, sans-serif; fill: #27364a; }
+      .s { font: 17px Arial, sans-serif; fill: #42526a; }
+      .n { font: 700 21px Arial, sans-serif; fill: white; }
+      .arrow { stroke: #334155; stroke-width: 3; fill: none; marker-end: url(#arrow); }
+      .dash { stroke: #64748b; stroke-width: 2.5; stroke-dasharray: 8 7; fill: none; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="1200" fill="#f8fafc"/>
+  <text x="800" y="50" text-anchor="middle" class="title">AIDEAL experiment design</text>
+
+  <rect x="55" y="80" width="1490" height="105" rx="18" fill="#e7f0ff" stroke="#7aa2df" stroke-width="2"/>
+  <circle cx="95" cy="132" r="24" fill="#2f6fba"/>
+  <text x="95" y="140" text-anchor="middle" class="n">1</text>
+  <text x="135" y="120" class="h">Pin inputs and build seven API banks</text>
+  <text x="135" y="153" class="b">Six libraries, with RDPro split into Java and Scala. Total selected APIs 2,814.</text>
+
+  <path d="M800 185 L800 225" class="arrow"/>
+
+  <rect x="55" y="230" width="700" height="330" rx="18" fill="#fff1f1" stroke="#d88a8a" stroke-width="2"/>
+  <circle cx="95" cy="278" r="24" fill="#b84b55"/>
+  <text x="95" y="286" text-anchor="middle" class="n">2</text>
+  <text x="135" y="275" class="h">Develop and validate resources</text>
+  <text x="95" y="325" class="b">Source facts</text>
+  <text x="270" y="325" class="b">→ D1 README</text>
+  <text x="95" y="365" class="b">Development failures + source</text>
+  <text x="410" y="365" class="b">→ Alias proposals</text>
+  <text x="95" y="405" class="b">Diagnostics + source</text>
+  <text x="335" y="405" class="b">→ Embedded hint proposals</text>
+  <rect x="95" y="445" width="620" height="75" rx="12" fill="#ffffff" stroke="#d88a8a" stroke-width="1.5"/>
+  <text x="405" y="476" text-anchor="middle" class="b">Compatibility and safety checks</text>
+  <text x="405" y="505" text-anchor="middle" class="s">Freeze only accepted resource identities and hashes</text>
+  <text x="405" y="545" text-anchor="middle" class="s">D2 is a later, separate follow-up</text>
+
+  <rect x="845" y="230" width="700" height="330" rx="18" fill="#ecf8ef" stroke="#75a985" stroke-width="2"/>
+  <circle cx="885" cy="278" r="24" fill="#3f8756"/>
+  <text x="885" y="286" text-anchor="middle" class="n">3</text>
+  <text x="925" y="275" class="h">Form eight fixed configurations</text>
+  <text x="1195" y="322" text-anchor="middle" class="b">Documentation × Alias × Hint</text>
+
+  <rect x="890" y="350" width="285" height="58" rx="10" fill="#ffffff" stroke="#75a985"/>
+  <text x="1032" y="386" text-anchor="middle" class="b">Original</text>
+  <rect x="1215" y="350" width="285" height="58" rx="10" fill="#ffffff" stroke="#75a985"/>
+  <text x="1357" y="386" text-anchor="middle" class="b">D1</text>
+  <rect x="890" y="420" width="285" height="58" rx="10" fill="#ffffff" stroke="#75a985"/>
+  <text x="1032" y="456" text-anchor="middle" class="b">Alias</text>
+  <rect x="1215" y="420" width="285" height="58" rx="10" fill="#ffffff" stroke="#75a985"/>
+  <text x="1357" y="456" text-anchor="middle" class="b">Hint</text>
+  <text x="1195" y="512" text-anchor="middle" class="b">D1 + Alias  |  D1 + Hint  |  Alias + Hint  |  D1 + Alias + Hint</text>
+  <text x="1195" y="545" text-anchor="middle" class="s">7 banks × 8 configurations = 56 cells</text>
+
+  <path d="M405 560 L405 615 L790 615" class="arrow"/>
+  <path d="M1195 560 L1195 615 L810 615" class="arrow"/>
+
+  <rect x="55" y="640" width="1490" height="310" rx="18" fill="#f2edff" stroke="#8f7ac2" stroke-width="2"/>
+  <circle cx="95" cy="688" r="24" fill="#67509c"/>
+  <text x="95" y="696" text-anchor="middle" class="n">4</text>
+  <text x="135" y="685" class="h">Evaluate every selected API under each configuration</text>
+  <text x="800" y="730" text-anchor="middle" class="s">Resources remain fixed. Only the generated audience program changes.</text>
+
+  <rect x="100" y="775" width="200" height="80" rx="13" fill="#ffffff" stroke="#8f7ac2" stroke-width="2"/>
+  <text x="200" y="807" text-anchor="middle" class="b">Initial program</text>
+  <text x="200" y="836" text-anchor="middle" class="s">fresh audience call</text>
+  <path d="M300 815 L380 815" class="arrow"/>
+  <rect x="385" y="775" width="200" height="80" rx="13" fill="#ffffff" stroke="#8f7ac2" stroke-width="2"/>
+  <text x="485" y="807" text-anchor="middle" class="b">Build, run, check</text>
+  <text x="485" y="836" text-anchor="middle" class="s">pass or diagnostic</text>
+  <path d="M585 815 L665 815" class="arrow"/>
+  <rect x="670" y="775" width="200" height="80" rx="13" fill="#ffffff" stroke="#8f7ac2" stroke-width="2"/>
+  <text x="770" y="807" text-anchor="middle" class="b">Repair 1</text>
+  <text x="770" y="836" text-anchor="middle" class="s">only after failure</text>
+  <path d="M870 815 L950 815" class="arrow"/>
+  <rect x="955" y="775" width="200" height="80" rx="13" fill="#ffffff" stroke="#8f7ac2" stroke-width="2"/>
+  <text x="1055" y="807" text-anchor="middle" class="b">Build, run, check</text>
+  <text x="1055" y="836" text-anchor="middle" class="s">pass or diagnostic</text>
+  <path d="M1155 815 L1235 815" class="arrow"/>
+  <rect x="1240" y="775" width="200" height="80" rx="13" fill="#ffffff" stroke="#8f7ac2" stroke-width="2"/>
+  <text x="1340" y="807" text-anchor="middle" class="b">Repair 2</text>
+  <text x="1340" y="836" text-anchor="middle" class="s">final attempt</text>
+
+  <text x="800" y="900" text-anchor="middle" class="b">2,814 APIs × 8 configurations = 22,512 API chains</text>
+  <text x="800" y="930" text-anchor="middle" class="s">A chain stops at the first pass or after Repair 2</text>
+
+  <path d="M800 950 L800 990" class="arrow"/>
+
+  <rect x="55" y="995" width="1490" height="145" rx="18" fill="#eef2f6" stroke="#8794a5" stroke-width="2"/>
+  <circle cx="95" cy="1042" r="24" fill="#526274"/>
+  <text x="95" y="1050" text-anchor="middle" class="n">5</text>
+  <text x="135" y="1040" class="h">Report outcomes and resource use</text>
+  <text x="135" y="1080" class="b">Initial acceptance  |  After repair 1  |  After repair 2  |  failure categories</text>
+  <text x="135" y="1115" class="b">tokens  |  time  |  cost  |  alias invocation  |  hint emission</text>
+
+  <path d="M55 600 L1545 600" class="dash"/>
+  <text x="800" y="590" text-anchor="middle" class="s">Development resources freeze before controlled evaluation begins</text>
+</svg>
