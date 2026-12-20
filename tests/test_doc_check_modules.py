@@ -64,7 +64,7 @@ class DocCheckModuleTests(unittest.TestCase):
             },
             'checks': {'required_sections': ['Goal', 'Prompt Snippet']},
             'comprehension': {'execute': {
-                'command': 'synthetic {test_file}', 'scaffold': 'scaffold.py',
+                'command': f'"{sys.executable}" {{test_file}}', 'scaffold': 'scaffold.py',
                 'region': ['# START', '# END'], 'work_dir': 'work',
                 'test_filename': 'Generated.py', 'success_marker': 'DONE',
                 'spark_jars': 'runtime/*.jar', 'max_fix_rounds': 1,
@@ -76,6 +76,11 @@ class DocCheckModuleTests(unittest.TestCase):
         path = self.root / 'configs/aideal.yaml'
         path.write_text(yaml.safe_dump(config))
         self.cfg = load_config(path)
+        # These tests count audience attempts only. Worker setup is exercised
+        # with the real interpreter and fixtures in test_api_requirements.py.
+        probe = patch.object(doc_check_execution, '_probe_python_scaffold', return_value='scaffold')
+        probe.start()
+        self.addCleanup(probe.stop)
 
     def helper_result(self, name, *args, **kwargs):
         return getattr(doc_checks, name)(*args, **kwargs)

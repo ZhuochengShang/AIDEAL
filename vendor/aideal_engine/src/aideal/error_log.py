@@ -115,10 +115,15 @@ class ErrorLog:
         the next generation/repair attempt. Pairs error -> fix when known."""
         rows = [e for e in self.entries()
                 if e.get("function") == function and e.get("status") in ("fail", "fixed")]
+        return self.format_failures(function, rows[-max_items:])
+
+    @staticmethod
+    def format_failures(function: str, rows: list[dict]) -> str:
+        """Render the history selected by the caller without reading other trials."""
         if not rows:
             return ""
         lines = [f"Prior failures for `{function}` — avoid repeating these:"]
-        for e in rows[-max_items:]:
+        for e in rows:
             cat = e.get("error_category", "") or "error"
             line = f"- [{cat}] {e.get('error','').strip()[:200]}"
             if e.get("root_cause"):

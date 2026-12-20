@@ -47,7 +47,7 @@ class CanonicalPromptTargetTests(unittest.TestCase):
             'files': {'original_readme': 'README.md'},
             'models': {'registry': {'fake': {'provider': 'synthetic', 'model': 'no-provider'}},
                        'roles': {'audience': 'fake', 'author': 'fake'}},
-            'comprehension': {'execute': {'command': 'synthetic {test_file}', 'scaffold': 'scaffold.py',
+            'comprehension': {'execute': {'command': f'"{sys.executable}" {{test_file}}', 'scaffold': 'scaffold.py',
                 'region': ['# START', '# END'], 'work_dir': 'work', 'test_filename': 'Generated.py',
                 'success_marker': 'DONE', 'spark_jars': 'runtime/*.jar', 'max_fix_rounds': 0,
                 'execution_context': 'Fixed execution instructions.', 'local_uris': False,
@@ -55,6 +55,9 @@ class CanonicalPromptTargetTests(unittest.TestCase):
         }
         (self.root / 'configs/aideal.yaml').write_text(yaml.safe_dump(config))
         self.cfg = load_config(self.root / 'configs/aideal.yaml')
+        probe = patch.object(doc_check_execution, '_probe_python_scaffold', return_value='scaffold')
+        probe.start()
+        self.addCleanup(probe.stop)
 
     def run_request(self, targets, doc_source='original', document='Treatment document', api='f'):
         with ExitStack() as stack:
@@ -114,7 +117,7 @@ class CanonicalPromptTargetTests(unittest.TestCase):
     def test_adapter_work_directory_contains_exact_qualified_target(self):
         api = 'scala:selected.Owner.f'
         selected = target()
-        self.cfg.comprehension['execute']['command'] = 'synthetic --work {work} {test_file}'
+        self.cfg.comprehension['execute']['command'] = f'"{sys.executable}" --work {{work}} {{test_file}}'
         result, request = self.run_request({api: selected}, api=api)
         work = Path(result['metrics'][api]['attempt_evidence'][0])
         self.assertEqual(selected, json.loads((work / 'requested_target.json').read_text()))

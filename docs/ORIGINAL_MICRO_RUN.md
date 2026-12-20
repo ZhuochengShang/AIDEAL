@@ -1,4 +1,6 @@
-# Original microbenchmark R0 run
+# November 16 Original microbenchmark pilot
+
+**Historical instructions.** The local pilot catalogue uses earlier API selections and adapters. For a new run, use the [four-stage guide](EXECUTION_DESIGN.md) and pass a reviewed catalogue from the target machine. An old blocked SedonaDB entry does not describe later SQL experiments.
 
 Prepared November 16, 2026. Run commands in Terminal on this Mac from
 `/Users/clockorangezoe/Documents/phd_projects/code/geoAI/AIDEAL_workflow`.

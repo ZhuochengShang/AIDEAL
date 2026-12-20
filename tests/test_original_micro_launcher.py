@@ -113,6 +113,88 @@ class OriginalMicroLauncherTests(unittest.TestCase):
             self.assertEqual(saved, (self.destination / 'configs/aideal.yaml').read_bytes())
         self.assert_original_unchanged()
 
+    def batch(self, stage, answers=(), *, specs=None, repairs=2):
+        catalog = self.root / 'catalog.yaml'
+        catalog.write_text(yaml.safe_dump(specs or {'example': self.library}))
+        argv = ['run_original_micro', stage, '--catalog', str(catalog),
+                '--output', str(self.destination.parent), '--repairs', str(repairs)]
+        with patch.object(sys, 'argv', argv), redirect_stdout(io.StringIO()), \
+             patch.dict(os.environ, {'GOOGLE_API_KEY': 'offline-test'}), \
+             patch('aideal.llm.invoke_text', side_effect=answers) as provider:
+            status = launcher.main()
+        return status, provider
+
+    def test_scan_precedes_task_selection_and_can_save_a_draft(self):
+        config = yaml.safe_load(self.config.read_text())
+        config.pop('models')
+        config.pop('files')
+        config.pop('comprehension')
+        self.config.write_text(yaml.safe_dump(config))
+        rc, provider = self.batch('--scan', specs={'example': {'base_config': str(self.config)}})
+        self.assertEqual(2, rc)
+        provider.assert_not_called()
+        row = json.loads((self.destination.parent / 'scan.json').read_text())['example']
+        self.assertEqual(['f', 'g', 'h'], row['apis'])
+        self.assertIn('API_TEST_START', Path(row['draft']).read_text())
+        self.assertFalse((self.destination / 'launch.json').exists())
+
+    def test_scan_prepare_run_and_report_with_two_repairs_then_resume(self):
+        root = self.destination.parent
+        for stage in ('--scan', '--prepare'):
+            rc, provider = self.batch(stage)
+            self.assertEqual(0, rc)
+            provider.assert_not_called()
+        setup = json.loads((root / 'preparation.json').read_text())['example']
+        self.assertEqual(('prepared', 'scaffold', 3),
+                         (setup['status'], setup['worker_check'], setup['selected']))
+        self.assertFalse((self.destination / 'result.json').exists())
+        # A prior trial can inform development but cannot reveal its solution here.
+        history = self.destination / 'logs/error_log.jsonl'
+        history.parent.mkdir(exist_ok=True)
+        history.write_text(json.dumps(dict(function='g', status='fixed', error='earlier trial',
+                                           suggested_fix_code='private_solution')) + '\n')
+        rc, provider = self.batch('--run', ['assert f(1) == 1', 'assert g(1) == 0, "current mistake"',
+                                           'assert g(1) == 2', 'assert h(1) == 0',
+                                           'assert h(1) == 2', 'assert h(1) == 3'])
+        self.assertEqual((0, 6), (rc, provider.call_count))
+        self.assertIn('current mistake', provider.call_args_list[2].args[-1])
+        self.assertNotIn('private_solution', str(provider.call_args_list))
+        report = root / 'analysis/analysis.json'
+        row = json.loads(report.read_text())['rows'][0]
+        self.assertEqual([1, 1, 1, 3], [row[k] for k in ('new_r0', 'new_r1', 'new_r2', 'accepted')])
+        self.assertTrue((root / 'analysis/index.html').is_file())
+        self.assertTrue((root / 'analysis/rounds.csv').is_file())
+        before = (root / 'summary.json').read_bytes()
+        self.assertEqual(0, self.batch('--prepare')[0])
+        self.assertEqual(before, (root / 'summary.json').read_bytes())
+        rc, provider = self.batch('--run')
+        self.assertEqual(0, rc)
+        provider.assert_not_called()
+        self.assertEqual(row, json.loads(report.read_text())['rows'][0])
+        self.assert_original_unchanged()
+
+    def test_blocked_library_has_no_score_and_does_not_prevent_other_libraries(self):
+        specs = {'absent': {'blocked': 'Worker unavailable'}, 'example': self.library}
+        rc, provider = self.batch('--run', ['assert f(1)==1', 'assert g(1)==2', 'assert h(1)==3'],
+                                  specs=specs, repairs=0)
+        self.assertEqual((2, 3), (rc, provider.call_count))
+        rows = json.loads((self.destination.parent / 'analysis/analysis.json').read_text())['rows']
+        self.assertIsNone(rows[0]['final_percent'])
+        self.assertEqual(100, rows[1]['final_percent'])
+        self.assertNotIn('new_r1', rows[1])
+
+    def test_empty_selection_blocks_before_the_first_request(self):
+        config = yaml.safe_load(self.config.read_text())
+        config['comprehension']['execute']['exclude'] = ['f', 'g', 'h']
+        self.config.write_text(yaml.safe_dump(config))
+        for stage in ('--prepare', '--run'):
+            rc, provider = self.batch(stage)
+            self.assertEqual(2, rc)
+            provider.assert_not_called()
+        self.assertFalse((self.destination / 'result.json').exists())
+        row = json.loads((self.destination.parent / 'summary.json').read_text())['example']
+        self.assertEqual('blocked_inputs', row['stage'])
+
     def test_missing_input_blocks_safely_even_when_prior_results_exist(self):
         cfg, _ = launcher.prepare(self.library, self.destination, self.model, 1)
         saved = self.destination / 'result.json'

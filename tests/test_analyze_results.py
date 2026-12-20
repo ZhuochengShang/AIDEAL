@@ -56,6 +56,53 @@ class AnalysisTests(unittest.TestCase):
                                 cwd=self.root, capture_output=True, text=True, timeout=60)
         self.assertEqual(0, result.returncode, result.stderr)
 
+    def original(self, name, repairs, selected, outcomes):
+        metrics = {str(i): (dict(status='pass', pass_round=value) if isinstance(value, int)
+                            else dict(status='fail', error_category=value))
+                   for i, value in enumerate(outcomes)}
+        providers = outcomes.count('provider-incomplete-output')
+        complete = selected == len(outcomes) and not providers
+        run = dict(max_fix_rounds=repairs, api_count=selected, complete=complete)
+        folder = self.root/name
+        folder.mkdir()
+        (folder/'result.json').write_text(json.dumps(dict(doc_source='original', run=run, metrics=metrics)))
+        return dict(status='completed' if complete else 'incomplete', repairs=repairs, selected=selected,
+                    recorded=len(metrics), provider_errors=providers, passes=sum(m['status']=='pass' for m in metrics.values()))
+
+    def test_original_batch_distinguishes_blocked_from_zero_and_counts_first_passes(self):
+        batch = {'sample': self.original('sample', 2, 4, [0, 1, 2, 'compile']),
+                 'zero': self.original('zero', 2, 1, ['compile']),
+                 'blocked': dict(status='blocked', repairs=2),
+                 'next': dict(status='not_started', repairs=2)}
+        (self.root/'blocked').mkdir()
+        (self.root/'blocked/result.json').write_text('stale evidence must not be read')
+        (self.root/'summary.json').write_text(json.dumps(batch))
+        self.cli('analyze_results.py', '--original', self.root)
+        sample, zero, blocked, waiting = analysis.rows(self.out/'rounds.csv')
+        self.assertEqual(['1','1','1','3','75.0'], [sample[key] for key in
+                         ('new_r0','new_r1','new_r2','accepted','final_percent')])
+        self.assertEqual(('0', '0.0'), (zero['accepted'],zero['final_percent']))
+        self.assertEqual(('', '', ''), (blocked['new_r0'], blocked['accepted'], waiting['final_percent']))
+        page = (self.out/'index.html').read_text()
+        for text in ('Native API acceptance', 'R0 passes', 'R1 fixes', 'R2 fixes', 'Cumulative', '75.0%', 'blocked'):
+            self.assertIn(text, page)
+        with self.assertRaisesRegex(ValueError, 'Inconsistent Original batch'):
+            analysis.save_original_report(self.root, batch, 0)
+
+    def test_original_batch_interruption_has_no_final_rate(self):
+        batch = {'a': self.original('a', 0, 3, [0, 'provider-incomplete-output']),
+                 'b': self.original('b', 0, 1, ['infra'])}
+        analysis.save_original_report(self.root, batch, 0)
+        partial, setup = analysis.rows(self.out/'rounds.csv')
+        self.assertNotIn('new_r1', partial)
+        self.assertEqual(('1', '1', ''), (partial['completed'], partial['new_r0'], partial['final_percent']))
+        self.assertEqual(('0', '', ''), (setup['completed'], setup['accepted'], setup['final_percent']))
+        self.assertNotIn('R1 fixes', (self.out/'index.html').read_text())
+        # A blocked restart must clear the old display without deleting the recorded attempts.
+        analysis.save_original_report(self.root, {'a': {'status':'blocked'}}, 0)
+        self.assertEqual('', next(analysis.rows(self.out/'rounds.csv'))['accepted'])
+        self.assertTrue((self.root/'a/result.json').is_file())
+
     def test_paused_and_resumed_demo_then_tampered_report(self):
         for pause in (True, False):
             self.cli("reproduce_demo.py", "--output", self.demo, *(["--pause-after-first"] if pause else []))

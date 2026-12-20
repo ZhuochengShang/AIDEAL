@@ -2,38 +2,46 @@
 
 AIDEAL asks a comparative question. With the same workload and repair budget, does changing the library documentation, callable aliases or error messages help the agent produce working programs?
 
-| Layer | Responsibility | Evidence |
-|---|---|---|
-| Evaluation protocol | Defines who writes the checks, which resources vary, what stays fixed and when to stop | Frozen targets, versions, controls, attempts and denominators |
-| Execution harness | Supplies inputs, builds and runs the candidate, checks results and records diagnostics | Input bindings, generated source, exit status, stdout, stderr and verdict |
-| Prompt | Tells the model which API, documents, variables and feedback it may use | Exact system and user messages and the returned program |
-
-The protocol determines what conclusions the results support. The harness makes the measurement repeatable. The prompt influences the candidate. A prompt instruction alone cannot enforce file access or establish correctness.
-
-## 1. Follow the two evaluation paths
+## 1. Inspect each library
 
 ```mermaid
 flowchart TD
-    A["Pin source, docs, API IDs, fixtures and runtime"] --> B["Check declared inputs and dependencies"]
-    B -->|Missing| X["Block setup and record the issue"]
-    B -->|Ready| C["Run reference and failure controls for the chosen workload"]
-    C -->|Invalid control| X
-    C -->|Valid| D{"Who supplies the expected behavior?"}
-    D -->|Native example| N["Agent writes example and self-check"]
-    D -->|Independent task| I["Agent writes solution. Separate checker owns expected output"]
-    N --> E["Check candidate, execute if admissible, save evidence"]
-    I --> E
-    E -->|Failed and repairs left| F["Send allowed feedback and failed program"]
-    F --> G["Agent revises its program"]
-    G --> E
-    E -->|Passed or limit reached| H["Record outcome, time and tokens"]
+    L["1 · Inspect each library<br/>Public APIs, launcher and scaffold"] --> S["2 · Prepare the study<br/>Data, model, resources, tasks and controls"]
+    L -->|Missing setup| B["Repair setup and repeat the check<br/>No trial and no score"]
+    S -->|Failed readiness check| B
+    B --> L
+    S -->|Ready| E["3 · Run one fixed condition<br/>R0 initial program"]
+    E -->|Eligible failure| F["R1 first program repair"]
+    F -->|Eligible failure| G["R2 second program repair"]
+    E -->|Pass or stop| R["4 · Report native acceptance and independent accuracy separately"]
+    F -->|Pass or stop| R
+    G --> R
+    R -.->|Development failures only| V["Validate a revised README, aliases or embedded hints"]
+    V -->|Freeze new resources| S
 ```
 
-This is the recommended study sequence. Run the [native preflight](../scripts/preflight_cluster_libraries.py) separately on the worker. Its representative controls check a known program, a deliberate assertion failure and a missing correctness witness. A direct native launch does not automatically run one reference program per API. For independent tasks, the [freeze step](../workflow/evaluation_freeze.py) validates the task controls.
+Start with a library checkout and a small project YAML in its `configs/` directory. The YAML specifies the language, source paths or a verified inventory, and the runner. A scaffold is the file that loads the library and hosts a generated program. The [scan](../scripts/run_original_micro.py) reads these settings without executing the scaffold, requesting a model or installing packages. A catalogue maps each bank name to its paths. For example,
 
-In native evaluation, a program can pass its own weak check or fail a wrong expectation. Report **native acceptance**. In [independent evaluation](INDEPENDENT_BANKS.md), the checker verifies behavior and required API use. Report **task accuracy** separately.
+```yaml
+example_python:
+  base_config: /project/configs/aideal.yaml
+  manifest: /project/selected_apis.json
+  source_link: {name: library, target: /project/library}
+```
 
-## 2. Check the configuration before generation
+Only `base_config` is needed for an initial scan. Use absolute paths on the worker. Confirm the source link matches the paths in the project YAML. A missing scaffold setting produces a draft for supported languages. Review imports, paths, test markers and checks before using it. A missing configured file or executable blocks that bank. Resolve dependencies in the library's own environment. AIDEAL does not install guessed packages into an existing runtime.
+
+```sh
+CATALOG=/path/to/reviewed-libraries.yaml
+BATCH=.local/original-two-repairs
+python3 scripts/run_original_micro.py --catalog "$CATALOG" --output "$BATCH" --scan
+```
+
+Read `scan.json` for each bank's discovered API IDs, launcher, scaffold and issues. Discovery can exceed the reviewed selection. A checked scan only confirms static checks. The worker executes trusted setup code in the next stage.
+
+## 2. Prepare the experiment and verify the worker
+
+Choose the library revision, original documents, API manifest, data, worker command, model and repair limit. The project YAML defines the worker and fixtures. The catalogue selects projects. The Original launcher binds the requested Google model for generation and repair. Credentials stay outside YAML. Configure separate development and evaluation workloads before authoring resources.
 
 The [launcher](../scripts/run_original_micro.py) resolves the project and records input identities. The [input checks](../vendor/aideal_engine/src/aideal/doc_check_inputs.py) resolve local paths, file URIs and package resources. Explicit YAML bindings override matching discovered fixtures. A repository may contain other useful files that the selected workload does not bind. A valid file may also lack a required property, such as a periodic simulation box.
 
@@ -55,7 +63,38 @@ Use `required_tools` for executables needed by the whole workload. Use `required
 
 The Python probe uses the configured worker command with `{test_file}`. A missing requirement blocks the selected batch before model generation. Record blocked targets separately and preserve the full denominator. Select unrelated targets in a separate batch to continue. Local validation cannot certify remote URIs. The offline preflight refuses to verify them.
 
-## 3. Follow a real failure
+Run preparation on the machine that will execute the programs. These commands assume the project's dependencies are installed. `--prepare` uses no model credits.
+
+```sh
+MODEL=gemini-3.1-flash-lite
+python3 scripts/run_original_micro.py --catalog "$CATALOG" --output "$BATCH" --model "$MODEL" --repairs 2 --prepare
+```
+
+Check `preparation.json` and the copied inputs under each library. Python workers run the scaffold with a fixed marker, including explicit data bindings and preamble. A Python adapter requiring a task receipt checks scaffold imports only. For Java and Scala the launcher checks the command, scaffold and archives. It requires a prebuilt runtime. Check compilation and execution separately. A successful probe cannot guarantee availability of every optional dependency, remote file or data property.
+
+Before a measured run, use a reference program that must pass and negative controls that must fail. The [cluster controls](../scripts/preflight_cluster_libraries.py) cover specific registered adapters. [SedonaDB](../scripts/sedonadb/preflight.py) has its own SQL checks. The [independent freeze](../workflow/evaluation_freeze.py) checks task controls. An ordinary native launch does not validate a reference answer for every API.
+
+## 3. Execute a fixed condition
+
+**Original documentation.** The next command uses model credits. It rechecks setup before generation. Omit `--libraries` to include every catalogue entry, or add the same selection to preparation and execution. The launcher can continue with other ready banks if one is blocked.
+
+```sh
+python3 scripts/run_original_micro.py --catalog "$CATALOG" --output "$BATCH" --model "$MODEL" --repairs 2 --run
+```
+
+The agent writes both an example and its checks. **R0** is its first program. **R1** and **R2** are new programs after failures in that trial. A pass ends the trial. Setup blocks consume no attempt. Provider interruptions pause the batch. Repeating the same command reuses finished API trials. An interrupted API can restart at R0. Earlier requests remain available for cost accounting. Use a fresh folder for a changed model, fixture, evaluator, document or repair budget. The default is zero repairs.
+
+**Independent test bank.** Prepare fixed microbenchmarks and puzzles with separate checkers. Pin the same task inputs, outputs and API requirements across conditions. The first command verifies controls and freezes the study. The second uses the configured provider and executes one unit. Omit `--max-units 1` to finish or resume the rest.
+
+```sh
+BANK=.local/independent
+python3 scripts/run_study.py --config /path/to/study.yaml --output "$BANK"
+python3 scripts/run_study.py --resume --output "$BANK" --execute --max-units 1
+```
+
+**Changing library resources.** Use development evidence to prepare a generated README (D1), verified alias wrappers and validated edits to existing exception messages. Rebuild affected versions. Cross the two documents with aliases on or off and hints on or off for eight conditions. Each starts again at R0. If development repairs leave documentation defects, diagnose those entries and freeze a revised README (D2) for a separate comparison. Keep held-out failures and expected answers out of those changes. See the [treatment workflow](TREATMENT_WORKFLOW.md).
+
+### A real failure
 
 The [prompt](../prompts/comprehension_write_exec.md) lists provided variables and asks the model to keep them. When a preamble loads objects, the model can see names such as `gro_path` without seeing the filename. The [native runner](../vendor/aideal_engine/src/aideal/doc_check_execution.py) inserts the returned statements into the scaffold. Python statements can replace values assigned earlier.
 
@@ -70,7 +109,24 @@ Under [native execution v5](../vendor/aideal_engine/src/aideal/native_execution_
 
 A setup block consumes no native generation attempt. A rejected generated program consumes its attempt. A compiler success only establishes that the generated code compiled. Runtime paths, external processes and assertions can still fail. Output directories are isolated per attempt. JVM assertions are enabled for local child runtimes. Remote executors need their own settings.
 
-## 4. Read the December 20 audit
+## 4. Read the dashboard and compare results
+
+Each native library refreshes the batch report when it finishes or pauses. The independent runner refreshes its own report after execution. Open `analysis/index.html` inside the corresponding output folder, or use `analysis/rounds.csv`. Rebuild an Original report without a model call using
+
+```sh
+python3 scripts/analyze_results.py --original "$BATCH"
+```
+
+| Question | Evidence |
+|---|---|
+| Was the environment ready? | `scan.json`, `preparation.json`, setup errors and worker control logs |
+| What did the agent do? | Per-library `execution/run_*/attempt_*/` records for the native prompt, code, output and diagnostic |
+| How much did repair help? | Count each program once at its first pass. With 4 initial passes, 2 new R1 passes and 1 new R2 pass among 10 trials, cumulative acceptance is 7/10. Repairs recovered 3 of 6 initial failures. |
+| Did the library change help? | Compare gains and regressions on matched API or task IDs at the same repair limit. Check whether a program actually used an alias or received a hint. |
+
+A native self-check measures **acceptance**. A separate checker measures **task accuracy**. Report microbenchmarks and puzzles separately. A blank rate indicates insufficient completed evidence. A zero means the completed trials produced no passes. The reviewed project dashboard is a separate export. A new batch never overwrites it.
+
+### December 20 audit
 
 The [aggregate receipt](input-audit-2026-12-20.json) covers 553 primary file errors across 31 launches from the 46 completed configurations. Each attempt had matching YAML and runtime bindings. The supplied paths existed when audited. Every saved prompt listed all supplied names and included the keep-input and no-redeclaration rules.
 
@@ -92,26 +148,19 @@ To repeat the read-only audit on the machine holding the evidence, run the follo
 python3 scripts/check_audit.py /path/to/Missing-files.csv /path/to/study
 ```
 
-## 5. Keep comparisons fair
+### Keep comparisons fair
 
 Run the same controls, input roles, model, prompt policy, checker and repair limit for each condition. R0 is the first program. R1 and R2 revise that program while resources remain fixed. D1 and D2 refer to two versions of the documentation. A [D2 revision](D2_DEVELOPMENT.md) starts new trials after development and validation. Keep held-out task answers and failures out of development.
 
 The December results precede v5. Use a fresh, versioned study directory for a new comparison. Preserve the recorded failures even when a later replay succeeds. [Review and export failures](ERROR_REVIEW.md) for a breakdown by library, configuration and round.
 
-## 6. Prepare once and replay only the affected programs
+### Replay affected programs
 
 | Stage | What happens | What counts |
 |---|---|---|
 | Environment preparation | Resolve the selected inputs, build files, runner and declared tools. Use a representative working and deliberately failing control on the worker. | A setup block carries no score. Check the latest batch summary and `setup_blocked.json`. |
 | Program execution | Run the agent's program in a private output directory. Save diagnostics, inputs, result and round. | The generated program owns invented paths, wrong argument types and its own assertions. |
 | Library usability review | Compare matched conditions. Inspect what the documentation says, what the program tried and what the library requires. | An exception alone does not establish which component caused it. |
-
-From the repository root, substitute your catalog, library ID and a new study folder. The first command makes no model requests. It checks the declared environment. It does not run a control for every API. The second rechecks the environment, then starts or resumes Original R0 and can use model credits.
-
-```sh
-python3 scripts/run_original_micro.py --catalog "$CATALOG" --libraries "$LIBRARY" --output "$BATCH" --prepare
-python3 scripts/run_original_micro.py --catalog "$CATALOG" --libraries "$LIBRARY" --output "$BATCH" --run
-```
 
 For Spark inputs that use file URIs and a local file writer, set `comprehension.execute.output_dir_format: path` in a **new** configuration. This keeps each input binding intact and passes the private output directory as a local path. The optional values are `path` and `uri`. Omitting this key preserves the existing representation.
 

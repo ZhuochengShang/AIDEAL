@@ -19,17 +19,18 @@ Open `.local/demo/analysis/index.html`. Compare the initial program, the checker
 
 For a guided review, open [AIDEAL step by step](notebooks/AIDEAL_step_by_step.ipynb) or the [RDPro walkthrough](notebooks/RDPro_stage_a_walkthrough_2026-11-25.ipynb). The published notebooks start offline. Optional study-specific cells require local evidence or runtimes.
 
-## Follow a real experiment
+## Run AIDEAL in four stages
 
-| Stage | What to inspect | Where to start |
+| Stage | What to check | Output |
 |---|---|---|
-| Select the workload | Source API identities, documentation coverage, inputs and runtime | [Inventory](docs/QUALIFIED_API_INVENTORY.md) · [Launcher](scripts/run_original_micro.py) |
-| Check the environment | Supplied data, dependencies and reference controls | [Input checks](vendor/aideal_engine/src/aideal/doc_check_inputs.py) · [Cluster controls](scripts/preflight_cluster_libraries.py) |
-| Measure native use | The model writes an example and its own checks | [Prompt](prompts/comprehension_write_exec.md) · [Native loop](vendor/aideal_engine/src/aideal/doc_check_execution.py) |
-| Develop resources | Author a README, propose aliases, validate hints against source | [README authoring](docs/README_GENERATION_RUN.md) · [Treatment workflow](docs/TREATMENT_WORKFLOW.md) |
-| Freeze an independent bank | Validate the checker and pin task, version and model settings | [Inputs](workflow/evaluation_inputs.py) · [Freeze](workflow/evaluation_freeze.py) |
-| Run matched conditions | Follow one trial in `run_unit`, then see how `run_study` schedules and resumes it | [Runner](workflow/evaluation_runner.py) · [Condition policy](workflow/evaluation_conditions.py) · [README policy](workflow/evaluation_readme.py) |
-| Analyze | Inspect per-round outcomes, requests, time and token costs | [Report](workflow/evaluation_report.py) · [Analysis](scripts/analyze_results.py) |
+| 1. Inspect the library | Scan the public APIs, locate the runner and inspect the program template (scaffold). | `scan.json` and any scaffold drafts |
+| 2. Prepare the study | Select APIs, data, model, documentation and repair limit. Check the actual worker and validate test controls. | `preparation.json` for native runs or a frozen independent bank |
+| 3. Execute | Start with Original. For each trial, stop on success or after the allowed repairs. Keep library resources fixed. | Requests, programs, diagnostics and outcomes |
+| 4. Compare | Track first passes at R0 and new recoveries at R1 and R2. Compare library changes on matched tasks. | `analysis/index.html` and `analysis/rounds.csv` |
+
+[Commands and workflow diagram](docs/EXECUTION_DESIGN.md) · [Original launcher](scripts/run_original_micro.py) · [Independent studies](scripts/run_study.py)
+
+The [Original launcher](scripts/run_original_micro.py) defaults to one initial program. Use `--repairs 2` in a new batch to allow two repairs. A different README, alias or embedded hint starts a new condition. The [independent checker](workflow/evaluation_runner.py) evaluates fixed tasks separately from programs that supply their own checks.
 
 ## Compare resources
 

@@ -174,8 +174,67 @@ def write_csv(path, records):
         writer.writerows(records)
 
 
-def save_report(data, dest):
-    from results_chart import render
+def save_original_report(output: Path, results: dict, repairs: int):
+    """Refresh only the current batch. A blocked resume can leave old result files on disk."""
+    from html import escape
+    from scripts.results_chart import STYLE, table, visual
+
+    check(results and repairs in (0,1,2), 'Expected an Original batch with up to two repairs')
+    columns = [f'new_r{i}' for i in range(repairs+1)]
+    headings = ['Library', 'Status', 'Checked / selected', 'R0 passes',
+                *[f'R{i} fixes' for i in range(1, repairs+1)], 'Cumulative', 'Acceptance']
+    records, lines = [], []
+    for name, summary in results.items():
+        check(Path(name).name == name and name not in ('', '..') and summary.get('repairs', repairs)==repairs,
+              'Inconsistent Original batch')
+        status = summary['status']
+        row = dict(group=name, status=status, selected=summary.get('selected'), completed=None,
+                   **dict.fromkeys(columns), accepted=None, final_percent=None,
+                   provider_errors=None, infrastructure=None)
+        if status in ('completed', 'incomplete'):
+            result = read(output/name/'result.json')
+            metrics = result['metrics']
+            run = result['run']
+            check(result['doc_source']=='original' and run['max_fix_rounds']==repairs
+                  and run['api_count']==row['selected'] and len(metrics)==summary['recorded'],
+                  f'{name}: saved result differs from the Original batch')
+            passed = Counter(m['pass_round'] for m in metrics.values() if m['status']=='pass')
+            check(all(i in range(repairs+1) for i in passed) and sum(passed.values())==summary['passes'],
+                  f'{name}: inconsistent first pass rounds')
+            infra = sum(m.get('error_category')=='infra' for m in metrics.values())
+            done = len(metrics)-summary['provider_errors']-infra
+            check(sum(passed.values()) <= done <= row['selected'], f'{name}: inconsistent outcomes')
+            row.update(completed=done, provider_errors=summary['provider_errors'], infrastructure=infra)
+            if done:
+                row.update({key:passed[i] for i,key in enumerate(columns)}, accepted=sum(passed.values()))
+            if status=='completed' and run['complete'] and done==row['selected'] and done:
+                row['final_percent'] = round(100*row['accepted']/done, 3)
+            else:
+                row['status'] = 'incomplete'
+        records.append(row)
+        count = f'{row["completed"]} / {row["selected"]}' if row['completed'] is not None else '—'
+        values = [escape(name), escape(row['status'].replace('_',' ')), count,
+                  *[row[k] if row[k] is not None else '—' for k in [*columns, 'accepted']]]
+        score = '—' if row['final_percent'] is None else f'{row["final_percent"]:.1f}%'
+        if row['final_percent'] is not None:
+            score += visual(row, len(columns))
+        lines.append('<tr>'+''.join(f'<td>{v}</td>' for v in [*values,score])+'</tr>')
+    title = 'Original documentation · Native API acceptance'
+    page = (f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" '
+            f'content="width=device-width,initial-scale=1"><title>{title}</title><style>{STYLE}</style>'
+            f'<main><header><h1>{title}</h1><p>The agent writes its own checks. Each program counts '
+            'once, in the round it first passed. Cumulative counts include all earlier passes.</p></header>'
+            f'<section>{table(headings,lines)}<p>Bars show first passes by round in column order. '
+            'A dash means no measurement. Rates require all selected APIs to finish. Provider and '
+            'environment errors stay unresolved.</p><a href="rounds.csv">Download CSV</a> · '
+            '<a href="../summary.json">Batch status and setup errors</a></section></main></html>')
+    save_report(dict(mode='original', rows=records, comparisons=[], failures=[]), output/'analysis', page=page)
+
+
+def save_report(data, dest, *, page=None):
+    if page is None:
+        from scripts.results_chart import render
+        page = render(data)
     dest.mkdir(exist_ok=True,parents=True)
     if any(dest.iterdir()):
         marker=dest/'analysis.json'
@@ -187,20 +246,36 @@ def save_report(data, dest):
         if data[field]:
             write_csv(dest/(filename+'.csv'),data[field])
     (dest/'analysis.json').write_text(json.dumps(data,indent=2,allow_nan=False)+'\n', encoding='utf-8')
-    (dest/'index.html').write_text(render(data), encoding='utf-8')
+    (dest/'index.html').write_text(page, encoding='utf-8')
 
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     src=p.add_mutually_exclusive_group(required=True)
+    src.add_argument('--original',type=Path,help='Regenerate analysis/ in a saved Original batch directory')
     src.add_argument('--native',type=Path,help='Manifest directory containing library-results/attempts')
     src.add_argument('--results',type=Path,help='Shared runner output directory')
     p.add_argument('--study',type=Path,help='Frozen JSON, defaults to the sibling freeze/frozen.json')
-    p.add_argument('--output',required=True,type=Path)
+    p.add_argument('--output',type=Path,help='Required with --native or --results')
     args=p.parse_args()
-    if args.native and args.study:
+    if not args.results and args.study:
         p.error('--study applies only to --results')
+    if args.original and args.output:
+        p.error('--original writes to the batch analysis/ directory')
+    if not args.original and not args.output:
+        p.error('Specify --output with --native or --results')
     try:
+        if args.original:
+            from workflow.execution import ownership
+            batch = args.original.resolve()
+            check((batch/'summary.json').is_file(), 'Original batch summary.json is missing')
+            with ownership(batch):
+                summaries = read(batch/'summary.json')
+                # Original batch summaries predating the repair option were R0 only.
+                repairs = next(iter(summaries.values()), {}).get('repairs', 0)
+                save_original_report(batch, summaries, repairs)
+            print(batch/'analysis/index.html')
+            return
         result=native(args.native) if args.native else independent(args.results,args.study)
         save_report(result,args.output)
     except (OSError,KeyError,ValueError,TypeError) as exc:

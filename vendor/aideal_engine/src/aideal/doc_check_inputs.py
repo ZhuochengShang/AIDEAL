@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 from .config import AidealConfig
 from .api_registry import target_key
+from .execution import run_command as _run_setup_command
 
 
 _FIXTURE_TYPES = {
@@ -25,6 +26,39 @@ _SUFFIXES_FOR_TYPE: dict[str, set[str]] = {}
 
 for _suf, _name in _FIXTURE_TYPES.items():
     _SUFFIXES_FOR_TYPE.setdefault(_name, set()).add(_suf)
+
+
+def _bind_scaffold(scaffold: str, language: str, data: dict, preamble: str) -> str:
+    """Render the same fixture declarations for worker checks and real attempts.
+
+    A marker can sit at module scope or inside a function. Every line of the
+    binding block must start at its indentation, including in the preamble.
+    """
+    import json
+
+    python = language.lower() == "python"
+    comment = "#" if python else "//"
+    marker = comment + " AIDEAL_DATA_BINDINGS"
+    if marker not in scaffold:
+        return scaffold  # Older scaffolds can use explicit {{KEY}} placeholders.
+    prefix = scaffold.partition(marker)[0].rpartition("\n")[2]
+    if prefix.strip() or scaffold.count(marker) != 1:
+        raise ValueError("Expected one AIDEAL_DATA_BINDINGS marker on its own line")
+    lines = []
+    for name, value in data.items():
+        if not name.isidentifier():
+            raise ValueError(f"Invalid fixture variable name: {name}")
+        literal = json.dumps(str(value), ensure_ascii=False)
+        if python:
+            lines.append(f"{name} = {literal}")
+        elif language.lower() == "java":
+            lines.append(f"String {name} = {literal};")
+        else:
+            lines.append(f"val {name} = {literal}")
+    if preamble:
+        lines.extend(["", f"{comment} pre-loaded typed inputs (comprehension.execute.preamble)",
+                      *preamble.splitlines()])
+    return scaffold.replace(marker, ("\n" + prefix).join(lines))
 
 
 def _fill_scaffold(scaffold: str, snippet: str, region: list[str], placeholders: dict) -> str:
@@ -168,7 +202,6 @@ def _check_python_requirements(cfg: AidealConfig, ex: dict, *, inventory=(), sel
     import subprocess
     import tempfile
     from pathlib import Path
-    from .execution import run_command
 
     imports = ex.get("required_imports", [])
     tools = ex.get("required_tools", [])
@@ -219,8 +252,8 @@ print({marker!r} + json.dumps(issues))
         command = (command.replace("{test_file}", str(path))
                    .replace("{work}", folder).replace("{root}", str(cfg.root)))
         try:
-            result = run_command(command, cwd=work, env=dict(os.environ),
-                                 timeout=int(ex.get("timeout_seconds") or 60))
+            result = _run_setup_command(command, cwd=path.parent, guard_dir=work, env=dict(os.environ),
+                                        timeout=int(ex.get("timeout_seconds") or 60))
         except subprocess.TimeoutExpired:
             return ["Python dependency check timed out"]
     records = [line[len(marker):] for line in result.stdout.splitlines() if line.startswith(marker)]

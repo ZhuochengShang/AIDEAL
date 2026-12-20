@@ -9,7 +9,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'vendor/aideal_engine/src'))
 from aideal.config import load_config
-from aideal.doc_check_execution import _comprehension_execute
+from aideal.doc_check_execution import _comprehension_execute, inspect_launcher, prepare_environment
 from aideal.readme_agent import ApiEntry
 
 spec = importlib.util.spec_from_file_location('launcher_fixture', ROOT / 'tests/test_original_micro_launcher.py')
@@ -44,6 +44,73 @@ class ApiRequirementsTests(unittest.TestCase):
         build.assert_not_called()
         self.assertEqual('blocked_dependencies', report['status'])
         self.assertIn('Missing executable missing_test_tool', report['details']['error'])
+
+    def test_scan_is_static_and_checks_worker_behind_env_and_build_steps(self):
+        self.ex.update(build='never-build', preamble='auto')
+        with patch('subprocess.Popen', side_effect=AssertionError('scan started a process')), \
+             patch('aideal.llm.invoke_text', side_effect=AssertionError('scan used a model')):
+            report = inspect_launcher(self.cfg)
+            self.assertEqual('checked', report['status'])
+            self.assertEqual(sys.executable, report['launcher'])
+            with patch.dict(self.ex, command=f'env -u PYTHONPATH -u PYTHONHOME OMP_NUM_THREADS=1 "{sys.executable}" {{test_file}}'):
+                self.assertEqual(sys.executable, inspect_launcher(self.cfg)['launcher'])
+            self.assertEqual(['# START', '# END'], report['region'])
+            for cmd in ('missing_aideal_worker {test_file}', 'env PATH=/nowhere python {test_file}',
+                        'mkdir -p {work}/classes && missing_aideal_java {test_file}'):
+                with self.subTest(command=cmd), patch.dict(self.ex, command=cmd):
+                    blocked = inspect_launcher(self.cfg)
+                    self.assertEqual('blocked_setup', blocked['status'])
+                    self.assertIn('launcher', blocked['issues'][0])
+
+    def test_invalid_regions_and_missing_launcher_stop_before_any_model_or_probe(self):
+        for change in ({'region': ['# END', '# START']}, {'region': ['# START', '# absent']},
+                       {'region': []}, {'command': 'no_such_aideal_worker {test_file}'},
+                       {'test_filename': '../escaped.py'}):
+            with self.subTest(change=change), patch.dict(self.ex, change), \
+                 patch('aideal.llm.invoke_text') as model, patch('subprocess.Popen') as worker:
+                report = self.evaluate(['f'])
+                self.assertEqual('blocked_setup', report['status'])
+                self.assertIsNone(report['score'])
+                model.assert_not_called()
+                worker.assert_not_called()
+
+    def test_worker_catches_undeclared_scaffold_import_and_never_calls_auto_preamble(self):
+        self.ex.update(preamble='auto', io_hints='auto')
+        scaffold = self.cfg.root / self.ex['scaffold']
+        scaffold.write_text('import missing_aideal_scaffold_module\n' + scaffold.read_text())
+        with patch('aideal.doc_check_execution._resolve_preamble') as preamble, \
+             patch('aideal.llm.invoke_text') as model:
+            report = self.evaluate(['f'])
+        self.assertEqual('blocked_setup', report['status'])
+        self.assertIn('missing_aideal_scaffold_module', report['details']['error'])
+        self.assertEqual(0, report['run']['attempted_api_count'])
+        self.assertIsNone(report['score'])
+        model.assert_not_called()
+        preamble.assert_not_called()
+
+    def test_probe_and_real_attempt_render_top_level_fixture_and_preamble(self):
+        sample = self.cfg.root / 'quoted "file".txt'
+        sample.write_text('example')
+        self.ex.update(sample_data={'input_file': sample.name},
+                       preamble='from pathlib import Path\nassert Path(input_file).read_text() == "example"\n'
+                                'Path(output_dir, "isolated.txt").write_text("ready")')
+        report = self.evaluate(['f'])
+        self.assertTrue(report['passed'], report)
+        evidence = Path(report['metrics']['f']['attempt_evidence'][0])
+        self.assertEqual('ready', (evidence / 'output/isolated.txt').read_text())
+        self.assertFalse(list((self.cfg.root / self.ex['work_dir']).glob('preflight-*')))
+
+    def test_adapter_import_probe_avoids_creating_fake_task_evidence(self):
+        adapter = self.cfg.root / 'adapter.py'
+        adapter.write_text('raise AssertionError("Only invoke on genuine attempts")')
+        (self.cfg.root / 'adapter_support.py').write_text('VALUE = 42')
+        (self.cfg.root / self.ex['scaffold']).write_text(
+            'from adapter_support import VALUE\nif __name__ == "__main__":\n'
+            '    raise AssertionError("No task metadata")\n    # START\n    # END\n')
+        self.ex.update(command=f'"{sys.executable}" "{adapter}" "{{test_file}}"')
+        setup = prepare_environment(self.cfg, [ApiEntry('f', '', '', '')], 0, 42, 'original')
+        self.assertEqual('adapter_imports', setup['python_probe'])
+        self.assertFalse(list(self.cfg.root.rglob('requested_target.json')))
 
     def test_selection_matches_execution_without_changing_manifest(self):
         for scope, sample in [({'include': ['f']}, 0), ({'exclude': ['g']}, 0), ({}, 1)]:

@@ -11,7 +11,8 @@ from .readme_format import api_storage_key
 from .config import AidealConfig
 from .api_registry import target_key
 from .error_log import ErrorLog, new_run_id
-from .execution import exclusive_work_dir
+# A trace can observe audience program executions separately from setup probes.
+from .execution import exclusive_work_dir, run_command as _run_setup_command
 from .native_execution_contract import (
     execution_contract, assertion_environment, isolate_output_bindings, rebind_output_text,
     native_check_passed, native_witness_issue, input_path_issue,
@@ -19,7 +20,7 @@ from .native_execution_contract import (
 from .readme_agent import public_api_details, public_api_surface
 from .doc_check_sources import _build_catalogue_context
 from .doc_check_inputs import (
-    _check_python_requirements, preloaded_path_roles,
+    _bind_scaffold, _check_python_requirements, preloaded_path_roles,
     _execute_sample_data, _fill_scaffold, _owner_map, _receiver_hint,
     _resolve_io_hints, _resolve_preamble, _strip_fences,
 )
@@ -163,31 +164,105 @@ def _execution_targets(cfg, ex, inventory, sample, seed):
     return inventory
 
 
-def _prepare_command(cfg, ex):
-    """Build once and check the runner, scaffold and archives before any LLM work.
-
-    Return the scaffold and command template with shared dependencies resolved.
-    Attempt-specific paths are assigned only when the program is about to run.
-    """
-    import glob
+def _launcher_path(command, root):
+    """Inspect launchers in the configured compile/run chain without running it."""
     import os
     import shlex
-    import subprocess
+    import shutil
+    from pathlib import Path
+
+    launcher = None
+    pending = True
+    in_env = False
+    search = default = os.environ.get("PATH", os.defpath)
+    tokens = iter(shlex.split(command))
+    for token in tokens:
+        if token in {"&&", "||", ";", "|", "("}:
+            pending, in_env, search = True, False, default
+            continue
+        if not pending:
+            continue
+        # Cluster launchers clear inherited Python settings before selecting
+        # the library interpreter, e.g. env -u PYTHONPATH /venv/bin/python.
+        if in_env and token in ("-u", "--unset"):
+            if not re.fullmatch(r"[A-Za-z_]\w*", next(tokens, "")):
+                raise ValueError("Missing variable name after env -u")
+            continue
+        if in_env and (token in ("--", "-i", "--ignore-environment") or token.startswith("--unset=")):
+            continue
+        token = token.replace("{root}", str(root))
+        if re.match(r"^[A-Za-z_]\w*=", token):
+            key, value = token.split("=", 1)
+            if key == "PATH":
+                search = value.replace("${PATH}", search).replace("$PATH", search)
+            continue
+        pending = False
+        if token == "cd":
+            continue
+        path = shutil.which(token, path=search)
+        if not path:
+            raise ValueError(f"Cannot execute configured launcher: {token}")
+        if Path(token).name == "env":
+            pending = in_env = True
+            continue
+        launcher = path
+    if pending or launcher is None:
+        raise ValueError("The execution command is missing a launcher")
+    return launcher
+
+
+def _scaffold_region(cfg, ex, scaffold):
+    """Do not silently append a test outside its function if a marker is missing."""
+    prefix = "#" if cfg.language.lower() == "python" else "//"
+    region = ex.get("region", [f"{prefix} TODO API_TEST_START", f"{prefix} TODO API_TEST_END"])
+    if (not isinstance(region, (list, tuple)) or len(region) != 2
+            or not all(isinstance(mark, str) and mark.strip() and scaffold.count(mark) == 1
+                       for mark in region) or scaffold.index(region[0]) >= scaffold.index(region[1])):
+        raise ValueError("Scaffold requires one start and one end marker in order (execute.region)")
+    return list(region)
+
+
+def _launcher_inputs(cfg, ex):
+    """Shared static checks for the read-only scan and trusted preparation."""
     from pathlib import Path
 
     command = ex.get("command", "")
     if not command or not ex.get("scaffold"):
         raise ValueError("Configure comprehension.execute.command and scaffold")
+    if not isinstance(command, str) or not any(p in command for p in ("{test_file}", "{scala_file}")):
+        raise ValueError("The execution command must use {test_file} or {scala_file}")
+    filename = ex.get("test_filename", "ApiTest.scala")
+    if not isinstance(filename, str) or Path(filename).name != filename or filename in ("", ".", ".."):
+        raise ValueError("execute.test_filename must be a filename")
     scaffold_file = (cfg.root / ex["scaffold"]).resolve()
     if not scaffold_file.is_file():
         raise ValueError(f"Scaffold not found: {scaffold_file}")
     scaffold = scaffold_file.read_text(encoding="utf-8")
-    # Catch an explicit missing interpreter before generating a paid example.
-    tokens = shlex.split(command)
-    if not tokens:
-        raise ValueError("The execution command is empty")
-    if os.path.isabs(tokens[0]) and not (Path(tokens[0]).is_file() and os.access(tokens[0], os.X_OK)):
-        raise ValueError(f"Cannot execute configured launcher: {tokens[0]}")
+    region = _scaffold_region(cfg, ex, scaffold)
+    launcher = _launcher_path(command, cfg.root)
+    return scaffold_file, scaffold, launcher, region
+
+
+def inspect_launcher(cfg):
+    """Inspect files and PATH only. Never build, run a scaffold, or call a model."""
+    ex = (cfg.comprehension or {}).get("execute") or {}
+    report = dict(language=cfg.language, scaffold_file=None, launcher=None, region=[], issues=[])
+    try:
+        path, _, launcher, region = _launcher_inputs(cfg, ex)
+    except (OSError, TypeError, ValueError) as exc:
+        return dict(report, status="blocked_setup", issues=[str(exc)])
+    return dict(report, status="checked", scaffold_file=str(path), launcher=launcher, region=region)
+
+
+def _prepare_command(cfg, ex):
+    """Validate the launcher and build once, before requesting programs."""
+    import glob
+    import shlex
+    import subprocess
+    from pathlib import Path
+
+    scaffold_file, scaffold, _, _ = _launcher_inputs(cfg, ex)
+    command = ex["command"]
 
     build_dir = (cfg.root / ex.get("build_cwd", ".")).resolve()
     if ex.get("build"):
@@ -238,6 +313,62 @@ def _blocked_execution(doc_source, count, status, problem):
     }
 
 
+def _placeholders(cfg, ex):
+    """Resolve the legacy {{KEY}} bindings identically in setup and execution."""
+    def resolve(value):
+        v = str(value)
+        return str((cfg.root / v).resolve()) if not v.startswith("/") and "/" in v else v
+    return {k: resolve(v) for k, v in (ex.get("placeholders") or {}).items()}
+
+
+def _probe_python_scaffold(cfg, ex, command, scaffold, region, sample_data, placeholders):
+    """Run a fixed setup marker once in the trusted worker, without a provider.
+
+    A Python adapter that checks a per-task receipt cannot run before a task
+    exists. In that case load the scaffold modules with its interpreter and
+    leave the task-specific checks to the adapter's separate controls.
+    """
+    import os
+    from pathlib import Path
+    import shlex
+    import tempfile
+    marker = "__AIDEAL_SCAFFOLD_READY__"
+    work = (cfg.root / ex.get("work_dir", ".aideal_exec")).resolve()
+    work.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="preflight-", dir=work) as folder:
+        directory = Path(folder)
+        test = directory / ex.get("test_filename", "ApiTest.scala")
+        data, values, receipt = isolate_output_bindings(
+            sample_data, directory, placeholders, ex.get("output_bindings"))
+        # Automatic preambles require a model and belong to the next stage.
+        preamble = (ex.get("preamble") or "").strip()
+        if preamble.lower() == "auto":
+            preamble = ""
+        template = _bind_scaffold(rebind_output_text(scaffold, receipt), cfg.language,
+                                  data, rebind_output_text(preamble, receipt))
+        test.write_text(_fill_scaffold(template, f"print({marker!r})", region, values), encoding="utf-8")
+        cmd = (command.replace("{test_file}", str(test)).replace("{scala_file}", str(test))
+               .replace("{work}", folder).replace("{root}", str(cfg.root)))
+        tokens = shlex.split(cmd)
+        mode = "scaffold"
+        if len(tokens) >= 3 and tokens[-1] == str(test) and tokens[-2].endswith(".py"):
+            adapter = Path(tokens[-2])
+            if not adapter.is_file():
+                raise ValueError(f"Python adapter not found: {adapter}")
+            # Use the wrapper's import directory without creating a fictitious
+            # requested_target.json or passing a dummy program to its scorer.
+            probe = (f"import runpy, sys\nsys.path.insert(0, {str(adapter.parent)!r})\n"
+                     f"runpy.run_path({str(test)!r})\nprint({marker!r})")
+            cmd = shlex.join(tokens[:-2] + ["-c", probe])
+            mode = "adapter_imports"
+        result = _run_setup_command(cmd, cwd=directory, guard_dir=work, env=dict(os.environ),
+                                    timeout=int(ex.get("timeout_seconds") or 60))
+        if result.returncode or marker not in result.stdout.splitlines():
+            detail = result.stderr.strip().splitlines()[-1:] or ["setup marker not reached"]
+            raise ValueError(f"Python scaffold probe failed (exit {result.returncode}): {detail[0][:400]}")
+    return mode
+
+
 def prepare_environment(cfg, inventory, sample, seed, doc_source):
     """Check the selected workload without a model call or a program verdict.
 
@@ -258,6 +389,9 @@ def prepare_environment(cfg, inventory, sample, seed, doc_source):
         require_runtime_ready(runtime_profile)
     manifest_inventory_n = len(inventory)
     selected = _execution_targets(cfg, ex, inventory, sample, seed)
+    if not selected:
+        return _blocked_execution(doc_source, manifest_inventory_n, "blocked_inputs",
+                                  "No targets remain after applying selection rules")
     try:
         scaffold_file, scaffold, cmd_template = _prepare_command(cfg, ex)
     except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
@@ -277,7 +411,17 @@ def prepare_environment(cfg, inventory, sample, seed, doc_source):
         return _blocked_execution(doc_source, manifest_inventory_n, "blocked_dependencies",
                                   " | ".join(issues))
 
+    region = _scaffold_region(cfg, ex, scaffold)
+    placeholders = _placeholders(cfg, ex)
+    probe = None
+    if cfg.language.lower() == "python":
+        try:
+            probe = _probe_python_scaffold(cfg, ex, cmd_template, scaffold, region, sample_data, placeholders)
+        except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+            return _blocked_execution(doc_source, manifest_inventory_n, "blocked_setup", str(exc))
+
     return {"status": "ready", "runtime_profile": runtime_profile, "selected": selected,
+            "region": region, "placeholders": placeholders, "python_probe": probe,
             "scaffold_file": scaffold_file, "scaffold": scaffold, "command": cmd_template,
             "sample_data": sample_data, "available_inputs": available_inputs}
 
@@ -304,7 +448,7 @@ def _comprehension_execute(cfg: AidealConfig, inventory, sample, seed, doc_sourc
     from .llm import usage_snapshot, usage_delta
     import time as _time
 
-    # Stage 1. A setup failure must never enter the repair loop or score.
+    # Recheck Stage 2 inputs on the worker. Setup failures have no score.
     setup = prepare_environment(cfg, inventory, sample, seed, doc_source)
     if setup["status"] != "ready":
         return setup
@@ -317,30 +461,17 @@ def _comprehension_execute(cfg: AidealConfig, inventory, sample, seed, doc_sourc
     sample_data, available_inputs = setup["sample_data"], setup["available_inputs"]
     cmd_template = setup["command"]
 
-    # Stage 2. Generate the candidate only after setup passes. A bad path
+    # Stage 3. Generate the candidate only after setup passes. A bad path
     # introduced by a candidate remains part of its own execution history.
-    region = ex.get("region", ["// TODO API_TEST_START", "// TODO API_TEST_END"])
-
-    def _resolve(v):
-        v = str(v)
-        return str((cfg.root / v).resolve()) if (not v.startswith("/") and "/" in v) else v
-
+    region = setup["region"]
     _lang = cfg.language.lower()
     _is_py = _lang == "python"
     _is_java = _lang == "java"
-    bindings = "\n    ".join(
-        (f'{k} = r"{p}"' if _is_py else
-         f'String {k} = "{p}";' if _is_java else
-         f'val {k} = "{p}"')
-        for k, p in sample_data.items())
     # A preamble can load typed inputs before the generated snippet runs.
     # The prompt lists recognized variables and path names, so it may hide
     # literal paths. Generated code can still misuse a path or invent one.
     preamble = _resolve_preamble(cfg, ex, sample_data)   # 'auto' -> LLM-generated, cached
     if preamble:
-        _cmt = "#" if _is_py else "//"
-        bindings += (f"\n\n    {_cmt} pre-loaded typed inputs (comprehension.execute.preamble)\n    "
-                     + "\n    ".join(preamble.splitlines()))
         if _is_py:
             preloaded = re.findall(
                 r"^\s*(\w+)\s*(?::\s*\w+)?\s*=\s*(?:.*?#\s*type:\s*(.+))?",
@@ -359,7 +490,7 @@ def _comprehension_execute(cfg: AidealConfig, inventory, sample, seed, doc_sourc
                 + ", ".join(sample_data) + ")"
                 + preloaded_path_roles(sample_data, ex.get("output_bindings")))
     # legacy {{KEY}} placeholders still supported
-    placeholders = {k: _resolve(v) for k, v in (ex.get("placeholders", {}) or {}).items()}
+    placeholders = setup["placeholders"]
     error_marker = ex.get("error_marker", "")
     # A native correctness witness must name this exact API on stdout.
     # This gate checks emitted evidence; it does not independently establish
@@ -557,6 +688,7 @@ def _comprehension_execute(cfg: AidealConfig, inventory, sample, seed, doc_sourc
         last = {}
         last_run = {"stdout": "", "stderr": "", "exit_code": None}
         rounds_trace: list[dict] = []
+        trial_failures = []
         prompt_hashes = []
         attempt_evidence = []
         prev_sig, same_sig = None, 0   # stuck detector state (per API)
@@ -571,10 +703,9 @@ def _comprehension_execute(cfg: AidealConfig, inventory, sample, seed, doc_sourc
             (work_api / "requested_target.json").write_text(_json.dumps(
                 requested_target, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
         for attempt in range(1 + max_fix_rounds):
-            # A condition's first attempt must be documentation-only. Historical
-            # error-log feedback would leak earlier treatments into A1/A2 even
-            # with max_fix_rounds=0. Only an actual retry may see failures.
-            known = [] if attempt == 0 else log.failures_for(entry.name)
+            # Only this program's earlier attempts may guide its repairs.
+            # The project log also contains other trials and interrupted runs.
+            known = ErrorLog.format_failures(entry.name, trial_failures[-4:])
             # Keep each delivered request and answer, including failed provider
             # calls. Continue numbering on resume so earlier evidence is immutable.
             previous_attempts = [int(p.name[8:]) for p in work_api.glob("attempt_*")
@@ -593,7 +724,6 @@ def _comprehension_execute(cfg: AidealConfig, inventory, sample, seed, doc_sourc
             # cannot turn another task's output filename into a directory.
             attempt_data, attempt_placeholders, output_receipt = isolate_output_bindings(
                 sample_data, evidence_dir, placeholders, ex.get("output_bindings"))
-            attempt_bindings = rebind_output_text(bindings, output_receipt)
             attempt_inputs = rebind_output_text(available_inputs, output_receipt)
             # State the representation as well as the destination. JVM local
             # filesystem constructors and URI-aware APIs accept different inputs.
@@ -687,8 +817,9 @@ def _comprehension_execute(cfg: AidealConfig, inventory, sample, seed, doc_sourc
                            task=task, status="fail", function=entry.name,
                            error_category=cat, error=msg[:500], round=attempt)
                 break
-            attempt_scaffold = rebind_output_text(scaffold, output_receipt).replace(
-                "// AIDEAL_DATA_BINDINGS", attempt_bindings).replace("# AIDEAL_DATA_BINDINGS", attempt_bindings)
+            attempt_scaffold = _bind_scaffold(
+                rebind_output_text(scaffold, output_receipt), cfg.language, attempt_data,
+                rebind_output_text(preamble, output_receipt))
             scala = _fill_scaffold(attempt_scaffold, snippet, region, attempt_placeholders)
             if _is_py:
                 from .evaluation_scope import bind_python_scaffold_inputs
@@ -779,11 +910,12 @@ def _comprehension_execute(cfg: AidealConfig, inventory, sample, seed, doc_sourc
                                  "error": msg[:160],
                                  **({"codebase_frames": frames} if frames else {})})
             _sys.stderr.write(f"  [{entry.name}] round {attempt}: FAIL [{cat}] {msg[:90]}\n"); _sys.stderr.flush()
-            log.append(run_id=run_id, step="readme-exec-test", language=cfg.language,
-                       task=task, status="fail", function=entry.name,
-                       error_category=cat, error=msg, root_cause=locus,
-                       code=snippet.strip()[:1000], suggested_fix_code=fix_hint,
-                       round=attempt)
+            failure = log.append(
+                run_id=run_id, step="readme-exec-test", language=cfg.language,
+                task=task, status="fail", function=entry.name,
+                error_category=cat, error=msg, root_cause=locus,
+                code=snippet.strip()[:1000], suggested_fix_code=fix_hint, round=attempt)
+            trial_failures.append(failure)
             # infra (missing jar) won't be fixed by rewriting the snippet — stop
             # retrying and don't spam the log with identical dependency failures.
             if cat == "infra":
