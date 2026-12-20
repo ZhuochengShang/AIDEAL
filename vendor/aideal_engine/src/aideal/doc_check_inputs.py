@@ -212,6 +212,7 @@ for tool in {tools!r}:
         issues.append("Missing executable " + tool)
 print({marker!r} + json.dumps(issues))
 """
+    work.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="preflight-", dir=work) as folder:
         path = Path(folder) / "check_dependencies.py"
         path.write_text(probe, encoding="utf-8")
@@ -447,7 +448,17 @@ def _execute_sample_data(cfg: AidealConfig, ex: dict) -> tuple[dict[str, str], s
     configured = dict(_discover_fixtures(cfg, ex))
     configured.update(ex.get("sample_data", {}) or {})
     configured.setdefault("output_dir", ex.get("output_dir", "/tmp/aideal_apitest_out"))
+    # Spark can read URI fixtures while a local writer needs a filesystem
+    # path. An explicit choice affects only the isolated writable directory.
+    output_format = ex.get("output_dir_format")
+    if output_format not in (None, "path", "uri"):
+        raise ValueError("execute.output_dir_format must be path or uri")
     sample_data = {k: _as_uri(_resolve(v)) for k, v in configured.items()}
+    if output_format:
+        directory = fixture_input_paths({"output": sample_data["output_dir"]})["output"]
+        if directory is None:
+            raise ValueError("An isolated output directory must be local")
+        sample_data["output_dir"] = directory.as_uri() if output_format == "uri" else str(directory)
     available_inputs = "\n".join(f"- {k} = {p}" for k, p in sample_data.items()) or "(none configured)"
     # type/existence check on the input paths (raster_tif must be a .tif, etc.) so a
     # bad binding is caught here, not as an opaque Scala error deep in the run.

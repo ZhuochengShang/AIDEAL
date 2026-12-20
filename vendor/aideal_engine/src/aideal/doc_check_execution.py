@@ -163,6 +163,125 @@ def _execution_targets(cfg, ex, inventory, sample, seed):
     return inventory
 
 
+def _prepare_command(cfg, ex):
+    """Build once and check the runner, scaffold and archives before any LLM work.
+
+    Return the scaffold and command template with shared dependencies resolved.
+    Attempt-specific paths are assigned only when the program is about to run.
+    """
+    import glob
+    import os
+    import shlex
+    import subprocess
+    from pathlib import Path
+
+    command = ex.get("command", "")
+    if not command or not ex.get("scaffold"):
+        raise ValueError("Configure comprehension.execute.command and scaffold")
+    scaffold_file = (cfg.root / ex["scaffold"]).resolve()
+    if not scaffold_file.is_file():
+        raise ValueError(f"Scaffold not found: {scaffold_file}")
+    scaffold = scaffold_file.read_text(encoding="utf-8")
+    # Catch an explicit missing interpreter before generating a paid example.
+    tokens = shlex.split(command)
+    if not tokens:
+        raise ValueError("The execution command is empty")
+    if os.path.isabs(tokens[0]) and not (Path(tokens[0]).is_file() and os.access(tokens[0], os.X_OK)):
+        raise ValueError(f"Cannot execute configured launcher: {tokens[0]}")
+
+    build_dir = (cfg.root / ex.get("build_cwd", ".")).resolve()
+    if ex.get("build"):
+        build_tokens = shlex.split(ex["build"])
+        if not build_tokens:
+            raise ValueError("The build command is empty")
+        build = subprocess.run(build_tokens, cwd=build_dir, capture_output=True,
+                               text=True, timeout=int(ex.get("build_timeout_seconds") or 1800))
+        if build.returncode:
+            raise ValueError(f"Project build failed (exit {build.returncode}): {build.stderr[-400:]}")
+
+    def archives(key, directory):
+        pattern = ex.get(key)
+        if not pattern:
+            return []
+        paths = sorted(p for p in glob.glob(str(directory / pattern)) if Path(p).is_file())
+        if not paths:
+            raise ValueError(f"No files matched comprehension.execute.{key}: {pattern}")
+        return paths
+
+    # Java and Scala use different separators for Spark JARs and the classpath.
+    uber = archives("uberjar", build_dir)
+    jars = archives("jars", cfg.root)
+    spark = archives("spark_jars", cfg.root)
+    if "{uberjar}" in command and not uber:
+        raise ValueError("The command requires an uberjar")
+    if "{classpath}" in command and not spark:
+        try:
+            import pyspark
+        except ImportError:
+            pass
+        else:
+            spark = sorted(glob.glob(str(Path(pyspark.__file__).parent / "jars/*.jar")))
+    command = (command.replace("{uberjar}", uber[-1] if uber else "")
+               .replace("{jars}", ",".join(jars))
+               .replace("{classpath}", ":".join(jars + spark + uber)))
+    return scaffold_file, scaffold, command
+
+
+def _blocked_execution(doc_source, count, status, problem):
+    """A blocked environment has no attempted programs and no measured score."""
+    return {
+        "check": "comprehension", "mode": "execute", "doc_source": doc_source,
+        "status": status, "passed": False, "score": None, "score_with_infra": None,
+        "run": {"complete": False, "attempted_api_count": 0, "manifest_api_count": count},
+        "metrics": {}, "sample_data_warnings": [problem] if status == "blocked_inputs" else [],
+        "details": {"error": problem},
+    }
+
+
+def prepare_environment(cfg, inventory, sample, seed, doc_source):
+    """Check the selected workload without a model call or a program verdict.
+
+    Both the offline preparation command and the real worker use this step.
+    Keep the full manifest for provenance, even for a sampled run.
+    """
+    import subprocess
+
+    ex = cfg.comprehension.get("execute", {}) if cfg.comprehension else {}
+    runtime_profile = None
+    if ex.get("runtime_profile"):
+        # Optional repository operator support; ordinary standalone engine use
+        # does not import workflow modules. Verify before spending model tokens.
+        from workflow.runtime_profile import (load_runtime_profile, verify_runtime_profile,
+                                              require_runtime_ready)
+        runtime_profile = load_runtime_profile((cfg.root / ex["runtime_profile"]).resolve())
+        verify_runtime_profile(runtime_profile, command=ex.get("command", ""))
+        require_runtime_ready(runtime_profile)
+    manifest_inventory_n = len(inventory)
+    selected = _execution_targets(cfg, ex, inventory, sample, seed)
+    try:
+        scaffold_file, scaffold, cmd_template = _prepare_command(cfg, ex)
+    except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+        return _blocked_execution(doc_source, manifest_inventory_n, "blocked_setup", str(exc))
+    try:
+        sample_data, available_inputs, sample_data_warnings = _execute_sample_data(cfg, ex)
+    except (OSError, ImportError, ValueError) as exc:
+        sample_data_warnings = [str(exc) or type(exc).__name__]
+    if sample_data_warnings:
+        return _blocked_execution(doc_source, manifest_inventory_n, "blocked_inputs",
+                                  " | ".join(sample_data_warnings))
+    try:
+        issues = _check_python_requirements(cfg, ex, inventory=inventory, selected=selected)
+    except (OSError, ImportError, ValueError) as exc:
+        issues = [str(exc) or type(exc).__name__]
+    if issues:
+        return _blocked_execution(doc_source, manifest_inventory_n, "blocked_dependencies",
+                                  " | ".join(issues))
+
+    return {"status": "ready", "runtime_profile": runtime_profile, "selected": selected,
+            "scaffold_file": scaffold_file, "scaffold": scaffold, "command": cmd_template,
+            "sample_data": sample_data, "available_inputs": available_inputs}
+
+
 @exclusive_work_dir
 def _comprehension_execute(cfg: AidealConfig, inventory, sample, seed, doc_source: str,
                            show_code: bool = False, class_context: bool = False,
@@ -177,9 +296,7 @@ def _comprehension_execute(cfg: AidealConfig, inventory, sample, seed, doc_sourc
     See native_check_passed for the rule shared with saved program replay.
     """
     import os
-    import shlex
     import subprocess
-    import tempfile
     from pathlib import Path
     from .llm import invoke_text
     from .prompts import load as load_prompt
@@ -187,117 +304,27 @@ def _comprehension_execute(cfg: AidealConfig, inventory, sample, seed, doc_sourc
     from .llm import usage_snapshot, usage_delta
     import time as _time
 
-    ex = cfg.comprehension.get("execute", {}) if cfg.comprehension else {}
-    runtime_profile = None
-    if ex.get("runtime_profile"):
-        # Optional repository operator support; ordinary standalone engine use
-        # does not import workflow modules. Verify before spending model tokens.
-        from workflow.runtime_profile import (load_runtime_profile, verify_runtime_profile,
-                                              require_runtime_ready)
-        runtime_profile = load_runtime_profile((cfg.root / ex["runtime_profile"]).resolve())
-        verify_runtime_profile(runtime_profile, command=ex.get("command", ""))
-        require_runtime_ready(runtime_profile)
+    # Stage 1. A setup failure must never enter the repair loop or score.
+    setup = prepare_environment(cfg, inventory, sample, seed, doc_source)
+    if setup["status"] != "ready":
+        return setup
+    ex = cfg.comprehension["execute"]
     manifest_inventory_n = len(inventory)
-    cmd_template = ex.get("command", "")
-    scaffold_path = ex.get("scaffold", "")
-    if not cmd_template or not scaffold_path:
-        return {"check": "comprehension", "mode": "execute", "passed": False, "score": 0.0,
-                "details": {"error": "configure comprehension.execute.{command,scaffold} in aideal.yaml"}}
-    scaffold_file = (cfg.root / scaffold_path).resolve()
-    if not scaffold_file.exists():
-        return {"check": "comprehension", "mode": "execute", "passed": False, "score": 0.0,
-                "details": {"error": f"scaffold not found: {scaffold_file}"}}
-    scaffold = scaffold_file.read_text(encoding="utf-8", errors="ignore")
+    runtime_profile = setup["runtime_profile"]
+    if runtime_profile is not None:
+        from workflow.runtime_profile import verify_runtime_profile, require_runtime_ready
+    scaffold_file, scaffold = setup["scaffold_file"], setup["scaffold"]
+    sample_data, available_inputs = setup["sample_data"], setup["available_inputs"]
+    cmd_template = setup["command"]
+
+    # Stage 2. Generate the candidate only after setup passes. A bad path
+    # introduced by a candidate remains part of its own execution history.
     region = ex.get("region", ["// TODO API_TEST_START", "// TODO API_TEST_END"])
-
-    # Build the project's own uberjar ONCE, then run snippets against that single
-    # jar (no hand-listed dependency jars). build runs in build_cwd; {uberjar}
-    # in the command is replaced with the resolved jar path.
-    import glob as _glob
-    build_cwd = (cfg.root / ex.get("build_cwd", ".")).resolve()
-    build_cmd = ex.get("build", "")
-    build_info = None
-    if build_cmd:
-        try:
-            bp = subprocess.run(shlex.split(build_cmd), cwd=build_cwd, capture_output=True,
-                                text=True, timeout=int(ex.get("build_timeout_seconds", 1800) or 1800))
-        except FileNotFoundError as e:
-            return {"check": "comprehension", "mode": "execute", "passed": False, "score": 0.0,
-                    "details": {"error": f"build tool not found ({e.filename}). Install Maven on "
-                                "PATH, or set comprehension.execute.build: '' and point `uberjar` "
-                                "at a prebuilt jar."}}
-        except subprocess.TimeoutExpired:
-            return {"check": "comprehension", "mode": "execute", "passed": False, "score": 0.0,
-                    "details": {"error": "project build timed out"}}
-        build_info = {"exit_code": bp.returncode, "stderr_tail": bp.stderr[-400:]}
-        if bp.returncode != 0:
-            return {"check": "comprehension", "mode": "execute", "passed": False, "score": 0.0,
-                    "details": {"error": "project build failed", "build": build_info}}
-    uberjar = ""
-    uber_list: list[str] = []
-    if ex.get("uberjar"):
-        uber_list = sorted(_glob.glob(str(build_cwd / ex["uberjar"])))
-        uberjar = uber_list[-1] if uber_list else ""
-    # A glob of a prebuilt distribution's lib/*.jar — comma-joined as {jars}
-    # (spark-submit --jars), colon-joined into {classpath} (scalac) below.
-    jars = ""
-    beast_jars_list: list[str] = []
-    if ex.get("jars"):
-        jg = str(ex["jars"])
-        beast_jars_list = sorted(_glob.glob(jg if jg.startswith("/") else str(cfg.root / jg)))
-        if not beast_jars_list:
-            return {"check": "comprehension", "mode": "execute", "passed": False, "score": 0.0,
-                    "details": {"error": f"no jars matched comprehension.execute.jars: {jg}"}}
-        jars = ",".join(beast_jars_list)
-
-    # {classpath} for scalac (COLON-separated): Spark jars + beast jars + the
-    # uber jar (the uber carries JTS/GeoTools types so generated snippets that
-    # reference them still compile). Runtime deps come from --packages.
-    spark_jars: list[str] = []
-    spark_jars_glob = ex.get("spark_jars", "")
-    if spark_jars_glob:
-        sjg = str(spark_jars_glob)
-        spark_jars = sorted(_glob.glob(
-            sjg if sjg.startswith("/") else str(cfg.root / sjg)))
-        if not spark_jars:
-            return {"check": "comprehension", "mode": "execute", "passed": False,
-                    "score": 0.0, "details": {
-                        "error": f"no Spark jars matched comprehension.execute.spark_jars: {sjg}"}}
-    else:
-        try:
-            import pyspark as _pyspark
-            _sj = os.path.join(os.path.dirname(_pyspark.__file__), "jars")
-            spark_jars = sorted(_glob.glob(os.path.join(_sj, "*.jar")))
-        except Exception:
-            pass
-    classpath = ":".join(beast_jars_list + spark_jars + uber_list)
 
     def _resolve(v):
         v = str(v)
         return str((cfg.root / v).resolve()) if (not v.startswith("/") and "/" in v) else v
 
-    # Check the inputs that we supply before even an automatic preamble can
-    # call a model. A filename invented later by a snippet is a program error.
-    try:
-        sample_data, available_inputs, sample_data_warnings = _execute_sample_data(cfg, ex)
-    except (OSError, ImportError, ValueError) as exc:
-        sample_data_warnings = [str(exc) or type(exc).__name__]
-    # Select once before any model call when tools depend on the requested API.
-    # Keep the full inventory for the manifest and document fingerprints below.
-    selected = (_execution_targets(cfg, ex, inventory, sample, seed)
-                if "required_tools_by_api" in ex else None)
-    issues = sample_data_warnings or _check_python_requirements(
-        cfg, ex, inventory=inventory, selected=selected)
-    if issues:
-        return {
-            "check": "comprehension", "mode": "execute", "doc_source": doc_source,
-            "status": "blocked_inputs" if sample_data_warnings else "blocked_dependencies",
-            "passed": False, "score": None,
-            "run": {"complete": False, "attempted_api_count": 0,
-                    "manifest_api_count": manifest_inventory_n},
-            "metrics": {}, "sample_data_warnings": sample_data_warnings,
-            "details": {"error": "Check the configured runtime before running. " + " | ".join(issues)},
-        }
     _lang = cfg.language.lower()
     _is_py = _lang == "python"
     _is_java = _lang == "java"
@@ -426,7 +453,7 @@ def _comprehension_execute(cfg: AidealConfig, inventory, sample, seed, doc_sourc
             except OSError:
                 pass             # worst case: stale rows only matter under --resume
 
-    inventory = selected if selected is not None else _execution_targets(cfg, ex, inventory, sample, seed)
+    inventory = setup["selected"]
     import sys as _count_sys
     _count_sys.stderr.write(
         f"[comprehension] APIs to execute: {len(inventory)} of "
@@ -586,8 +613,7 @@ def _comprehension_execute(cfg: AidealConfig, inventory, sample, seed, doc_sourc
             cmd = (cmd_template.replace("{scala_file}", str(scala_file))
                    .replace("{test_file}", str(scala_file))
                    .replace("{root}", str(cfg.root))
-                   .replace("{uberjar}", uberjar).replace("{jars}", jars)
-                   .replace("{classpath}", classpath).replace("{work}", str(evidence_dir))
+                   .replace("{work}", str(evidence_dir))
                    .replace("{packages}", packages_flag)
                    .replace("{repositories}", repositories_flag))
             child_env = assertion_environment(os.environ, cfg.language, cmd)
@@ -897,7 +923,7 @@ def _comprehension_execute(cfg: AidealConfig, inventory, sample, seed, doc_sourc
             "untested_intended": sorted(intended - covered)[:20],
         },
         # Retained for compatibility. Invalid local inputs now block the run.
-        "sample_data_warnings": sample_data_warnings,
+        "sample_data_warnings": [],
         "metrics": metrics,   # per-API: status, attempts, pass_round, wall_s, tokens, by_model
         "details": per_api,
     }

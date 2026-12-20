@@ -97,3 +97,34 @@ python3 scripts/check_audit.py /path/to/Missing-files.csv /path/to/study
 Run the same controls, input roles, model, prompt policy, checker and repair limit for each condition. R0 is the first program. R1 and R2 revise that program while resources remain fixed. D1 and D2 refer to two versions of the documentation. A [D2 revision](D2_DEVELOPMENT.md) starts new trials after development and validation. Keep held-out task answers and failures out of development.
 
 The December results precede v5. Use a fresh, versioned study directory for a new comparison. Preserve the recorded failures even when a later replay succeeds. [Review and export failures](ERROR_REVIEW.md) for a breakdown by library, configuration and round.
+
+## 6. Prepare once and replay only the affected programs
+
+| Stage | What happens | What counts |
+|---|---|---|
+| Environment preparation | Resolve the selected inputs, build files, runner and declared tools. Use a representative working and deliberately failing control on the worker. | A setup block carries no score. Check the latest batch summary and `setup_blocked.json`. |
+| Program execution | Run the agent's program in a private output directory. Save diagnostics, inputs, result and round. | The generated program owns invented paths, wrong argument types and its own assertions. |
+| Library usability review | Compare matched conditions. Inspect what the documentation says, what the program tried and what the library requires. | An exception alone does not establish which component caused it. |
+
+From the repository root, substitute your catalog, library ID and a new study folder. The first command makes no model requests. It checks the declared environment. It does not run a control for every API. The second rechecks the environment, then starts or resumes Original R0 and can use model credits.
+
+```sh
+python3 scripts/run_original_micro.py --catalog "$CATALOG" --libraries "$LIBRARY" --output "$BATCH" --prepare
+python3 scripts/run_original_micro.py --catalog "$CATALOG" --libraries "$LIBRARY" --output "$BATCH" --run
+```
+
+For Spark inputs that use file URIs and a local file writer, set `comprehension.execute.output_dir_format: path` in a **new** configuration. This keeps each input binding intact and passes the private output directory as a local path. The optional values are `path` and `uri`. Omitting this key preserves the existing representation.
+
+To repeat only the failed saved programs from one **complete, zero-repair** run, use the following command on the machine with the recorded files. Choose a separate review directory outside the measured library directory. The replay runs saved code with no generation or repair calls. Run only trusted programs on an appropriate worker.
+
+```sh
+python3 scripts/rescore_native_programs.py \
+  --source-result "$BATCH/$LIBRARY/result.json" \
+  --output "$REVIEW" --failed-only
+```
+
+Add `--apis "$API_ID"` to restrict this to one exact target. A passed target is skipped. An empty match does no work. Repeat the same command to verify and reuse completed replay receipts. Use a different review directory when changing the selection. A diagnostic result contains per-API outcomes and no bank score.
+
+**When can a result change?** Keep an original row and a reviewed row for the same trial. Apply a verified environment correction only in a separate, versioned comparison that treats every affected condition alike, including earlier successes. Check the original program, task, fixture contents, model request, library version and scorer. Editing an assertion, substituting a fixture, or generating a new test creates a different experiment.
+
+For a recorded **R0 → R1 → R2** chain, start with the first affected round. An earlier pass ends the corrected chain. Keep later attempts in the original archive only. When a failure produces different feedback, the next repair must use that new feedback. The zero-repair command above refuses multi-round records. It cannot award credit from a later response generated against obsolete feedback.

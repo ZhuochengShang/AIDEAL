@@ -147,3 +147,105 @@ def test_replay_rejects_replaced_path_without_launching_worker(tmp_path):
     assert result['error_category'] == 'input-contract'
     assert result['status'] == 'fail' and result['exit_code'] is None
     assert result['llm_calls'] == 0
+
+
+def test_failed_only_intersects_api_filter_and_reuses_completed_diagnostics(tmp_path, monkeypatch):
+    source = setup_saved(tmp_path, {name: f'print("__CHECK__ {name} ok")' for name in ('f', 'g', 'h')})
+    bank = json.loads(source.read_text())
+    bank['details']['g']['status'] = 'pass'
+    source.write_text(json.dumps(bank))
+    before = r.digest(source)
+    output = tmp_path / 'review'
+    monkeypatch.setattr(sys, 'argv', ['replay', '--source-result', str(source), '--output', str(output),
+                                     '--apis', 'f', 'g', '--failed-only'])
+    with patch('aideal.llm.invoke_text', side_effect=AssertionError('no model')):
+        r.main()
+    result = json.loads((output / 'result.json').read_text())
+    assert list(result['details']) == ['f']
+    assert result['mode'] == 'diagnostic_saved_programs' and result['score_with_infra'] is None
+    assert result['passes'] == 1 and result['run']['new_model_calls'] == 0
+    with patch('aideal.execution.run_command', side_effect=AssertionError('no repeat executions')):
+        r.main()
+    with pytest.raises(ValueError, match='diagnostics'):
+        r.load_source(output / 'result.json')
+    assert r.digest(source) == before
+    full = r.run_bank(source, tmp_path / 'full')
+    assert full['mode'] == 'rescored_saved_programs' and full['score_with_infra'] == 1.0
+    assert len(full['details']) == 3
+
+
+def test_empty_selection_never_launches_the_full_bank(tmp_path):
+    source = setup_saved(tmp_path, {'f': 'print("__CHECK__ f ok")'})
+    bank = json.loads(source.read_text())
+    bank['details']['f']['status'] = 'pass'
+    source.write_text(json.dumps(bank))
+    output = tmp_path / 'empty'
+    with patch.object(r, 'run_program_case', side_effect=AssertionError('no work')):
+        assert r.run_bank(source, output, apis=[])['status'] == 'nothing_to_replay'
+        assert r.run_bank(source, output, failed_only=True)['status'] == 'nothing_to_replay'
+        with pytest.raises(ValueError, match='unique APIs'):
+            r.run_bank(source, output, apis=['unknown'], failed_only=True)
+    assert not output.exists()
+
+
+@pytest.mark.parametrize('as_uri', [False, True])
+def test_attempt_local_program_rebases_paths_without_writing_measured_output(tmp_path, as_uri):
+    source = setup_saved(tmp_path, {'f': 'from pathlib import Path\n'
+                                       'from urllib.parse import unquote, urlparse\n'
+                                       'Path(unquote(urlparse(output_dir).path), "value").write_text("new")\n'
+                                       'print("__CHECK__ f ok")'})
+    bank = json.loads(source.read_text())
+    shared = Path(bank['details']['f']['scala_file'])
+    attempt = shared.parent / 'attempt_0001'
+    program = attempt / shared.name
+    original_output = attempt / 'output'
+    original_output.mkdir()
+    (original_output / 'value').write_text('preserve')
+    path = original_output.as_uri() if as_uri else str(original_output)
+    program.write_text(shared.read_text().replace(str(source.parent / 'execution/output'), path))
+    (attempt / 'execution_contract.json').write_text(json.dumps({
+        'output_root': str(original_output), 'input_bindings': {}}))
+    (attempt / 'execution.json').write_text(json.dumps({
+        'command': shlex.join([sys.executable, str(program)]), 'cwd': str(attempt), 'timeout_s': 10}))
+    (attempt / 'request.json').write_text(json.dumps({'api': 'f', 'round': 0, 'attempt_number': 1}))
+    bank['details']['f']['scala_file'] = str(program)
+    bank['metrics']['f']['attempt_evidence'] = [str(attempt)]
+    source.write_text(json.dumps(bank))
+    row = r.run_bank(source, tmp_path / 'review', failed_only=True)['details']['f']
+    assert row['status'] == 'pass'
+    assert (Path(row['scala_file']).parent / 'output/value').read_text() == 'new'
+    assert (original_output / 'value').read_text() == 'preserve'
+    (attempt / 'request.json').write_text(json.dumps({'api': 'g', 'round': 0}))
+    with pytest.raises(ValueError, match='selected R0 API'):
+        r.run_program_case(source, 'f', tmp_path / 'foreign')
+
+
+def test_legacy_layout_does_not_guess_newest_execution(tmp_path):
+    source = setup_saved(tmp_path, {'f': 'print("__CHECK__ f ok")'})
+    bank = json.loads(source.read_text())
+    work = Path(bank['details']['f']['scala_file']).parent
+    sibling = work / 'attempt_0002'
+    sibling.mkdir()
+    (sibling / 'execution.json').write_text('{}')
+    with pytest.raises(ValueError, match='one recorded'):
+        r.run_program_case(source, 'f', tmp_path / 'ambiguous')
+    bank['metrics']['f']['attempt_evidence'] = [str(work / 'attempt_0001')]
+    source.write_text(json.dumps(bank))
+    assert r.run_program_case(source, 'f', tmp_path / 'exact')['status'] == 'pass'
+
+
+def test_declared_tool_blocks_only_its_target_and_never_modifies_source(tmp_path):
+    source = setup_saved(tmp_path, {name: f'print("__CHECK__ {name} ok")' for name in ('a', 'b')})
+    config = source.parent / 'configs/aideal.yaml'
+    raw = yaml.safe_load(config.read_text())
+    raw['comprehension']['execute'].update(
+        command=shlex.quote(sys.executable) + ' {test_file}',
+        required_tools_by_api={'b': ['absent_demo_executable']})
+    config.write_text(yaml.safe_dump(raw))
+    with patch.object(r, 'run_program_case', side_effect=AssertionError('setup must stop here')):
+        with pytest.raises(ValueError, match='absent_demo_executable'):
+            r.run_bank(source, tmp_path / 'blocked', apis=['b'], failed_only=True)
+    assert not (tmp_path / 'blocked/result.json').exists()
+    result = r.run_bank(source, tmp_path / 'ready', apis=['a'], failed_only=True)
+    assert result['passes'] == 1
+    assert not (source.parent / '.aideal_exec').exists()

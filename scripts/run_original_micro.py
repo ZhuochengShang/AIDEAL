@@ -21,6 +21,8 @@ import yaml
 from aideal.config import load_config
 from aideal.api_registry import relocated_inventory_binding, inventory_runtime_bindings
 from aideal.doc_check_comprehension import comprehension_check
+from aideal.doc_check_execution import prepare_environment
+from aideal.readme_agent import ApiEntry
 from aideal.doc_check_inputs import _execute_sample_data, fixture_input_paths
 from aideal.doc_check_sources import _load_manifest
 from aideal.original_documentation import original_document_paths
@@ -206,6 +208,15 @@ def prepare(spec, destination, model, sample, *, max_fix_rounds=0, api=None, mod
     return cfg, selected
 
 
+def record_setup_block(destination, result):
+    """Keep setup diagnostics separate from the last measured result on resume."""
+    if result.get('status') not in ('blocked_setup', 'blocked_inputs', 'blocked_dependencies'):
+        return None
+    atomic_json(destination / 'setup_blocked.json', result)
+    return {'status': 'blocked', 'stage': result['status'],
+            'reason': result['details']['error'], 'recorded': 0, 'output': str(destination)}
+
+
 def run_library(cfg, destination, sample):
     """Use the existing native R0 engine and save its returned JSON explicitly."""
     assert_review_released(destination)
@@ -219,12 +230,8 @@ def run_library(cfg, destination, sample):
             class_context=False, max_fix_rounds=0, resume=True,
             doc_scope='relevant', sample=sample,
             manifest=str(destination / 'inputs/api_manifest.json'))
-        # A missing fixture on resume must not replace an earlier measured result.
-        if result.get('status') in ('blocked_inputs', 'blocked_dependencies'):
-            atomic_json(destination / 'setup_blocked.json', result)
-            return {'status': 'blocked', 'stage': result['status'],
-                    'reason': result['details']['error'], 'recorded': 0,
-                    'output': str(destination)}
+        if blocked := record_setup_block(destination, result):
+            return blocked
         atomic_json(destination / 'result.json', result)
         if result.get('metrics'):
             write_report(cfg, destination / 'result.json', out_path=destination / 'REPORT.md')
@@ -247,7 +254,7 @@ def main():
     parser.add_argument('--libraries', nargs='+', help='Default includes all catalog libraries')
     parser.add_argument('--sample', type=int, help='Optional small pilot API count per library')
     modes = parser.add_mutually_exclusive_group()
-    modes.add_argument('--prepare', action='store_true', help='Write isolated configurations without model calls')
+    modes.add_argument('--prepare', action='store_true', help='Prepare isolated inputs and check dependencies without model calls')
     modes.add_argument('--run', action='store_true', help='Prepare and execute R0 microbenchmarks; uses API credits')
     args = parser.parse_args()
     if args.sample is not None and args.sample < 1:
@@ -293,6 +300,16 @@ def main():
                 print('  Engine command: ' + shlex.join(command), flush=True)
                 results[name] = {'status': 'prepared' if args.prepare else 'planned',
                                  'selected': count, 'manifest_names': len(names), 'output': str(destination)}
+                if args.prepare:
+                    # Match the native inventory order and default sampling seed.
+                    entries = [ApiEntry(api, '', '', '') for api in names]
+                    setup = prepare_environment(cfg, entries, args.sample, 42, 'original')
+                    if blocked := record_setup_block(destination, setup):
+                        results[name] = blocked
+                        print(f'{name}: BLOCKED — {blocked["reason"]}', flush=True)
+                    else:
+                        results[name].update(selected=len(setup['selected']), environment='ready')
+                        print(f'{name}: declared environment checks passed', flush=True)
                 if args.run:
                     results[name]['status'] = 'running'
                     atomic_json(output / 'summary.json', results)

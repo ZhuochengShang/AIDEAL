@@ -3,6 +3,8 @@
 
 Old requests, responses and verdicts are immutable inputs. A new result records
 which program was replayed, which execution contract changed and every outcome.
+Use --failed-only to replay only failed R0 programs, optionally within --apis.
+Selective results are diagnostics and never replace the complete bank.
 The same one-case function validates D2 development examples in separate folders.
 """
 from __future__ import annotations
@@ -67,6 +69,8 @@ def _load_source_cached(source_result, input_stamps):
     from aideal.config import load_config
     p = Path(source_result).resolve(strict=True)
     result = json.loads(p.read_text())
+    if result.get('mode') == 'diagnostic_saved_programs':
+        raise ValueError('Selective diagnostics cannot serve as a measured source')
     if result.get('mode') == 'rescored_saved_programs':
         # Development examples are rebuilt from the original saved scaffold.
         return load_source(result['source_result']['path'])
@@ -76,16 +80,50 @@ def _load_source_cached(source_result, input_stamps):
     return p, result, load_config(config), config
 
 
-def saved_attempt(row):
-    work = Path(row['scala_file']).parent
-    attempts = sorted(p for p in work.glob('attempt_*') if (p / 'execution.json').is_file())
-    if not attempts:
-        raise ValueError('No recorded execution for ' + str(work))
-    attempt = attempts[-1]
-    program = attempt / Path(row['scala_file']).name
-    if not program.is_file():
+def saved_attempt(row, api, metric):
+    """Use the recorded R0 attempt, never the newest sibling on disk."""
+    saved = Path(row['scala_file'])
+    work = saved.parent
+    direct = work.name.startswith('attempt_') and work.name[8:].isdigit()
+    if 'attempt_evidence' in metric:
+        attempts = [Path(path) for path in metric['attempt_evidence']]
+    elif direct:
+        attempts = [work]
+    else:
+        # Older records point at a shared program. Its immutable copy must
+        # be unambiguous when there is no explicit attempt reference.
+        attempts = [p for p in work.glob('attempt_*') if (p / 'execution.json').is_file()]
+    if len(attempts) != 1:
+        raise ValueError('Expected one recorded R0 execution for ' + api)
+    attempt = attempts[0]
+    if (attempt if direct else attempt.parent).resolve() != work.resolve():
+        raise ValueError('Recorded attempt does not match the saved program for ' + api)
+    program = attempt / saved.name
+    if not program.is_file() or not (attempt / 'execution.json').is_file():
         raise ValueError('Missing immutable attempt program: ' + str(program))
-    return work, attempt, program, json.loads((attempt / 'execution.json').read_text())
+    request = json.loads((attempt / 'request.json').read_text())
+    if (request.get('api', api) != api or request.get('round', 0) != 0
+            or ('attempt_number' in request and attempt.name != f"attempt_{request['attempt_number']:04d}")):
+        raise ValueError('Saved request does not match the selected R0 API: ' + api)
+    execution = json.loads((attempt / 'execution.json').read_text())
+    if str(saved) not in execution['command']:
+        raise ValueError('Recorded command does not reference the saved program for ' + api)
+    return work, attempt, program, execution
+
+
+def replay_bindings(attempt, receipt):
+    """Map an already isolated output tree to its new private location."""
+    previous = attempt / 'execution_contract.json'
+    root = attempt.resolve() / 'output'
+    if previous.is_file():
+        saved = json.loads(previous.read_text())
+        if (saved.get('output_root') != str(root)
+                or saved.get('input_bindings') != receipt['input_bindings']):
+            raise ValueError('Saved input or output bindings differ from the replay configuration')
+    # All writable bindings, including output files, live below this root.
+    # rebind_output_text handles both the URI and the plain local path.
+    change = {'original': root.as_uri(), 'isolated': Path(receipt['output_root']).as_uri()}
+    return {**receipt, 'bindings': [*receipt['bindings'], change]}
 
 
 def assert_separate(old, new):
@@ -118,7 +156,8 @@ def run_program_case(source_result, api, destination, code_override=None, runtim
     dest = Path(destination).resolve()
     assert_separate(source.parent, dest)
     row = recorded['details'][api]
-    old_work, attempt, program, execution = saved_attempt(row)
+    old_work, attempt, program, execution = saved_attempt(row, api, recorded.get('metrics', {}).get(api, {}))
+    assert_separate(old_work, dest)
     ex = cfg.comprehension['execute']
     if ex.get('preamble') == 'auto' or ex.get('io_hints') == 'auto':
         raise ValueError('Replay cannot invoke automatic model-backed setup')
@@ -138,6 +177,9 @@ def run_program_case(source_result, api, destination, code_override=None, runtim
                                       for name in ('evaluation_scope.py', 'native_execution_contract.py', 'execution.py')},
                 'mode': 'development_example' if code_override is not None else 'saved_program_replay',
                 'override_sha256': hashlib.sha256(code_override.encode()).hexdigest() if code_override is not None else None}
+    target = old_work / 'requested_target.json'
+    identity['auxiliary_inputs'] = [binding(path) for path in (attempt / 'execution_contract.json', target)
+                                    if path.is_file()]
     write_once(dest / 'replay_identity.json', (json.dumps(identity, sort_keys=True, indent=2) + '\n').encode())
     completed = dest / 'result.json'
     if (dest / '.aideal_unreconciled_process.json').exists():
@@ -169,18 +211,21 @@ def run_program_case(source_result, api, destination, code_override=None, runtim
         text = _fill_scaffold(text, code_override, ex.get('region'), {})
     # Only execution scaffolding/path bindings change in replay. The saved
     # audience snippet remains linked by hash and is never repaired in place.
-    text = rebind_output_text(text, receipt)
+    remap = replay_bindings(attempt, receipt)
+    if rebind_output_text(snippet, remap) != snippet:
+        raise ValueError('Cannot isolate a hard-coded output path without editing the saved snippet')
+    text = rebind_output_text(text, remap)
     if cfg.language.lower() == 'python':
         text = bind_python_scaffold_inputs(text, region=ex.get('region', ['# TODO API_TEST_START', '# TODO API_TEST_END']))
     test_file = physical / program.name
     write_once(test_file, text.encode())
-    target = old_work / 'requested_target.json'
     if target.exists():
         write_once(physical / target.name, target.read_bytes())
     (physical / 'classes').mkdir(exist_ok=True)
-    cmd = execution['command'].replace(str(old_work), str(physical))
+    cmd = rebind_output_text(execution['command'], remap).replace(str(old_work), str(physical))
     # The old shared working directory is never used as an execution location.
-    cmd = rebind_output_text(cmd, receipt)
+    if str(test_file) not in cmd:
+        raise ValueError('Replay command does not reference the isolated program')
     if profile:
         cmd = remap_runtime_command(cmd, profile)
     env = assertion_environment(dict(os.environ), cfg.language, cmd)
@@ -238,6 +283,10 @@ def run_program_case(source_result, api, destination, code_override=None, runtim
               'evidence_bindings': [binding(dest / 'replay_identity.json'), *[binding(physical / n) for n in [program.name, 'execution.json', 'stdout.txt', 'stderr.txt']]]}
     # Bind binary evidence as well as its human-readable decoded diagnostic.
     result['evidence_bindings'].extend((output_decoding or {}).get('raw_streams', {}).values())
+    for rec in identity['auxiliary_inputs']:
+        if binding(rec['path']) != rec:
+            raise ValueError('Replay bindings changed during execution')
+    result['evidence_bindings'].extend(identity['auxiliary_inputs'])
     for name in ('source_result', 'source_config', 'source_program', 'source_execution', 'source_request'):
         if binding(identity[name]['path']) != identity[name]:
             raise ValueError('Saved replay input changed during execution; completion withheld: ' + name)
@@ -295,19 +344,33 @@ def frozen_input_state(cfg):
             'runtime_artifacts': _sha256_files(runtime)}
 
 
-def run_bank(source_result, output, apis=None, runtime_profile=None):
+def run_bank(source_result, output, apis=None, runtime_profile=None, *, failed_only=False):
     """Resume a bank from immutable per-case receipts; every selected API counts."""
     from aideal.native_execution_contract import execution_contract
-    from workflow.runtime_profile import load_runtime_profile, runtime_profile_receipts
-    runtime_receipts = runtime_profile_receipts(load_runtime_profile(runtime_profile)) if runtime_profile else []
+    from workflow.runtime_profile import load_runtime_profile, runtime_profile_receipts, remap_runtime_command
+    from aideal.doc_check_inputs import _check_python_requirements
+    from aideal.readme_agent import ApiEntry
+    profile = load_runtime_profile(runtime_profile) if runtime_profile else None
+    runtime_receipts = runtime_profile_receipts(profile)
     from aideal.readme_format import api_storage_key
     import fcntl
     p, old, cfg, config = load_source(str(Path(source_result).resolve()))
     output = Path(output).resolve()
     assert_separate(p.parent, output)
-    names = apis or list(old['details'])
+    names = list(old['details'] if apis is None else apis)
     if len(names) != len(set(names)) or set(names) - set(old['details']):
         raise ValueError('Select unique APIs from the saved result')
+    if any(not isinstance(old['details'][api], dict) for api in names):
+        raise ValueError('Replay requires saved program evidence. Use a run recorded with --show-code.')
+    if failed_only:
+        names = [api for api in names if old['details'][api]['status'] == 'fail']
+    selective = failed_only or apis is not None
+    mode = 'diagnostic_saved_programs' if selective else 'rescored_saved_programs'
+    if not names:
+        print('No matching saved programs. Nothing replayed.', flush=True)
+        return {'mode': mode, 'status': 'nothing_to_replay', 'score_with_infra': None,
+                'run': {'complete': False, 'selected_api_count': 0, 'new_model_calls': 0},
+                'details': {}, 'metrics': {}}
     materials = frozen_input_state(cfg)
     historical = old.get('run', {}).get('fingerprint_components', {})
     for name, value in materials.items():
@@ -317,11 +380,23 @@ def run_bank(source_result, output, apis=None, runtime_profile=None):
                 'input_fingerprints': materials,
                 'runtime_profile': runtime_receipts,
                 'selected_apis': names, 'contract': execution_contract(cfg.language),
-                'mode': 'rescored_saved_programs', 'new_model_calls': 0,
+                'mode': mode, 'failed_only': failed_only, 'new_model_calls': 0,
                 'operator': binding(__file__)}
-    write_once(output / 'launch.json', (json.dumps(identity, sort_keys=True, indent=2) + '\n').encode())
+    output.mkdir(parents=True, exist_ok=True)
     with (output / '.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        write_once(output / 'launch.json', (json.dumps(identity, sort_keys=True, indent=2) + '\n').encode())
+        # Probe declared tools on the replay worker, never in a measured folder.
+        # A tool required by an omitted API must not block this selection.
+        ex = dict(cfg.comprehension['execute'], work_dir=str(output))
+        if any(ex.get(key) for key in ('required_imports', 'required_tools', 'required_tools_by_api')):
+            if profile:
+                ex['command'] = remap_runtime_command(ex['command'], profile)
+            inventory = {api: ApiEntry(api, '', '', '') for api in old['details']}
+            issues = _check_python_requirements(cfg, ex, inventory=inventory.values(),
+                                                selected=[inventory[api] for api in names])
+            if issues:
+                raise ValueError('Replay blocked by worker dependencies: ' + ' | '.join(issues))
         details, metrics = {}, {}
         for index, api in enumerate(names, 1):
             if binding(p) != identity['source_result'] or binding(config) != identity['source_config']:
@@ -341,15 +416,16 @@ def run_bank(source_result, output, apis=None, runtime_profile=None):
         if runtime_profile and runtime_profile_receipts(load_runtime_profile(runtime_profile)) != runtime_receipts:
             raise ValueError('Runtime changed during replay; completion withheld')
         passes = sum(v['status'] == 'pass' for v in metrics.values())
-        result = {'check': 'comprehension', 'mode': 'rescored_saved_programs',
+        result = {'check': 'comprehension', 'mode': mode,
                   'doc_source': old.get('doc_source'), 'source_result': binding(p),
                   'runtime_profile': runtime_receipts,
                   'run': {'complete': True, 'api_count': len(names), 'selected_api_count': len(names),
                           'max_fix_rounds': 0, 'new_model_calls': 0, 'contract': identity['contract']},
-                  'score_with_infra': round(passes / len(names), 6), 'passes': passes,
+                  'score_with_infra': None if selective else round(passes / len(names), 6), 'passes': passes,
                   'old_passes': sum(old['details'][k]['status'] == 'pass' for k in names),
                   'details': details, 'metrics': metrics,
-                  'interpretation': 'Replay with corrected execution; not fresh model generation or independent correctness.'}
+                  'interpretation': ('Selective diagnostics only. Original bank scores are unchanged.' if selective else
+                                     'Replay with corrected execution; not fresh model generation or independent correctness.')}
         atomic(output / 'result.json', result)
         atomic(output / 'completion.json', {'status': 'complete', 'result': binding(output / 'result.json'),
                                            'launch': binding(output / 'launch.json')})
@@ -361,9 +437,10 @@ def main():
     p.add_argument('--source-result', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--apis', nargs='+', help='Optional exact API identities for mechanism checks')
+    p.add_argument('--failed-only', action='store_true', help='Replay saved R0 failures only, within --apis if provided')
     p.add_argument('--runtime-profile', type=Path, help='Reviewed isolated runtime correction; historical environment stays unchanged')
     args = p.parse_args()
-    run_bank(args.source_result, args.output, args.apis, args.runtime_profile)
+    run_bank(args.source_result, args.output, args.apis, args.runtime_profile, failed_only=args.failed_only)
 
 
 if __name__ == '__main__':

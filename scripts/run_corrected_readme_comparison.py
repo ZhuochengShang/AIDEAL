@@ -245,6 +245,8 @@ def run_condition(spec, arm):
                 execute=True, show_code=True, class_context=False, max_fix_rounds=0,
                 resume=True, doc_scope='relevant', sample=None,
                 manifest=str(destination / 'inputs/api_manifest.json'))
+            if blocked := baseline.record_setup_block(destination, result):
+                return dict(blocked, condition=arm)
             atomic_json(destination / 'result.json', result)
             if result.get('metrics'):
                 write_report(cfg, destination / 'result.json', out_path=destination / 'REPORT.md')

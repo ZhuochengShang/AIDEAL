@@ -555,6 +555,8 @@ def run_condition(spec, arm):
                     execute=True, show_code=True, class_context=False, max_fix_rounds=0,
                     resume=True, doc_scope='relevant', sample=None,
                     manifest=str(destination / 'inputs/pending_manifest.json'))
+                if blocked := common.baseline.record_setup_block(destination, fresh):
+                    return dict(blocked, condition=arm)
                 common.atomic_json(destination / 'fresh_result.json', fresh)
         verify(identity['bindings'] + [identity['operator']])
         verify_runtime_profile(runtime)

@@ -127,6 +127,77 @@ class OriginalMicroLauncherTests(unittest.TestCase):
         blocked = json.loads((self.destination / 'setup_blocked.json').read_text())
         self.assertIsNone(blocked['score'])
 
+    def test_build_and_scaffold_failures_are_unscored_and_protect_old_results(self):
+        cfg, _ = launcher.prepare(self.library, self.destination, self.model, 1)
+        saved = self.destination / 'result.json'
+        saved.write_text('{"old":true}')
+        for change in ({'scaffold': 'absent.py'}, {'command': ''},
+                       {'command': '/no/such/python {test_file}'},
+                       {'build': '/no/such/tool'}, {'build': '/usr/bin/false'},
+                       {'jars': 'no-jars/*.jar'}, {'uberjar': 'no-assembly.jar'},
+                       {'spark_jars': 'no-spark/*.jar'}):
+            with self.subTest(change=change), patch.dict(cfg.comprehension['execute'], change):
+                summary, prior, provider = self.run_library(cfg, [], 1)
+                provider.assert_not_called()
+                self.assertEqual('blocked_setup', summary['stage'])
+                self.assertEqual({'old': True}, prior)
+                report = json.loads((self.destination / 'setup_blocked.json').read_text())
+                self.assertIsNone(report['score'])
+                self.assertIsNone(report['score_with_infra'])
+                self.assertEqual(0, report['run']['attempted_api_count'])
+                self.assertFalse(report['run']['complete'])
+
+    def test_offline_preparation_probes_dependencies_and_does_not_start_any_api(self):
+        raw = yaml.safe_load(self.config.read_text())
+        raw['comprehension']['execute']['required_tools_by_api'] = {'f': ['missing_demo_tool']}
+        self.config.write_text(yaml.safe_dump(raw))
+        catalog = self.root / 'catalog.yaml'
+        catalog.write_text(yaml.safe_dump({'example': self.library}))
+        with patch.object(sys, 'argv', ['run_original_micro', '--prepare', '--catalog', str(catalog),
+                                       '--output', str(self.destination.parent)]), redirect_stdout(io.StringIO()), \
+             patch('aideal.llm.invoke_text') as provider:
+            self.assertEqual(2, launcher.main())
+        provider.assert_not_called()
+        summary = json.loads((self.destination.parent / 'summary.json').read_text())['example']
+        self.assertEqual('blocked_dependencies', summary['stage'])
+        self.assertIn('missing_demo_tool', summary['reason'])
+        self.assertFalse((self.destination / 'result.json').exists())
+
+    def test_output_representation_can_differ_from_spark_inputs(self):
+        from aideal.doc_check_inputs import _execute_sample_data
+        cfg, _ = launcher.prepare(self.library, self.destination, self.model, 1)
+        ex = cfg.comprehension['execute']
+        ex.update(local_uris=True, sample_data={'fixture': str(self.source / 'README.md')})
+        original, _, _ = _execute_sample_data(cfg, ex)
+        self.assertTrue(original['output_dir'].startswith('file://'))
+        ex['output_dir_format'] = 'path'
+        resolved, _, _ = _execute_sample_data(cfg, ex)
+        self.assertEqual(original['fixture'], resolved['fixture'])
+        self.assertTrue(resolved['fixture'].startswith('file://'))
+        self.assertTrue(Path(resolved['output_dir']).is_absolute())
+        ex['output_dir_format'] = 'invalid'
+        with self.assertRaisesRegex(ValueError, 'output_dir_format'):
+            _execute_sample_data(cfg, ex)
+
+    def test_native_result_replays_only_the_failed_program_then_resumes_without_work(self):
+        spec = importlib.util.spec_from_file_location('saved_replay', ROOT / 'scripts/rescore_native_programs.py')
+        replay = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(replay)
+        cfg, _ = launcher.prepare(self.library, self.destination, self.model, None)
+        _, _, provider = self.run_library(cfg, ['assert f(1) == 1', 'assert g(1) == 3', 'assert h(1) == 3'])
+        self.assertEqual(3, provider.call_count)
+        source = self.destination / 'result.json'
+        original = source.read_bytes()
+        review = self.root / 'review'
+        with patch('aideal.llm.invoke_text', side_effect=AssertionError('unexpected LLM call')):
+            result = replay.run_bank(source, review, failed_only=True)
+            self.assertEqual(['g'], list(result['details']))
+            self.assertEqual('fail', result['details']['g']['status'])
+            self.assertIsNone(result['score_with_infra'])
+            with patch('aideal.execution.run_command', side_effect=AssertionError('already replayed')):
+                self.assertEqual(result, replay.run_bank(source, review, failed_only=True))
+        self.assertEqual(original, source.read_bytes())
+
     def test_r0_runs_once_and_resume_reuses_a_completed_failure(self):
         cfg, _ = launcher.prepare(self.library, self.destination, self.model, 1)
         summary, result, provider = self.run_library(cfg, ['raise ValueError("deliberate R0 failure")'], 1)
