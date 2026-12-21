@@ -20,7 +20,7 @@ from .native_execution_contract import (
 from .readme_agent import public_api_details, public_api_surface
 from .doc_check_sources import _build_catalogue_context
 from .doc_check_inputs import (
-    _bind_scaffold, _check_python_requirements, preloaded_path_roles,
+    _bind_scaffold, _check_python_requirements, fixture_input_paths, preloaded_path_roles,
     _execute_sample_data, _fill_scaffold, _owner_map, _receiver_hint,
     _resolve_io_hints, _resolve_preamble, _strip_fences,
 )
@@ -147,16 +147,19 @@ def _requested_target_context(execution_context: str, target: dict | None) -> st
 
 def _execution_targets(cfg, ex, inventory, sample, seed):
     """Apply the same owner, explicit ID and sampling rules for preflight and execution."""
-    import os
-    include = set(ex.get("include", []) or [])
-    exclude = set(ex.get("exclude", []) or [])
-    entry_classes = set(ex.get("entrypoint_classes", []) or [])
-    if entry_classes and not include:
-        include = {target_key(d) for d in public_api_details(cfg)
-                   if (d["visibility"] == "public" or d.get("public_exposure_established"))
-                   and os.path.basename(d["file"])[:-6] in entry_classes}
-    if include:
+    from pathlib import Path
+
+    # Intersect the two filters. A misspelled owner must select zero targets.
+    include = set(ex.get("include") or ())
+    exclude = set(ex.get("exclude") or ())
+    entry_classes = set(ex.get("entrypoint_classes") or ())
+    if "include" in ex:
         inventory = [e for e in inventory if e.name in include]
+    if entry_classes:
+        owner_ids = {target_key(d) for d in public_api_details(cfg)
+                     if (d["visibility"] == "public" or d.get("public_exposure_established"))
+                     and Path(d["file"]).stem in entry_classes}
+        inventory = [e for e in inventory if e.name in owner_ids]
     if exclude:
         inventory = [e for e in inventory if e.name not in exclude]
     if sample and sample < len(inventory):
@@ -369,6 +372,50 @@ def _probe_python_scaffold(cfg, ex, command, scaffold, region, sample_data, plac
     return mode
 
 
+def _check_api_access(cfg, ex, names, sample_data):
+    """Check the fixed selection before generation, without looking at outcomes.
+
+    The source defines visibility. A stricter study can also bind reviewed call
+    routes and required input roles in the saved execution configuration.
+    Missing evidence blocks the selection, never silently shrinks the score.
+    """
+    outside = set(names) - public_api_surface(cfg, override_filter="all")
+    if outside:
+        return ["No public API in the configured surface: " + ", ".join(sorted(outside)[:10])]
+    if "api_eligibility" not in ex:
+        return []
+    reviews = ex["api_eligibility"]
+    if not isinstance(reviews, dict):
+        return ["execute.api_eligibility must map exact API IDs to reviews"]
+    fixtures = fixture_input_paths(sample_data, ex.get("output_bindings"))
+    issues = []
+    for name in names:
+        row = reviews.get(name)
+        if not isinstance(row, dict):
+            issues.append(f"{name}: missing eligibility review")
+            continue
+        evidence = row.get("evidence")
+        if not isinstance(evidence, str) or not evidence.strip():
+            issues.append(f"{name}: missing access or control evidence")
+            continue
+        if row.get("status") != "eligible":
+            issues.append(f"{name}: ineligible for execution ({evidence})")
+            continue
+        if row.get("route") not in ("public_call", "public_constructor", "public_factory",
+                                    "concrete_subtype", "enum_constant", "public_fixture"):
+            issues.append(f"{name}: no reviewed public call route")
+        roles = row.get("inputs")
+        if not isinstance(roles, list) or not all(isinstance(r, str) and r.strip() for r in roles):
+            issues.append(f"{name}: list the required input roles, or [] for no files")
+            continue
+        for role in roles:
+            # Existing sample validation checks readability. A missing role,
+            # a remote path or an output directory cannot serve as input proof.
+            if fixtures.get(role) is None:
+                issues.append(f"{name}: missing or unverified local input {role}")
+    return issues
+
+
 def prepare_environment(cfg, inventory, sample, seed, doc_source):
     """Check the selected workload without a model call or a program verdict.
 
@@ -398,6 +445,8 @@ def prepare_environment(cfg, inventory, sample, seed, doc_source):
         return _blocked_execution(doc_source, manifest_inventory_n, "blocked_setup", str(exc))
     try:
         sample_data, available_inputs, sample_data_warnings = _execute_sample_data(cfg, ex)
+        if not sample_data_warnings:
+            sample_data_warnings = _check_api_access(cfg, ex, [e.name for e in selected], sample_data)
     except (OSError, ImportError, ValueError) as exc:
         sample_data_warnings = [str(exc) or type(exc).__name__]
     if sample_data_warnings:

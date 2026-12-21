@@ -39,6 +39,37 @@ python3 scripts/run_original_micro.py --catalog "$CATALOG" --output "$BATCH" --s
 
 Read `scan.json` for each bank's discovered API IDs, launcher, scaffold and issues. Discovery can exceed the reviewed selection. A checked scan only confirms static checks. The worker executes trusted setup code in the next stage.
 
+### Decide which APIs can enter a trial
+
+Select the task before looking at any audience result. Use one ordered list per bank for every condition. Keep a record of the full inventory and each decision.
+
+| Decision | Example | Action |
+|---|---|---|
+| Exclude | Empty fallback, private target, or instance operation with no public way to obtain a receiver | Record source evidence and omit it before freezing the bank. |
+| Hold | The input needs private data, a missing tool, a service or a compatible dependency | Admit only after an authorized fixture and the required controls work. |
+| Retain | A public factory returns a usable instance even though its constructor is private | Check the public route on the worker. |
+| Score the attempt | The agent chooses a private method or invents a path despite a working public route and supplied data | Keep the trial and its diagnostic in the denominator. |
+
+Use the existing source review for unreachable owners, including qualified identities and source hashes. For an input that cannot be redistributed, an authorized public substitute must preserve the task and pass its controls. Define the substitute before freezing. If a previously unknown setup problem appears after freezing, preserve the run and report that comparison as affected. Any narrower retrospective calculation must use the same exclusions across conditions, including successes.
+
+The native worker checks the public surface for every selected target, even when it came from generated documentation. Empty manifests and unmatched owner filters stop execution. A source scan alone cannot establish that a usable public path or appropriate input exists. Bind a complete review in the project's execution settings when selecting a reviewed bank. For example, this review permits one API and keeps another on hold.
+
+```yaml
+comprehension:
+  execute:
+    api_eligibility:
+      "python:example.Reader.read":
+        status: eligible
+        route: public_factory
+        inputs: [input_file]
+        evidence: "Control 04 opened the supplied file via Reader.open and verified the returned rows."
+      "python:example.Reader.fetch":
+        status: blocked
+        evidence: "Only the private service has a copy of the input."
+```
+
+Put only eligible IDs in the launch manifest. With this mapping, any selected ID without an eligible review blocks the batch before generation. The worker checks that each required role is a verified local input. Output destinations and unresolved remote locations do not count. Use `inputs: []` for operations that need no files. Supported routes are `public_call`, `public_constructor`, `public_factory`, `concrete_subtype`, `enum_constant` and `public_fixture`. These declarations describe the review. Keep the actual positive and negative controls with the study. Older configurations without this mapping still check visibility and configured inputs but do not certify per-API access. The independent task runner separately checks reference programs and deliberate failures.
+
 ## 2. Prepare the experiment and verify the worker
 
 Choose the library revision, original documents, API manifest, data, worker command, model and repair limit. The project YAML defines the worker and fixtures. The catalogue selects projects. The Original launcher binds the requested Google model for generation and repair. Credentials stay outside YAML. Configure separate development and evaluation workloads before authoring resources.

@@ -68,7 +68,7 @@ class CanonicalPromptTargetTests(unittest.TestCase):
             stack.enter_context(patch('subprocess.run', side_effect=AssertionError('Unexpected external process')))
             stack.enter_context(patch.object(doc_check_execution, '_canonical_prompt_targets', return_value=targets))
             stack.enter_context(patch.object(doc_check_execution, 'public_api_details', return_value=[]))
-            stack.enter_context(patch.object(doc_check_execution, 'public_api_surface', return_value={'f'}))
+            stack.enter_context(patch.object(doc_check_execution, 'public_api_surface', return_value={api}))
             stack.enter_context(patch('aideal.readme_agent.public_api_details', return_value=[]))
             result = doc_check_execution._comprehension_execute(
                 self.cfg, [ApiEntry(api, 'Call f', '', document)], 0, 42, doc_source, max_fix_rounds=0)

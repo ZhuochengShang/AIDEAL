@@ -37,6 +37,72 @@ class ApiRequirementsTests(unittest.TestCase):
             self.assertEqual(0, report['run']['attempted_api_count'])
         return report
 
+    def test_reject_empty_manifest_even_for_a_generated_document(self):
+        import json
+        from aideal.doc_check_sources import _load_manifest
+        path = self.cfg.root / 'bank.json'
+        with patch('aideal.doc_check_sources.public_api_surface') as discovery:
+            for entries in ([], {'apis': []}, [' '], {}):
+                path.write_text(json.dumps(entries))
+                with self.subTest(entries=entries), self.assertRaisesRegex(ValueError, 'non-empty'):
+                    _load_manifest(self.cfg, str(path))
+        discovery.assert_not_called()
+
+    def test_empty_filters_and_private_targets_do_not_generate_or_score(self):
+        (self.cfg.root / 'library/example.py').write_text('def f(x): return x\ndef _hidden(): pass\n')
+        for options, names in (({'include': []}, ['f']), ({'entrypoint_classes': ['NoMatch']}, ['f']),
+                               ({'entrypoint_classes': ['NoMatch'], 'include': ['f']}, ['f']),
+                               ({}, ['_hidden']), ({}, ['absent'])):
+            with self.subTest(options=options, names=names), patch.dict(self.ex, options), \
+                    patch('aideal.llm.invoke_text') as model:
+                result = _comprehension_execute(self.cfg, [ApiEntry(n, '', '', '') for n in names],
+                                                0, 42, 'aideal', max_fix_rounds=0)
+                self.assertEqual('blocked_inputs', result['status'])
+                self.assertIsNone(result['score'])
+                self.assertEqual(0, result['run']['attempted_api_count'])
+                model.assert_not_called()
+
+    def test_owner_filter_uses_real_extension_and_intersects_include(self):
+        from aideal.doc_check_execution import _execution_targets
+        for suffix in ('.java', '.scala', '.py'):
+            rows = [dict(name='f', file='library/Owner'+suffix, visibility='public'),
+                    dict(name='h', file='library/Owner'+suffix, visibility='non-public')]
+            ex = {'entrypoint_classes': ['Owner'], 'include': ['f','g','h']}
+            with patch('aideal.doc_check_execution.public_api_details', return_value=rows):
+                actual = _execution_targets(self.cfg, ex, [ApiEntry(n, '', '', '') for n in 'fgh'], 0, 42)
+                self.assertEqual(['f'], [e.name for e in actual])
+
+    def test_access_review_requires_public_route_and_available_input(self):
+        row = dict(status='eligible', route='public_factory', inputs=['data_file'],
+                   evidence='Owner.open returned an instance in the control.')
+        data = self.cfg.root / 'available.txt'
+        data.write_text('test fixture')
+        self.ex.update(sample_data={'data_file': data.name})
+        for review in ({}, None, {'f':dict(row, status='blocked')},
+                       {'f':dict(row, status='excluded')}, {'f':dict(row, route='private')},
+                       {'f':dict(row, evidence='')}, {'f':dict(row, inputs=['unknown'])},
+                       {'f':dict(row, inputs=['output_dir'])}, {'f':dict(row, inputs=None)}):
+            with self.subTest(review=review), patch.dict(self.ex, api_eligibility=review), \
+                    patch('aideal.doc_check_execution._resolve_preamble') as build:
+                result = self.evaluate(['f'])
+                self.assertEqual('blocked_inputs', result['status'])
+                self.assertIsNone(result['score'])
+                self.assertEqual(0, result['run']['attempted_api_count'])
+                build.assert_not_called()
+        self.ex['api_eligibility'] = {'f':row, 'g':{'status':'blocked', 'evidence':'missing data'}}
+        self.assertTrue(self.evaluate(['f'])['passed'])
+        row['inputs'] = []
+        self.assertTrue(self.evaluate(['f'])['passed'])
+
+    def test_remote_paths_and_outputs_are_not_verified_inputs(self):
+        from aideal.doc_check_execution import _check_api_access
+        self.ex['api_eligibility'] = {'f':dict(status='eligible', route='public_fixture',
+                                                  evidence='external review', inputs=['item'])}
+        for bindings, item in [([], 's3://demo/unverified'), (['item'], '/tmp/out')]:
+            self.ex['output_bindings'] = bindings
+            self.assertIn('unverified local input item',
+                          _check_api_access(self.cfg, self.ex, ['f'], {'item':item})[0])
+
     def test_missing_tool_blocks_batch_before_automatic_preamble(self):
         self.ex['preamble'] = 'auto'
         with patch('aideal.doc_check_execution._resolve_preamble') as build:
@@ -127,7 +193,9 @@ class ApiRequirementsTests(unittest.TestCase):
         report = self.evaluate(['f'])
         self.assertIn('Missing executable global_test_tool', report['details']['error'])
 
-    def test_same_method_name_different_owner(self):
+    @patch('aideal.doc_check_execution.public_api_surface',
+           return_value={'python:demo.A.run', 'python:demo.B.run'})
+    def test_same_method_name_different_owner(self, surface):
         names = ['python:demo.A.run', 'python:demo.B.run']
         self.ex['required_tools_by_api'] = {names[1]: ['missing_test_tool']}
         self.ex['include'] = [names[1]]

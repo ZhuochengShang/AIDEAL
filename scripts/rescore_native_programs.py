@@ -348,7 +348,8 @@ def run_bank(source_result, output, apis=None, runtime_profile=None, *, failed_o
     """Resume a bank from immutable per-case receipts; every selected API counts."""
     from aideal.native_execution_contract import execution_contract
     from workflow.runtime_profile import load_runtime_profile, runtime_profile_receipts, remap_runtime_command
-    from aideal.doc_check_inputs import _check_python_requirements
+    from aideal.doc_check_execution import _check_api_access
+    from aideal.doc_check_inputs import _check_python_requirements, _execute_sample_data
     from aideal.readme_agent import ApiEntry
     profile = load_runtime_profile(runtime_profile) if runtime_profile else None
     runtime_receipts = runtime_profile_receipts(profile)
@@ -389,6 +390,11 @@ def run_bank(source_result, output, apis=None, runtime_profile=None, *, failed_o
         # Probe declared tools on the replay worker, never in a measured folder.
         # A tool required by an omitted API must not block this selection.
         ex = dict(cfg.comprehension['execute'], work_dir=str(output))
+        if 'api_eligibility' in ex:
+            sample_data, _, warnings = _execute_sample_data(cfg, ex)
+            issues = warnings or _check_api_access(cfg, ex, names, sample_data)
+            if issues:
+                raise ValueError('Replay blocked by eligibility review: ' + ' | '.join(issues))
         if any(ex.get(key) for key in ('required_imports', 'required_tools', 'required_tools_by_api')):
             if profile:
                 ex['command'] = remap_runtime_command(ex['command'], profile)
