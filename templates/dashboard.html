@@ -174,7 +174,7 @@ function rounds(bs,cs){
 function guide(bs){
  const docs=rounds(bs,['O','R']),all=pair(bs,'O','RAH',2);
  const solved=D.tasks.filter(t=>t.Revised!=='Failed').length,goal=Math.ceil(.9*D.tasks.length);
- const progress=D.tracker.progress?.AH;
+ const running=Object.entries(D.tracker.progress||{}).find(([c,u])=>!u.completed);
  const navcard=(id,k,t,body)=>`<a href="#${id}" class="card start"><span class="eyebrow">${k} →</span><h2>${t}</h2><p>${body}</p></a>`;
  csvRows=[];
  const baseline=total(bs);
@@ -197,7 +197,7 @@ function guide(bs){
  <div class="note"><b class="pos">${all.gain} gained</b> a pass and <b class="neg">${all.loss} lost</b> a pass. That leaves <b>${signed(all.net)} passes</b>, or ${all.n?pp(all.delta):'—'}. One percentage point (pp) means one extra pass per 100 targets.</div>
  <p class="small">This page excludes skipped and unverifiable checks. The comparisons describe what changed between runs. They cannot prove which piece of guidance caused a repair.</p></section></div>
  <div class="three">
- ${navcard('tracker','01 · Progress','What has finished?',`Green outlines mark the highest available rate. Amber shows pending work. N/A means a resource failed to qualify.${progress&&!progress.completed?' RDPro Scala has resolved '+progress.resolved+' of '+progress.selected+' alias + hint trials.':''}`)}
+ ${navcard('tracker','01 · Progress','What has finished?',`Green outlines mark the highest available rate. Amber shows pending work. N/A means a resource failed to qualify.${running?' RDPro Scala · '+names[running[0]]+' · '+running[1].resolved+' of '+running[1].selected+' resolved.':''}`)}
  ${navcard('contributions','02 · Compare','Did a change help?','Select Aliases or Hints. Green counts new passes, orange counts lost passes. Choose one library and search for any API.')}
  ${navcard('histograms','03 · Histograms','What do the bars count?','Each bar counts APIs. +1 means one more win than loss over four comparisons. A zero can also mean that gains and losses cancel.')}
  ${navcard('example','04 · Real example','Why was a file missing?','See the exact code, the supplied input, two filenames that Gemini guessed and the result of rerunning each repair after a one-line correction.')}
@@ -318,31 +318,42 @@ function components(bs){
 }
 function tracker(bs){
  const t=D.tracker, dates=t.at?esc(t.at.replace('T',' ')):'No separate lab timestamp';
- const data=bs.flatMap(b=>codes.map(c=>[b,c,b.states[c]])),closed=data.filter(x=>x[2]==='Verified').length;
- const open=data.filter(x=>['In progress','Queued'].includes(x[2])).length;
+ const partial=(b,c)=>b.name==='RDPro Scala'&&!verified(b,c)&&t.progress?.[c]?.selected===b.n?t.progress[c]:null;
+ const state=(b,c)=>{
+   const u=partial(b,c);
+   if(!u)return b.states[c];
+   if(u.reviewed!=null)return 'Lab reviewed';
+   return u.completed?'Awaiting audit':'In progress';
+ };
+ const data=bs.flatMap(b=>codes.map(c=>[b,c,state(b,c)])),closed=data.filter(x=>['Verified','Lab reviewed'].includes(x[2])).length;
+ const open=data.filter(x=>['In progress','Queued','Awaiting audit'].includes(x[2])).length;
  const waiting=data.length-closed-open;
- const partial=(b,c)=>b.name==='RDPro Scala'?t.progress?.[c]:null;
  const matrix=[];
  csvRows=[['Bank','Condition','Status','Targets','Progress reported','Accepted','Percent','Gained vs Original','Lost vs Original']];
  for(const b of bs){
     const vals=codes.map(c=>pair([b],'O',c)),best=Math.max(...vals.map(v=>v.yes));
     const cols=vals.map((v,i)=>{
-       const c=codes[i],s=b.states[c],u=partial(b,c),active=['In progress','Queued'].includes(s);
-       const msg=u?(u.completed?'Awaiting audit':n(u.resolved)+' / '+n(u.selected)):s;
+       const c=codes[i],s=state(b,c),u=partial(b,c),active=['In progress','Queued','Lab reviewed','Awaiting audit'].includes(s);
+       const msg=u&&!u.completed?n(u.resolved)+' / '+n(u.selected):s;
        csvRows.push([b.name,names[c],s,b.n,v.n||u?.resolved||'',v.n?v.yes:'',v.n?pct(v.yes,v.n):'',v.n?v.gain:'',v.n?v.loss:'']);
        if(!v.n)return `<span title="${esc(s)}" class="cell ${active?'open':'off'}">${active?esc(msg):'N/A'}</span>`;
        return `<span class="cell ${v.yes===best?'best':''}" style="background:rgba(69,141,201,${.045+.19*v.yes/v.n})">${pct(v.yes,v.n)}<small>${n(v.yes)} / ${n(v.n)}</small></span>`;
     });
-    matrix.push(row([`<b>${esc(b.name)}</b><br><small>${Object.keys(b.usage).length}/8 reviewed</small>`,...cols]));
+    matrix.push(row([`<b>${esc(b.name)}</b><br><small>${Object.keys(b.usage).length}/8 in catalogue</small>`,...cols]));
  }
  const notes=bs.map(b=>{const missing=codes.filter(c=>!verified(b,c));
-    return missing.length?`<p><b>${esc(b.name)}.</b> ${[...new Set(missing.map(c=>b.states[c]))].map(s=>esc(s)+' ('+missing.filter(c=>b.states[c]===s).map(c=>names[c]).join(', ')+')').join('. ')}.</p>`:''}).join('');
- const awaiting=t.verified>D.cells?`<div class="note">The tracker has ${t.verified} reviewed cells. This catalogue has ${D.cells}. Refresh the reviewed export to score new conditions.</div>`:'';
- return `<div class="kpis">${metric('Reviewed',closed+' / '+data.length,'Completed configurations')}${metric('Open',open,'In progress or queued')}${metric('Unavailable',waiting,'No validated automatic hint')}${metric(screened?'Trials in comparison':'Reviewed trials',n(sum(bs.map(b=>b.n*Object.keys(b.usage).length))),'Includes repeated targets')}</div>`+
+    return missing.length?`<p><b>${esc(b.name)}.</b> ${[...new Set(missing.map(c=>state(b,c)))].map(s=>esc(s)+' ('+missing.filter(c=>state(b,c)===s).map(c=>names[c]).join(', ')+')').join('. ')}.</p>`:''}).join('');
+ const latest=data.filter(([b,c,s])=>s==='Lab reviewed').map(([b,c])=>{
+    const u=partial(b,c);
+    return esc(b.name)+' · '+esc(names[c])+' · '+n(u.reviewed)+' / '+n(u.selected)+' passed by repair 2 ('+pct(u.reviewed,u.selected)+')';
+ });
+ const awaiting=latest.length?`<div class="note"><b>New lab results</b><br>${latest.join('<br>')}<br>These are recorded totals. The comparison and CSV keep the ${esc(D.snapshot)} per-API review until the new trials are audited.</div>`:'';
+ return `<div class="kpis">${metric('Lab reviewed',closed+' / '+data.length,'Completed configurations')}${metric('Open',open,'In progress or queued')}${metric('Unavailable',waiting,'No validated automatic hint')}${metric('Catalogue trials',n(sum(bs.map(b=>b.n*Object.keys(b.usage).length))),'Includes repeated targets')}</div>`+
+ awaiting+(D.links['Discovery pilot']?'<p>'+link('Discovery pilot')+' · 31 puzzles with independent output checks, separate from the native scores below.</p>':'')+
  (D.links['Controlled comparisons']?'<div class="note">'+link('Controlled comparisons')+' · Inspect the three follow-up experiments separately from these API counts.</div>':'')+
  card('Eight configurations by library',`${titleRound()} · Each cell gives acceptance and the number of passes over all selected targets. Green outlines mark the best available rate per row. Ties share the outline.`,
  table(['Bank','Original','Generated<br>README','Aliases','Hints','README<br>+ aliases','README<br>+ hints','Aliases<br>+ hints','All three'],matrix,'matrix')+
- `<div class="note">${notes||'All selected conditions have reviewed results.'} Amber cells show progress only. N/A means no qualifying run. Conditions without the generated README use the original documentation.</div>${awaiting}<p>Lab observation · ${dates}. Scores use the ${esc(D.snapshot)} reviewed catalogue. ${link('Study tracker')}</p>`)
+ `<div class="note">${notes||'All selected conditions have reviewed results.'} Amber cells show progress only. N/A means no qualifying run. Conditions without the generated README use the original documentation.</div><p>Lab observation · ${dates}. Scores use the ${esc(D.snapshot)} reviewed catalogue. ${link('Study tracker')}</p>`)
  +card('Refresh from the project folder','The HTML opens offline. Lab refresh requires the configured SSH connection. A newer progress count cannot overwrite a reviewed score.',
  `<pre>python3 scripts/dashboard.py --open
 python3 scripts/dashboard.py --lab --open</pre><p>First command rebuilds from local evidence. Second command also requests a read-only progress update. Neither command launches model calls.</p>`);

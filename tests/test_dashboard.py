@@ -120,3 +120,26 @@ def test_followups_are_separate_and_only_linked_when_all_reports_exist(tmp_path)
     assert after['links']['Controlled comparisons'].endswith('RESULTS.html')
     assert after['cells'] == before['cells'] == 1
     assert after['trials'] == before['trials'] == 1
+
+
+def test_lab_closeout_requires_verified_counts(tmp_path):
+    source = tmp_path/'status.json'
+    cell = {'selected': 261, 'resolved': 260, 'completed': False}
+    bank = {'targets': 261, 'cells': {}}
+    record = {'at': '2026-12-21T01:00:00-08:00',
+              'hints': {'rdpro': {'progress': {'alias_error_hints': cell}}},
+              'verified_comparisons': {'RDPro Scala': bank}}
+
+    def status():
+        source.write_text(json.dumps(record))
+        return dash.tracker_status(tmp_path/'review', override=source)['progress']['AH']
+
+    assert 'reviewed' not in status()
+    bank['cells']['AH'] = 40
+    with pytest.raises(ValueError, match='Inconsistent'):
+        status()
+    cell.update(completed=True, resolved=261)
+    assert status()['reviewed'] == 40
+    bank['targets'] = 260
+    with pytest.raises(ValueError, match='Inconsistent'):
+        status()

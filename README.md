@@ -19,6 +19,10 @@ Open `.local/demo/analysis/index.html`. Compare the initial program, the checker
 
 For a guided review, open [AIDEAL step by step](notebooks/AIDEAL_step_by_step.ipynb) or the [RDPro walkthrough](notebooks/RDPro_stage_a_walkthrough_2026-11-25.ipynb). The published notebooks start offline. Optional study-specific cells require local evidence or runtimes.
 
+[Review native results for six libraries](evidence/native-2026-12-21/README.md) with recorded and screened counts.
+
+[Check the 31-puzzle discovery results](evidence/discovery-31/README.md) offline with `python3 scripts/discovery_metrics.py`. The report separates output matches from evidence of library use.
+
 ## Run AIDEAL in four stages
 
 | Stage | What to check | Output |

@@ -187,8 +187,25 @@ def tracker_status(review, lab=False, override=None):
     memo = ROOT / '.local' / 'dashboard' / (study+'.json')
     def summary(record):
         info = record.get('hints', {}).get('rdpro', {}).get('progress', {})
-        return dict(at=record['at'], verified=sum(len(v['cells']) for v in record['verified_comparisons'].values()),
-                    progress={code:info[key] for code,key in [('AH','alias_error_hints'),('RAH','combined')] if key in info})
+        comparisons = record['verified_comparisons']
+        bank = comparisons.get('RDPro Scala', {})
+        progress = {}
+        for code, key in [('AH','alias_error_hints'), ('RAH','combined')]:
+            if key not in info:
+                continue
+            item = info[key]
+            n, done = item['selected'], item['resolved']
+            check(0 <= done <= n and n > 0, 'Invalid lab progress')
+            progress[code] = dict(selected=n, resolved=done, completed=item['completed'])
+            # A finished worker alone does not establish a reviewed score.
+            # Keep this raw lab total out of the screened per-API catalogue.
+            if code in bank.get('cells', {}):
+                passed = bank['cells'][code]
+                check(item['completed'] and done == n == bank['targets'] and 0 <= passed <= n,
+                      'Inconsistent RDPro Scala completion record')
+                progress[code]['reviewed'] = passed
+        return dict(at=record['at'], verified=sum(len(v['cells']) for v in comparisons.values()),
+                    progress=progress)
     choices = [summary(load(p)) for p in versions[-1:]]
     if memo.exists() and not override:
         choices.append(load(memo))
@@ -285,6 +302,9 @@ def build(folder, dest, lab=False, status=None):
              'Environment audit':folder/'dependencies/MDAnalysis_dependency_audit.md'}
     if latest:
         links['Study tracker'] = latest[-1]
+    discovery = folder.parent / 'discovery-corrected-31'
+    if (discovery/'verification.json').is_file() and (discovery/'outcomes.csv').is_file():
+        links['Discovery pilot'] = discovery/'README.md'
     # Follow-ups use different denominators. Link the audited report without
     # adding any of its programs to the eight-condition acceptance counters.
     follow = folder.parent / ('feedback-experiment-' + data['snapshot'])
