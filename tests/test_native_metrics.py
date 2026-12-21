@@ -33,6 +33,9 @@ class NativeMetricsTests(unittest.TestCase):
             ('overlap', 'apis', 'overlap'), ('overlap', 'duplicate', 'Duplicate'),
             ('hints', 'repairs', 'hint'), ('hints', 'remove', 'hint'),
             ('coverage', 'remove', 'coverage'), ('coverage', 'both', 'coverage'),
+            ('failures_by_initial_error', 'New R2', 'failure counts'),
+            ('failures_by_initial_error', 'Incomplete', 'failure counts'),
+            ('failures_by_initial_error', 'remove', 'failure groups'),
             ('coverage', 'withheld_generated', 'coverage')
         ]:
             with self.subTest(field=field), TemporaryDirectory() as tmp:

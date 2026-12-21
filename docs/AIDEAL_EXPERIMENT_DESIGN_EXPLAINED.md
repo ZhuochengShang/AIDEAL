@@ -58,9 +58,10 @@ This is a two by two by two factorial design over three independent factors.
 2. Aliases are absent or present.
 3. Embedded hints are absent or present.
 
-Six libraries and eight configurations give 48 planned comparisons.
-The 2,745 selected APIs multiplied by eight configurations produce 21,960 API
-chains.
+Six libraries and eight configurations give 48 planned comparisons and
+21,960 potential trials across 2,745 selected APIs. The [December 21 snapshot](../evidence/native-2026-12-21/)
+covers 43 verified comparisons and 20,283 trials. The five remaining
+comparisons have no score.
 
 ## 3. What one experiment cell means
 
@@ -145,13 +146,11 @@ library resource itself.
 | Embedded hint | Bind a development failure to an exact Rust diagnostic, append guidance without changing control flow, rebuild the wheel, and pass trigger, corrected, valid-input, and unrelated-error controls. |
 | Evaluation check | Record that an alias SQL token invokes the requested canonical function, or that the modified library actually emits the frozen hint. |
 
-SedonaDB already has a source audit that binds 225 of 226 registered SQL names
-to Rust registration source, so these treatments are implementable. The
-current generic treatment code supports Python, Java, and Scala source shapes,
-but deliberately rejects registered SQL rather than treating documentation as
-implementation source or guessing a Rust patch location. Consequently, the
-six alias- or hint-bearing SedonaDB configurations are pending adapter
-construction and validation; they are not completed zero-score cells.
+SedonaDB uses a [dedicated SQL adapter](../scripts/sedonadb/README.md).
+All eight configurations have verified results for 217 SQL targets. Each
+configuration starts fresh programs. SedonaDB treatment development used
+earlier failures from this same API set, so the comparison measures adaptation
+to these APIs. It does not establish performance on unseen tasks.
 
 The correct order is:
 
@@ -209,18 +208,18 @@ Fresh audience programs on disjoint held-out tasks
 Compare D1 with D2
 ```
 
-No full real-library D2 evaluation is currently complete.
+The [RDPro Scala replication](../evidence/rdpro-scala/) evaluated 20 tasks
+with independent checks. The agent passed 9 using the original documentation,
+9 using D1 and 13 using D2. These 20 tasks do not measure the entire 261-API
+inventory.
 
 ## 9. Native acceptance and independent tasks are different studies
 
-The current 48 planned comparisons measure native acceptance. The audience writes
-both the program and its assertions, and AIDEAL executes that configured
-self-check.
-
-The separate independent task study uses fixed inputs, hidden expected
-outputs, independent result checks, and required API-use checks. Native
-acceptance and independent task accuracy must appear in separate tables and
-must not be pooled.
+The native comparison measures acceptance. The audience writes the program
+and its assertions. The [independent task protocol](INDEPENDENT_BANKS.md)
+uses fixed inputs and a separate checker. The [31 discovery puzzles](../evidence/discovery-31/)
+score correct outputs with evidence of library use. They also report a stricter
+score for use of every designated API. Report these results separately.
 
 ## 10. Recommended one-paragraph paper description
 

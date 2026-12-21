@@ -157,9 +157,11 @@ python3 scripts/analyze_results.py --original "$BATCH"
 
 A native self-check measures **acceptance**. A separate checker measures **task accuracy**. Report microbenchmarks and puzzles separately. A blank rate indicates insufficient completed evidence. A zero means the completed trials produced no passes. The reviewed project dashboard is a separate export. A new batch never overwrites it.
 
-### December 20 audit
+### Earlier input audit, December 20, 2026
 
-The [aggregate receipt](input-audit-2026-12-20.json) covers 553 primary file errors across 31 launches from the 46 completed configurations. Each attempt had matching YAML and runtime bindings. The supplied paths existed when audited. Every saved prompt listed all supplied names and included the keep-input and no-redeclaration rules.
+The [archived receipt](input-audit-2026-12-20.json) covers 553 primary file errors across 31 launches from 46 completed configurations under the earlier scope. The [current comparison](../evidence/native-2026-12-21/) uses one interface per library. Its counts have a different denominator.
+
+Each attempt had matching YAML and runtime bindings. The supplied paths existed when audited. Every saved prompt listed all supplied names and included the keep-input and no-redeclaration rules.
 
 | Library | Attempts | What the diagnostic established |
 |---|---:|---|

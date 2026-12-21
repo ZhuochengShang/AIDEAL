@@ -32,7 +32,12 @@ also requires `--runtime-artifact`; it hashes the actual measured JAR and reject
 a compile receipt produced against different bytes, even when both artifacts
 carry the same library version string.
 
-The supplied `CODEBASE_CONFIG.json` per library gives the effective origin policy and required config-root evidence copies. In particular, tslearn's recorded torch availability must be copied to `inputs/runtime-binding-evidence.json` under its config root. Beast's namespace policy includes both `edu.ucr.cs.bdlab` and the custom `org.apache.spark.beast`, which overrides the broader external `org.apache.spark` prefix by most-specific match. The 47 test-support declaration records remain visible and are excluded; five production spatialtest callables remain included.
+The private study configuration records the origin policy and evidence paths
+for each library. For tslearn, retain the recorded torch availability under
+`inputs/runtime-binding-evidence.json` in the configuration root. Beast uses
+both `edu.ucr.cs.bdlab` and `org.apache.spark.beast`. The latter is more
+specific than the external `org.apache.spark` prefix. A namespace match alone
+does not admit a declaration to the [selected study set](../CURRENT_STUDY.json).
 
 SQL retains its registered-SQL reader and source-validated aliases. Its names are registered logical SQL operations, not Rust factory methods. Do not infer SQL arity from factory parameters, or treat a documentation file as a defining implementation. `registration-origin.json` separately records owned source registrations/adapters and any unresolved dynamic dependency boundary.
 

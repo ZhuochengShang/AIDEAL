@@ -11,11 +11,11 @@ documents into a new versioned directory, and binds every input by SHA-256.
 
 ## Required split contract
 
-Start from
-`evidence/puzzle_d2_readiness/D2_SPLIT_CONTRACT.template.json`. Populate it
-only after development R0--R2, D2 authoring, and example/build validation have
-completed. Change `status` to `ready_to_freeze` and retain `freeze.status` as
-`pending`.
+Use the [synthetic contract in the freeze tests](../tests/test_d2_freeze.py)
+as a schema example. Create your own contract using the real development and
+validation receipts after completing the two repair rounds, D2 authoring and
+example checks. Set `status` to `ready_to_freeze` and leave `freeze.status`
+as `pending`.
 
 Every artifact entry has exactly three fields:
 

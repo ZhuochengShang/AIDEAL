@@ -97,6 +97,30 @@ def coverage_report(folder, screened):
             f'Original only {o}, generated only {g}, both {both:,}, neither {neither}.\n')
 
 
+def recovery_report(folder, recorded):
+    """Check the first-error groups against both documentation runs before screening."""
+    groups = load(folder/'failures_by_initial_error.csv', 'Group')
+    total = groups.pop(('All initial failures',), None)
+    if len(groups) != 16 or not total:
+        raise ValueError('Missing failure groups or total')
+    fields = ('R0 failures', 'New R1', 'New R2', 'No pass R2', 'New R3',
+              'Four failed attempts', 'Incomplete')
+    for row in groups.values():
+        n, one, two, left, three, failed, incomplete = (int(row[k]) for k in fields)
+        if min(one, two, three, failed, incomplete) < 0 or n != one+two+left or left != three+failed+incomplete:
+            raise ValueError(f'Inconsistent failure counts for {row["Group"]}')
+    if any(sum(int(r[k]) for r in groups.values()) != int(total[k]) for k in fields):
+        raise ValueError('Inconsistent failure subtotals')
+    docs = [recorded[b, NAMES[c]] for b in BANKS for c in ('O', 'R')]
+    counts = [sum(int(r[k]) for r in docs) for k in ('selected', 'new_r0', 'new_r1', 'new_r2')]
+    n, initial, first, second = counts
+    if (n-initial, first, second) != tuple(int(total[k]) for k in fields[:3]):
+        raise ValueError('Initial failure groups do not match the recorded rounds')
+    return (f'Before screening, both documents pooled: {initial:,}/{n:,} initial passes, '
+            f'{first:,} new at R1 and {second:,} new at R2. '
+            f'The separate R3 follow-up adds {total["New R3"]}.\n')
+
+
 def report(folder=DEFAULT):
     recorded = load(folder/'rounds.csv', 'group', 'condition')
     pairs = load(folder/'pairs.csv', 'group', 'baseline', 'condition')
@@ -151,6 +175,7 @@ def report(folder=DEFAULT):
     union, gained, lost = overlap(folder, screened)
     requests, delivered, passed = hint_counts(folder, cells, recorded)
     return (f'{len(cells)} reviewed configurations, {trials:,} trials, {len(pairs)} matched comparisons.\n'
+            f'{recovery_report(folder, recorded)}'
             f'{coverage_report(folder, screened)}'
             f'Four libraries with all eight configurations, screened acceptance by repair 2\n'
             f'Original {original:,}/{n:,} ({original/n:.1%})   Combined {combined:,}/{n:,} '

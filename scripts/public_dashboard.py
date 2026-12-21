@@ -363,6 +363,8 @@ if __name__ == '__main__':
     cli.add_argument('--output', type=Path, default=Path('public-dashboard.html'))
     args = cli.parse_args()
     # A local study may already have a private dashboard at this path.
-    if args.output.resolve().name.casefold() == 'dashboard.html':
+    if args.output.resolve().name.casefold() in {'dashboard.html', 'dashboard-archive.html'}:
         cli.error('DASHBOARD.html belongs to the private study. Choose public-dashboard.html.')
-    args.output.write_text(render(args.evidence), encoding='utf-8')
+    page = render(args.evidence)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(page, encoding='utf-8')

@@ -1,12 +1,12 @@
 # Native comparison on December 21, 2026
 
-To check the published counts offline, run `python3 scripts/native_metrics.py` from the repository root using Python 3.10 or later. This checks the six main data files. It requires no provider account. Replaying the individual programs requires the frozen runtime, test inputs and private execution logs.
+To check the published counts offline, run `python3 scripts/native_metrics.py` from the repository root using Python 3.10 or later. This checks the seven data files. It requires no provider account. Replaying the individual programs requires the frozen runtime, test inputs and private execution logs.
 
 The lab verified 43 of 48 library and configuration pairs, covering 20,283 API trials. Each trial gives the agent an API and lets it propose a program and a check. These scores measure acceptance under that protocol. [Discovery puzzles](../discovery-31/) use independent output checks.
 
 | API set | Reviewed | Remaining |
 |---|---:|---|
-| RDPro Scala | 7/8 | Generated README with aliases and hints in progress |
+| RDPro Scala | 7/8 | Generated README with aliases and hints awaits a verified result |
 | SedonaDB, MDAnalysis, mir_eval, Thumbnailator | 8/8 each | Complete |
 | tslearn | 4/8 | New automatic hint passed development checks. The four hint evaluations remain unscored. |
 
@@ -16,13 +16,17 @@ The lab verified 43 of 48 library and configuration pairs, covering 20,283 API t
 
 ## Original and generated documentation
 
-[Coverage by API set](coverage.csv) groups the same 2,780 eligible APIs by whether the reviewed original corpus maps a reference excerpt to that API. A missing match still allows the project README. A match establishes neither correct instructions nor use of the excerpt. Each API contributes to one of four outcomes by the second repair. The two withheld columns record previously accepted skips or unverifiable checks within these same groups. They overlap the outcomes and must never be added to the API count.
+[Coverage by API set](coverage.csv) compares the same 2,711 eligible APIs. A match means the original documentation includes an excerpt mapped to the API. An API without a match can still receive the project README.
 
-On that fixed set the initial verdicts through two repairs favor the generated README by eight passes. Withholding 17 Original and 37 generated verdicts puts Original ahead by 12. Both documents pass on 1,460 APIs, only Original on 282, only the generated README on 270, and neither on 768. In RDPro the entire difference comes from 314 APIs without a matching reference excerpt. MDAnalysis moves in the other direction on its 445 APIs without a match. The comparison groups results after execution. It cannot establish the cause of a failure.
+| Verdict by the second repair | Original | Generated README |
+|---|---:|---:|
+| Accepted before reviewing checks | 1,722 | 1,742 |
+| Credit withheld for skipped or unverifiable checks | 17 | 37 |
+| Accepted after review | **1,705** | **1,705** |
 
-### RDPro sensitivity check
+The review removed the initial 20-pass advantage. Both conditions passed on 1,437 APIs, each passed alone on 268, and neither passed on 738. The withheld counts are part of those groups. Do not add them to the denominator.
 
-RDPro's raster workflow uses Scala. The recorded comparison also includes 69 Java APIs. With only the Scala interface for RDPro, each documentation condition passes on 1,705 of 2,711 screened APIs across six libraries. Of those APIs, 1,437 pass under both conditions, 268 pass under each condition alone, and 738 fail under both. The Java supplement contributes 37 original and 25 generated passes. This retrospective check keeps both scopes visible.
+For the 245 RDPro Scala APIs without a matching excerpt, 24 passed only with the original documentation and 12 only with the generated README. Among the 16 APIs with a match, each document gained two passes over the other. MDAnalysis showed the opposite pattern for its 445 APIs without a match, with 45 passes unique to the original and 59 unique to the generated README. These comparisons describe where outcomes changed. They cannot establish which instructions caused a change.
 
 ## Combined resources and hint exposure
 
@@ -45,4 +49,4 @@ Of the 2,098 screened APIs in four libraries, 1,889 must pass to reach 90%. The 
 
 ## Scope and prior results
 
-The main study uses 2,745 targets, one interface per library. We chose the Scala raster interface for RDPro after execution. None of the 56 development failures for its other interface reached an eligible exception site. We preserve the [earlier results](https://github.com/ZhuochengShang/AIDEAL/tree/3c84f41df82f365e8741c3a5d7e955046b07d6d5/evidence/native-2026-12-21) for sensitivity analysis. Including that interface gives the original documentation 12 more screened passes overall. Excluding it yields a tie. We do not impute missing hint results.
+The main comparison uses 2,745 targets, one interface per library. We chose RDPro Scala after execution. None of the 56 development failures on its Java interface reached an eligible exception site. The [earlier release](https://github.com/ZhuochengShang/AIDEAL/tree/3c84f41df82f365e8741c3a5d7e955046b07d6d5/evidence/native-2026-12-21) retains that interface for sensitivity analysis. Including it gives the original documentation 12 more screened passes overall. We assign no score to missing hint configurations.

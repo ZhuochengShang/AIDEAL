@@ -1,6 +1,14 @@
 # How to review failures and prepare the next run
 
-[Execution design and input audit](EXECUTION_DESIGN.md) · [Build the local dashboard](../README.md#review-recorded-results)
+[Execution design and input audit](EXECUTION_DESIGN.md) · [Reproduce the public results](../EXPERIMENT_GUIDE.md#4-read-the-results)
+
+## Choose a view
+
+The [published dashboard](https://zhuochengshang.github.io/AIDEAL/) uses reviewed summaries. The detailed viewer below requires a separately collected, private failure catalogue. Its default December study view retains 42 detailed configurations across six libraries and 27,609 nonpassing attempts. The public review includes one additional configuration. To see the previous scope, use `--include-archive` and open `DASHBOARD-ARCHIVE.html` locally.
+
+```sh
+python3 scripts/dashboard.py --catalogue "$CAT" --status-json "$STATUS"
+```
 
 ## First, read one failure
 
@@ -8,7 +16,7 @@ Open **Repairs & errors**, select a category, then select the library, configura
 
 Read **Check expression** and **Diagnostic line** together. **Program location** refers to the generated test. **Target definition** locates the library code. **Lab attempt directory** is relative to the study root. R0 is the initial program. R1 and R2 are program repairs with fixed resources. R3 is a separate follow-up. **Recorded by R2** retains the original verdict. **After skip audit** withholds credit when the accepted program reported only skipped or unverifiable checks. A later pass says the evaluator accepted a revision. The program may also have changed what it asserted.
 
-The December 20, 2026 snapshot contains 28,194 nonpassing native attempts in 46 completed configurations. The 13 incomplete generations have no execution. The error export excludes partial configurations, later trials and independent task scores. It includes 6,082 assertion failures in 3,624 distinct library, API and condition combinations. Of 2,310 trials that started with an assertion failure, 938 passed at R1 and 327 at R2 after the skip audit. Seven later passes were withheld and 1,038 still failed. This is a recovery count, not evidence that all original checks were correct.
+The earlier December 20, 2026 audit, including the archived interface, contains 28,194 nonpassing native attempts in 46 completed configurations. The 13 incomplete generations have no execution. The error export excludes partial configurations, later trials and independent task scores. It includes 6,082 assertion failures in 3,624 distinct library, API and condition combinations. Of 2,310 trials that started with an assertion failure, 938 passed at R1 and 327 at R2 after the skip audit. Seven later passes were withheld and 1,038 still failed. This is a recovery count, not evidence that all original checks were correct.
 
 | Example | Observation | What it establishes |
 |---|---|---|

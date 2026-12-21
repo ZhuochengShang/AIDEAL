@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Stage a portable SedonaDB native R0 study without any model calls.
 
-Requires the small api_registry engine patch supplied beside this script.
+The workflow includes the registered SQL reader in the vendored engine.
 The historical pinned source and official wheel runtime retain separate identities.
 """
 from pathlib import Path

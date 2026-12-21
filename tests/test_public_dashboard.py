@@ -1,5 +1,7 @@
 """Offline checks for the public view. No local research workspace required."""
 import shutil
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -19,6 +21,19 @@ def copy_tables(dest):
 
 
 class PublicDashboardTest(unittest.TestCase):
+    def test_fresh_output_folder_and_private_dashboard_protection(self):
+        script = EVIDENCE.parent / 'scripts' / 'public_dashboard.py'
+        with TemporaryDirectory() as temp:
+            dest = Path(temp) / 'fresh' / 'report.html'
+            args = [sys.executable, str(script), '--evidence', str(EVIDENCE), '--output']
+            subprocess.run([*args, str(dest)], check=True)
+            self.assertEqual(dest.read_text(encoding='utf-8'), render(EVIDENCE))
+            private = dest.with_name('DASHBOARD.html')
+            private.write_text('private')
+            result = subprocess.run([*args, str(private)], capture_output=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(private.read_text(), 'private')
+
     def test_three_rounds_and_separate_corrected_pilot(self):
         html = render(EVIDENCE)
         for label in ("1,122 / 2,711", "1,138 / 2,711", "1,522 / 2,711", "1,521 / 2,711",
