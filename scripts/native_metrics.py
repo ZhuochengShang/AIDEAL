@@ -66,6 +66,37 @@ def hint_counts(folder, cells, recorded):
     return [sum(int(r[k]) for r in hints.values()) for k in ('repairs','delivered','next_pass')]
 
 
+def coverage_report(folder, screened):
+    """Compare documents on the same eligible APIs before and after reviewing checks."""
+    rows = load(folder / 'coverage.csv', 'bank', 'match')
+    if rows.keys() != {(b, m) for b in BANKS for m in ('yes', 'no')}:
+        raise ValueError('Missing or unexpected coverage group')
+    columns = ('apis', 'both', 'original_only', 'generated_only', 'neither',
+               'withheld_original', 'withheld_generated')
+    for bank, (_, eligible) in BANKS.items():
+        parts = [rows[bank, m] for m in ('yes', 'no')]
+        for row in parts:
+            n, both, o, g, neither, wo, wg = (int(row[k]) for k in columns)
+            if (min(n, both, o, g, neither, wo, wg) < 0 or both + o + g + neither != n
+                    or wo > g + neither or wg > o + neither):
+                raise ValueError(f'Invalid coverage partition for {bank}')
+        if sum(int(row['apis']) for row in parts) != eligible:
+            raise ValueError(f'Inconsistent coverage size for {bank}')
+        for code, name in [('O', 'original'), ('R', 'generated')]:
+            kept = sum(int(r['both']) + int(r[name + '_only']) for r in parts)
+            raw = kept + sum(int(r['withheld_' + name]) for r in parts)
+            rec = screened[bank, code]
+            removed = int(rec['Recorded passes by R2']) - raw
+            if kept != int(rec['Screened passes by R2']) or not 0 <= removed <= BANKS[bank][0] - eligible:
+                raise ValueError(f'Inconsistent coverage outcomes for {bank}')
+
+    n, both, o, g, neither, wo, wg = (sum(int(r[k]) for r in rows.values()) for k in columns)
+    return (f'Same {n:,} eligible APIs, Original vs generated README. '
+            f'Before reviewing checks {both+o+wo:,} vs {both+g+wg:,}, '
+            f'after review {both+o:,} vs {both+g:,}.\n'
+            f'Original only {o}, generated only {g}, both {both:,}, neither {neither}.\n')
+
+
 def report(folder=DEFAULT):
     recorded = load(folder/'rounds.csv', 'group', 'condition')
     pairs = load(folder/'pairs.csv', 'group', 'baseline', 'condition')
@@ -120,6 +151,7 @@ def report(folder=DEFAULT):
     union, gained, lost = overlap(folder, screened)
     requests, delivered, passed = hint_counts(folder, cells, recorded)
     return (f'{len(cells)} reviewed configurations, {trials:,} trials, {len(pairs)} matched comparisons.\n'
+            f'{coverage_report(folder, screened)}'
             f'Four complete banks, screened native acceptance by repair 2\n'
             f'Original {original:,}/{n:,} ({original/n:.1%})   Combined {combined:,}/{n:,} '
             f'({combined/n:.1%})   Change {(combined-original)*100/n:+.2f} percentage points\n'

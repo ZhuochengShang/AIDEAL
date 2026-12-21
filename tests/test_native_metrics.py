@@ -19,6 +19,8 @@ class NativeMetricsTests(unittest.TestCase):
         self.assertIn('143 APIs', result)
         self.assertIn('245 gained and 207 lost', result)
         self.assertIn('16/9,722', result)
+        self.assertIn('1,759 vs 1,767, after review 1,742 vs 1,730', result)
+        self.assertIn('Original only 282, generated only 270, both 1,460, neither 768', result)
 
     def test_corrupted_or_partial_snapshot(self):
         for name, field, reason in [
@@ -29,7 +31,9 @@ class NativeMetricsTests(unittest.TestCase):
             ('screened', 'R1 first pass', 'subtotal'),
             ('pairs', 'duplicate', 'Duplicate'), ('screened', 'remove', 'Missing'),
             ('overlap', 'apis', 'overlap'), ('overlap', 'duplicate', 'Duplicate'),
-            ('hints', 'repairs', 'hint'), ('hints', 'remove', 'hint')
+            ('hints', 'repairs', 'hint'), ('hints', 'remove', 'hint'),
+            ('coverage', 'remove', 'coverage'), ('coverage', 'both', 'coverage'),
+            ('coverage', 'withheld_generated', 'coverage')
         ]:
             with self.subTest(field=field), TemporaryDirectory() as tmp:
                 folder = Path(tmp)
