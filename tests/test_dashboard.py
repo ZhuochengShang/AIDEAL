@@ -102,3 +102,21 @@ def test_screening_requires_matching_inputs_and_decisions(tmp_path):
     (source/'Trials.csv').write_text('Changed')
     with pytest.raises(ValueError, match='Recompute'):
         dash.attach_screening(source, data, {})
+
+
+def test_followups_are_separate_and_only_linked_when_all_reports_exist(tmp_path):
+    folder = catalogue(tmp_path)
+    dest = tmp_path/'DASHBOARD.html'
+    study = folder.parent/'feedback-experiment-2026-01-01'
+    reports = study/'reports'
+    reports.mkdir(parents=True)
+    (study/'RESULTS.html').write_text('test report')
+    for name in ['sql','rdpro']:
+        (reports/f'{name}.json').write_text('{}')
+    before = dash.build(folder,dest)
+    assert 'Controlled comparisons' not in before['links']
+    (reports/'hints.json').write_text('{}')
+    after = dash.build(folder,dest)
+    assert after['links']['Controlled comparisons'].endswith('RESULTS.html')
+    assert after['cells'] == before['cells'] == 1
+    assert after['trials'] == before['trials'] == 1

@@ -185,6 +185,7 @@ function guide(bs){
  ${metric('Revised README',D.tasks.length?solved+' / '+D.tasks.length:'—','Independent RDPro tasks')}</div>
  <div class="grid">
  <section class="card"><h2>Start with two different questions</h2>
+ ${D.links['Controlled comparisons']?'<p>'+link('Controlled comparisons')+' · SQL, hints and equal call budgets</p>':''}
  <div class="walk"><b>1</b><div><h3>Can Gemini write an example that runs?</h3>
  <p>Gemini writes a program and its own checks. AIDEAL runs it, returns the error and allows two repairs. For the original and generated READMEs together, ${n(docs.v[0])} passed immediately. The first repair added ${n(docs.v[1])} and the second added ${n(docs.v[2])}.</p>
  <p><a href="#repair">See the repair rounds →</a>${D.errorsGz?' &nbsp; <a href="#assertions">Inspect failed checks →</a>':''}</p></div></div>
@@ -338,6 +339,7 @@ function tracker(bs){
     return missing.length?`<p><b>${esc(b.name)}.</b> ${[...new Set(missing.map(c=>b.states[c]))].map(s=>esc(s)+' ('+missing.filter(c=>b.states[c]===s).map(c=>names[c]).join(', ')+')').join('. ')}.</p>`:''}).join('');
  const awaiting=t.verified>D.cells?`<div class="note">The tracker has ${t.verified} reviewed cells. This catalogue has ${D.cells}. Refresh the reviewed export to score new conditions.</div>`:'';
  return `<div class="kpis">${metric('Reviewed',closed+' / '+data.length,'Completed configurations')}${metric('Open',open,'In progress or queued')}${metric('Unavailable',waiting,'No validated automatic hint')}${metric(screened?'Trials in comparison':'Reviewed trials',n(sum(bs.map(b=>b.n*Object.keys(b.usage).length))),'Includes repeated targets')}</div>`+
+ (D.links['Controlled comparisons']?'<div class="note">'+link('Controlled comparisons')+' · Inspect the three follow-up experiments separately from these API counts.</div>':'')+
  card('Eight configurations by library',`${titleRound()} · Each cell gives acceptance and the number of passes over all selected targets. Green outlines mark the best available rate per row. Ties share the outline.`,
  table(['Bank','Original','Generated<br>README','Aliases','Hints','README<br>+ aliases','README<br>+ hints','Aliases<br>+ hints','All three'],matrix,'matrix')+
  `<div class="note">${notes||'All selected conditions have reviewed results.'} Amber cells show progress only. N/A means no qualifying run. Conditions without the generated README use the original documentation.</div>${awaiting}<p>Lab observation · ${dates}. Scores use the ${esc(D.snapshot)} reviewed catalogue. ${link('Study tracker')}</p>`)

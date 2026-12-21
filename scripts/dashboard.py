@@ -285,6 +285,12 @@ def build(folder, dest, lab=False, status=None):
              'Environment audit':folder/'dependencies/MDAnalysis_dependency_audit.md'}
     if latest:
         links['Study tracker'] = latest[-1]
+    # Follow-ups use different denominators. Link the audited report without
+    # adding any of its programs to the eight-condition acceptance counters.
+    follow = folder.parent / ('feedback-experiment-' + data['snapshot'])
+    if (follow/'RESULTS.html').is_file() and all(
+            (follow/'reports'/f'{name}.json').is_file() for name in ('sql','hints','rdpro')):
+        links['Controlled comparisons'] = follow/'RESULTS.html'
     attach_screening(folder, data, links)
     links.update(attach_errors(folder, data))
     links['Fix checklist'] = ROOT/'docs/ERROR_REVIEW.md'
