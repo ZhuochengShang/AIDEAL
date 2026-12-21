@@ -179,7 +179,7 @@ function guide(bs){
  csvRows=[];
  const baseline=total(bs);
  return `<div class="kpis">
- ${metric('Reviewed',D.cells+' / '+D.banks.length*8,'Library and condition pairs')}
+ ${metric('Lab reviewed',Math.max(D.cells,D.tracker.verified||0)+' / '+D.banks.length*8,D.cells+' in the detailed catalogue')}
  ${metric('API targets',n(baseline),'RDPro Java and Scala are separate')}
  ${metric('Passed after repairs',pct(docs.final,docs.all),'Agent checks · both README runs')}
  ${metric('Revised README',D.tasks.length?solved+' / '+D.tasks.length:'—','Independent RDPro tasks')}</div>
@@ -341,7 +341,7 @@ function tracker(bs){
     });
     matrix.push(row([`<b>${esc(b.name)}</b><br><small>${Object.keys(b.usage).length}/8 in catalogue</small>`,...cols]));
  }
- const notes=bs.map(b=>{const missing=codes.filter(c=>!verified(b,c));
+ const notes=bs.map(b=>{const missing=codes.filter(c=>!verified(b,c)&&state(b,c)!=='Lab reviewed');
     return missing.length?`<p><b>${esc(b.name)}.</b> ${[...new Set(missing.map(c=>state(b,c)))].map(s=>esc(s)+' ('+missing.filter(c=>state(b,c)===s).map(c=>names[c]).join(', ')+')').join('. ')}.</p>`:''}).join('');
  const latest=data.filter(([b,c,s])=>s==='Lab reviewed').map(([b,c])=>{
     const u=partial(b,c);

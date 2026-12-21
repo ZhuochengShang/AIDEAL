@@ -15,7 +15,7 @@ Each puzzle has four trials. A guided prompt suggests operations. A discovery pr
 | Discovery | Off | 6 | 6 | 6 | 10 | 3 |
 | Discovery | On | 17 | 18 | 20 | 21 | 14 |
 
-Every count is out of 31. The primary check requires matching all three outputs and evidence of library use in the same attempt. Output alone counts any matching attempt. All targets also requires evidence for each intended operation in the accepted program. The JVM check detects compiled calls. A program may skip a call at runtime or discard its result.
+Every count is out of 31. The 31 puzzles contain 99 input cases. Each puzzle uses three inputs, except the five SedonaDB puzzles, which use four or five. The primary check requires all outputs to match and evidence of library use in the same attempt. The output column counts a puzzle if any attempt matches all its expected outputs. The last column also requires evidence for every intended operation in the accepted program. The JVM check detects compiled calls. A program may skip a call at runtime or discard its result.
 
 With aliases the discovery trials gained 14 passes and lost none. Guided trials gained two and lost five. Three MDAnalysis puzzles already produced correct outputs without evidence of library use when aliases were unavailable. The change in acceptance therefore includes changes in API use. The pilot covers 12 distinct alias targets and one trial per condition. Several puzzles share an operation.
 

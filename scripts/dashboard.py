@@ -344,7 +344,10 @@ def main():
         data=build(folder.resolve(),dest,args.lab,args.status_json)
     except (OSError,ValueError,KeyError,subprocess.SubprocessError) as error:
         parser.error(str(error))
-    print(f"{data['cells']} reviewed configurations, {data['trials']:,} trials. Open {dest}")
+    lab_count = data['tracker'].get('verified', 0)
+    if lab_count > data['cells']:
+        print(f"Lab review covers {lab_count} configurations. New results appear separately in Tracker.")
+    print(f"Detailed catalogue covers {data['cells']} configurations and {data['trials']:,} trials. Open {dest}")
     if args.open:
         webbrowser.open(dest.as_uri())
 
