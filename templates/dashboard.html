@@ -124,7 +124,16 @@ const n=v=>v.toLocaleString('en-US'),pct=(x,y)=>y?(100*x/y).toFixed(1)+'%':'—'
 const tone=x=>x>0?'pos':x<0?'neg':'',pp=x=>signed(x,2)+' pp',sum=a=>a.reduce((x,y)=>x+y,0),total=bs=>sum(bs.map(b=>b.n));
 const colors=['var(--r0)','var(--r1)','var(--r2)'],dot=(c,t)=>`<span><i class="dot" style="background:${c}"></i>${t}</span>`;
 const verified=(b,c)=>b.states[c]==='Verified', complete=b=>codes.every(c=>verified(b,c));
-const selected=()=>D.banks.filter(b=>scope==='all'||(scope==='complete'?complete(b):scope===b.name));
+// Only the paired score views use the retrospective screen. Logs always describe actual runs.
+let screened=!!D?.held;
+function scoreBanks(){
+ if(!screened)return D.banks;
+ return D.banks.map(b=>{
+   const held=new Set(D.held[b.name]),apis=b.apis.filter(a=>!held.has(a.name));
+   return {...b,apis,n:apis.length};
+ });
+}
+const selected=banks=>banks.filter(b=>scope==='all'||(scope==='complete'?complete(b):scope===b.name));
 const has=(a,c,r=round)=>a.first[c]<=r&&(!strict||!a.exclude.includes(c));
 const gain=(a,c)=>Number(has(a,c)), titleRound=()=>['Initial attempt','Through repair 1','Through repair 2'][round];
 const link=k=>D.links[k]?`<a href="${esc(D.links[k])}" target="_blank" rel="noopener">${esc(k)} ↗</a>`:'';
@@ -162,13 +171,13 @@ function rounds(bs,cs){
  }
  return {all,v,final:sum(v),third,thirdPass};
 }
-function guide(){
- const docs=rounds(D.banks,['O','R']),all=pair(D.banks,'O','RAH',2);
+function guide(bs){
+ const docs=rounds(bs,['O','R']),all=pair(bs,'O','RAH',2);
  const solved=D.tasks.filter(t=>t.Revised!=='Failed').length,goal=Math.ceil(.9*D.tasks.length);
  const progress=D.tracker.progress?.AH;
  const navcard=(id,k,t,body)=>`<a href="#${id}" class="card start"><span class="eyebrow">${k} →</span><h2>${t}</h2><p>${body}</p></a>`;
  csvRows=[];
- const baseline=sum(D.banks.map(b=>b.n));
+ const baseline=total(bs);
  return `<div class="kpis">
  ${metric('Reviewed',D.cells+' / '+D.banks.length*8,'Library and condition pairs')}
  ${metric('API targets',n(baseline),'RDPro Java and Scala are separate')}
@@ -238,7 +247,7 @@ function contributions(bs){
  let out=`<div class="kpis">${metric('Reviewed',`${done}<span class="suffix"> / ${bs.length*8} conditions</span>`,`${n(total(bs))} distinct API targets`)}
  ${metric('Repair gain',pp(increase),`Original + generated trials · R0 to R${round}`,tone(increase))}
  ${metric('All three vs Original',all.n?pp(all.delta):'—',all.n?`${signed(all.net)} passes on ${n(all.n)} APIs`:'No matching completed pair',tone(all.delta))}
- ${metric('Actual hint delivery',hintRate(bs),hintLabel(bs))}</div>`;
+ ${screened?metric('All three · gains / losses',all.n?n(all.gain)+' / '+n(all.loss):'—','Matched API targets'):metric('Actual hint delivery',hintRate(bs),hintLabel(bs))}</div>`;
  csvRows=[['Compared with Original','APIs','Original accepted','Change accepted','Gained','Lost','Net','Change in percentage points']];
  out+=`<div class="grid"><section class="card"><div class="row"><h2>What changed from Original?</h2>
  <div class="btns"><button data-split="0" class="${split?'':'sel'}">Net change</button><button data-split="1" class="${split?'sel':''}">Gains & losses</button></div></div>
@@ -253,7 +262,7 @@ function contributions(bs){
     out+=`<tr class="${arm===c?'chosen':''}" data-arm="${c}" style="cursor:pointer"><td><button class="link" aria-pressed="${arm===c}">${names[c]}</button></td><td>${n(p.n)}</td><td class="graph">${bars}</td><td class="pos">+${p.gain}</td><td class="neg">−${p.loss}</td><td class="strong ${tone(p.delta)}">${signed(p.delta,2)}</td></tr>`;
  }
  out+=`</tbody></table></div><div class="key">${dot('var(--gain)','Newly accepted')}${dot('var(--loss)','Previously accepted, now lost')}<span>pp = percentage points</span></div>
- <div class="note">${strict?'Excludes reported skips and unverifiable results. Original trial counts stay fixed.':'Includes all originally accepted programs, even if a program reported a skipped check.'} An agent writes its own checks here. See <a href="#tasks">independent tests</a> for fixed answers.</div></section>`;
+ <div class="note">${strict?'Excludes reported skips and unverifiable results. The selected denominator stays fixed.':'Includes all originally accepted programs, even if a program reported a skipped check.'} An agent writes its own checks here. See <a href="#tasks">independent tests</a> for fixed answers.</div></section>`;
  const breakdown=bs.map(b=>[b.name,pair([b],'O',arm)]);
  const bound=Math.max(.01,...breakdown.map(x=>Math.abs(x[1].delta)));
  out+=`<section class="card"><div class="row"><h2>${names[arm]} by library</h2><span class="pill">R${round}</span></div><p class="small">Difference from Original in percentage points</p><div style="margin:13px 0">
@@ -328,7 +337,7 @@ function tracker(bs){
  const notes=bs.map(b=>{const missing=codes.filter(c=>!verified(b,c));
     return missing.length?`<p><b>${esc(b.name)}.</b> ${[...new Set(missing.map(c=>b.states[c]))].map(s=>esc(s)+' ('+missing.filter(c=>b.states[c]===s).map(c=>names[c]).join(', ')+')').join('. ')}.</p>`:''}).join('');
  const awaiting=t.verified>D.cells?`<div class="note">The tracker has ${t.verified} reviewed cells. This catalogue has ${D.cells}. Refresh the reviewed export to score new conditions.</div>`:'';
- return `<div class="kpis">${metric('Reviewed',closed+' / '+data.length,'Completed configurations')}${metric('Open',open,'In progress or queued')}${metric('Unavailable',waiting,'No validated automatic hint')}${metric('Finished trials',n(sum(bs.map(b=>b.n*Object.keys(b.usage).length))),'Includes repeated targets')}</div>`+
+ return `<div class="kpis">${metric('Reviewed',closed+' / '+data.length,'Completed configurations')}${metric('Open',open,'In progress or queued')}${metric('Unavailable',waiting,'No validated automatic hint')}${metric(screened?'Trials in comparison':'Reviewed trials',n(sum(bs.map(b=>b.n*Object.keys(b.usage).length))),'Includes repeated targets')}</div>`+
  card('Eight configurations by library',`${titleRound()} · Each cell gives acceptance and the number of passes over all selected targets. Green outlines mark the best available rate per row. Ties share the outline.`,
  table(['Bank','Original','Generated<br>README','Aliases','Hints','README<br>+ aliases','README<br>+ hints','Aliases<br>+ hints','All three'],matrix,'matrix')+
  `<div class="note">${notes||'All selected conditions have reviewed results.'} Amber cells show progress only. N/A means no qualifying run. Conditions without the generated README use the original documentation.</div>${awaiting}<p>Lab observation · ${dates}. Scores use the ${esc(D.snapshot)} reviewed catalogue. ${link('Study tracker')}</p>`)
@@ -504,20 +513,31 @@ function download(rows,label){
     return '"'+s.replaceAll('"','""')+'"';
  }).join(',')).join('\r\n');
  const url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'})),a=document.createElement('a');
- a.href=url;a.download=`aideal-${label}-${D.snapshot}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ a.href=url;const cohort=D.held&&['tracker','contributions'].includes(page)?(screened?'-screened':'-historical'):'';
+ a.download=`aideal-${label}${cohort}-${D.snapshot}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function render(){
  const path=location.hash.slice(1);page=['errors','assertions','missing'].includes(path)?'repair':path==='example'?'exposure':path==='histograms'?'contributions':Object.hasOwn(pages,path)?path:'guide';
- const bs=page==='guide'?D.banks:selected(),param=page==='contributions'||page==='tracker',audit=param||page==='repair';
+ const param=page==='contributions'||page==='tracker',audit=param||page==='repair';
+ const comparing=page==='guide'||param, banks=comparing?scoreBanks():D.banks;
+ const bs=page==='guide'?banks:selected(banks);
+ const cohort=D.held&&comparing?selector('API set','cohort',[[1,'Screened'],[0,'Historical']],+screened):'';
  $('nav').innerHTML=Object.entries(pages).map(([id,l])=>`<a href="#${id}" class="${id===page?'active':''}" ${id===page?'aria-current="page"':''}>${l}</a>`).join('');
  $('meta').innerHTML=`<span>Reviewed · ${esc(D.snapshot)}</span><span>Gemini 3.1 Flash Lite</span>`;
  $('title').textContent=({guide:'How to read this study',contributions:'What helped the model?',tracker:'Experiment tracker',repair:'Program repair and failures',exposure:'Did the model receive help?',tasks:'Independent RDPro tests'})[page];
  $('context').textContent=page==='guide'?'Six libraries · Seven API banks · Two kinds of checks':(page==='tasks'?'Scala · Fixed checks · Separate replication':`${n(total(bs))} APIs · ${bs.length} ${bs.length===1?'bank':'banks'} · ${audit?(strict?'Excluding skips':'Recorded scores'):'Recorded exposure'}${param?' · '+titleRound():''}`);
- $('filters').innerHTML=page==='guide'?'<a href="#tracker" class="btn primary">View progress →</a><a href="#example" class="btn">See an example</a><button id="print">Print</button>':(page==='tasks'?'':selector('Library or bank','scope',[['all','All banks'],['complete','All 8 conditions'],...D.banks.map(b=>[b.name,b.name])],scope))+
+ $('filters').innerHTML=cohort+(page==='guide'?'<a href="#tracker" class="btn primary">View progress →</a><a href="#example" class="btn">See an example</a><button id="print">Print</button>':(page==='tasks'?'':selector('Library or bank','scope',[['all','All banks'],['complete','All 8 conditions'],...D.banks.map(b=>[b.name,b.name])],scope))+
  (param?selector('Through round','round',[[0,'R0 · Initial'],[1,'R1 · First repair'],[2,'R2 · Second repair']],round):'')+
  (audit?selector('Scoring','policy',[[1,'Exclude skips'],[0,'As recorded']],+strict):'')+
- '<button id="download" class="primary">' + (page==='repair'?'Export summary':'Export CSV') + '</button><button id="print">Print</button>';
+ '<button id="download" class="primary">' + (page==='repair'?'Export summary':'Export CSV') + '</button><button id="print">Print</button>');
  $('body').innerHTML=({guide,contributions,tracker,repair:repairs,exposure,tasks:independent})[page](bs);
+ if(D.held&&page!=='tasks'){
+   const label=comparing&&screened
+     ? 'Screened comparison of saved trials. The same '+n(total(D.banks)-total(banks))+' targets are set aside in every available condition, including passes.'
+     : 'Historical bank. Diagnostics and exposure counts describe the original executions.';
+   $('body').insertAdjacentHTML('afterbegin',`<div class="note" style="margin:0 0 15px">${label} ${link('Selection decisions')} · ${link('Setup receipts')}</div>`);
+ }
+ if($('cohort'))$('cohort').onchange=e=>{screened=!!+e.target.value;render()};
  if(page==='repair')loadErrors(bs,path==='assertions'?'Assertion':path==='missing'?'files':'all');
  $('links').innerHTML=`<div class="footerlinks">${Object.keys(D.links).map(link).join('')}</div><p class="small">Offline report · ${n(D.flags)} reported skips or unverifiable checks among ${n(D.attempts-D.failures)} recorded passes. The stricter view withholds these passes without simulating retries. It cannot detect every bypass. The independent task results and exposure log keep their own checks.</p>`;
  if($('query')){filterList();$('query').oninput=filterList;$('match').onchange=filterList;$('exportDetail').onclick=()=>download([['Bank','API','Original',names[arm],'Change'],...shown],'api-'+arm+'-r'+round)}

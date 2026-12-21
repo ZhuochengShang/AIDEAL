@@ -80,3 +80,25 @@ def test_never_overwrite_an_unrelated_report(tmp_path):
     with pytest.raises(ValueError,match='Use a new HTML'):
         dash.build(folder,page)
     assert page.read_text()=='user work'
+
+
+def test_screening_requires_matching_inputs_and_decisions(tmp_path):
+    source = catalogue(tmp_path)
+    data = dash.read_catalogue(source)
+    folder = source.with_name('selection-audit-2026-01-01')
+    folder.mkdir()
+    name = data['banks'][0]['apis'][0]['name']
+    (folder/'source-hashes.json').write_text(json.dumps({
+        f'{source.name}/{f}':dash.sha256((source/f).read_bytes()).hexdigest()
+        for f in ['Trials.csv', 'passes/verified.csv']}))
+    ids = folder/'screened-ids.json'
+    ids.write_text(json.dumps({'banks': {'Example':[name]}}))
+    table(folder/'decisions.csv', [dict(Bank='Example', API=name, Decision='Retain in sensitivity analysis')])
+    dash.attach_screening(source, data, {})
+    assert data['held'] == {'Example': []}
+    ids.write_text(json.dumps({'banks': {'Example':['different']}}))
+    with pytest.raises(ValueError, match='list mismatch'):
+        dash.attach_screening(source, data, {})
+    (source/'Trials.csv').write_text('Changed')
+    with pytest.raises(ValueError, match='Recompute'):
+        dash.attach_screening(source, data, {})

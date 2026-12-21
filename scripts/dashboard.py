@@ -145,6 +145,40 @@ def read_catalogue(folder):
                 trials=audit['native_trials'], attempts=attempts, failures=total, cells=len(cells))
 
 
+def attach_screening(folder, data, links):
+    """Apply one reviewed list to every score, leaving the historical ledger intact."""
+    review = folder.with_name(folder.name.replace('failure-catalogue-', 'selection-audit-'))
+    if not (review/'screened-ids.json').exists():
+        return
+    digests = load(review/'source-hashes.json')
+    for ledger in ('Trials.csv', 'passes/verified.csv'):
+        check(digests.get(f'{folder.name}/{ledger}') == sha256((folder/ledger).read_bytes()).hexdigest(),
+              'Recompute the selection audit for this version of the trial ledger')
+    chosen = load(review/'screened-ids.json')['banks']
+    check(set(chosen) == {b['name'] for b in data['banks']}, 'Screened bank mismatch')
+    decisions = {}
+    for r in rows(review/'decisions.csv'):
+        key = (r['Bank'], r['API'])
+        check(key not in decisions, 'Duplicate screening decision')
+        decisions[key] = r['Decision']
+    removed = {}
+    for bank in data['banks']:
+        name = bank['name']
+        keep = []
+        held = []
+        for api in bank['apis']:
+            decision = decisions.pop((name, api['name']), None)
+            check(decision in ('Retain in sensitivity analysis', 'Exclude from public selection',
+                               'Hold for environment checks'), 'Missing or unknown screening decision')
+            (keep if decision.startswith('Retain') else held).append(api['name'])
+        check(keep and keep == chosen[name], f'Screened API list mismatch for {name}')
+        removed[name] = held
+    check(not decisions, 'Extraneous screening decisions')
+    data['held'] = removed
+    links.update({'Screened comparison': review/'README.md', 'Selection decisions': review/'set-aside.csv',
+                  'Setup receipts': review/'worker-preparation.md'})
+
+
 def tracker_status(review, lab=False, override=None):
     """Progress never changes the score ledger. Keep the latest local observation."""
     study = review.parent.name
@@ -251,6 +285,7 @@ def build(folder, dest, lab=False, status=None):
              'Environment audit':folder/'dependencies/MDAnalysis_dependency_audit.md'}
     if latest:
         links['Study tracker'] = latest[-1]
+    attach_screening(folder, data, links)
     links.update(attach_errors(folder, data))
     links['Fix checklist'] = ROOT/'docs/ERROR_REVIEW.md'
     data['links'] = {k:quote(os.path.relpath(path, dest.parent),safe='/.-_') for k,path in links.items() if path.is_file()}
