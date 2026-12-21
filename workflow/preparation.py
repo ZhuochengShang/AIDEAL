@@ -1,4 +1,4 @@
-"""Prepare a library-independent five-condition study without running models."""
+"""Check library catalogs and prepare a study without running models."""
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 import sys
@@ -15,6 +15,31 @@ CONDITION_FOLDERS = {
     "error_hints_only": "Error hints only",
     "combined": "Combined",
 }
+
+
+def select_libraries(parser, args):
+    """Check the catalog before either launcher creates any output directories."""
+    import yaml
+
+    if not args.catalog.is_file():
+        parser.error('Supply --catalog with the library paths on this machine')
+    try:
+        catalog = yaml.safe_load(args.catalog.read_text(encoding='utf-8'))
+    except (OSError, UnicodeError, yaml.YAMLError) as exc:
+        parser.error(f'Cannot read --catalog {args.catalog}: {exc}')
+    if not isinstance(catalog, dict) or not catalog:
+        parser.error('Expected a nonempty mapping of library names to settings')
+    libraries = args.libraries or list(catalog)
+    reserved = {'..', 'analysis', 'summary.json', 'scan.json', 'preparation.json', '.lock'}
+    for name in libraries:
+        if not isinstance(name, str) or not name.strip() or Path(name).name != name or name in reserved:
+            parser.error(f'Invalid library directory: {name!r}')
+    if set(libraries) - set(catalog) or len(libraries) != len(set(libraries)):
+        parser.error('Select unique known libraries: ' + ', '.join(map(str, catalog)))
+    for name in libraries:
+        if not isinstance(catalog[name], dict):
+            parser.error(f'Expected a settings mapping for {name}')
+    return catalog, libraries
 
 
 def _engine_config_module():

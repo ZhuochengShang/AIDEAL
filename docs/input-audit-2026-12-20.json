@@ -1,0 +1,61 @@
+{
+  "attempts": 553,
+  "by_bank": {
+    "MDAnalysis": {
+      "all_input_names_in_request": 477,
+      "attempts": 477,
+      "configured_gro_basename_visible": 0,
+      "declared_paths_exist_now": 477,
+      "keep_supplied_rule": 477,
+      "no_redeclaration_rule": 477,
+      "periodic_box_warning": 477,
+      "preloaded_input_list": 477,
+      "receipt_reports_inputs_unchanged": 477,
+      "replacement_matches_error_path": 228,
+      "top_level_input_assignment": 231
+    },
+    "RDPro Scala": {
+      "all_input_names_in_request": 11,
+      "attempts": 11,
+      "declared_paths_exist_now": 11,
+      "keep_supplied_rule": 11,
+      "no_redeclaration_rule": 11,
+      "preloaded_input_list": 11,
+      "receipt_reports_inputs_unchanged": 11
+    },
+    "Thumbnailator": {
+      "all_input_names_in_request": 22,
+      "attempts": 22,
+      "declared_paths_exist_now": 22,
+      "keep_supplied_rule": 22,
+      "no_redeclaration_rule": 22,
+      "output_path_typed_as_path": 22,
+      "preloaded_input_list": 22,
+      "receipt_reports_inputs_unchanged": 22
+    },
+    "mir_eval": {
+      "all_input_names_in_request": 43,
+      "attempts": 43,
+      "configured_files_rule": 43,
+      "declared_paths_exist_now": 43,
+      "keep_supplied_rule": 43,
+      "no_redeclaration_rule": 43,
+      "pattern_or_interval_named_binding": 0,
+      "preloaded_input_list": 43,
+      "receipt_reports_inputs_unchanged": 43
+    }
+  },
+  "limits": [
+    "Name presence does not establish correct use or that every required file or external tool was supplied.",
+    "A verified runtime receipt does not test every API. The unchanged-input flag records harness behavior, not enforcement of variable immutability.",
+    "The assignment screen misses dynamic or nested paths. A path match does not establish successful repair. No programs were rerun and no scores changed."
+  ],
+  "method": [
+    "Verify YAML, runtime receipt and stderr hashes. Compare declared paths with the launch sample_data and normalized execution bindings.",
+    "Check path existence at audit time. Search saved requests for variable names and input instructions.",
+    "Statically examine direct top-level Python assignments in MDAnalysis. Count a match only if a literal or os.path.join replacement equals the failing path and the supplied file exists."
+  ],
+  "scope": "Reviewed native file-not-found attempts from the supplied index, R0 through R2",
+  "unit": "One failed program attempt. Different rounds and conditions can repeat an API.",
+  "verified_launches": 31
+}

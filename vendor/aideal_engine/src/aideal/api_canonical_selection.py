@@ -363,8 +363,11 @@ def reviewed_selection_receiver_routes(review, records, source_inventory_sha256)
     """Return source-bound concrete receiver routes for retained instance APIs.
 
     Visibility and ownership do not prove that an audience can obtain a legal
-    receiver. These optional records freeze an explicit route for selected
+    receiver.  These optional records freeze an explicit route for selected
     inherited APIs without changing their defining owner or API identity.
+    The route is task metadata, not implementation source or a generated
+    answer.  A compile receipt is hash-bound so the review cannot claim an
+    unchecked expression.
     """
     excluded = reviewed_selection_exclusion_ids(
         review, records, source_inventory_sha256)
@@ -374,8 +377,11 @@ def reviewed_selection_receiver_routes(review, records, source_inventory_sha256)
     by_site = {row["site_id"]: row for row in records}
     result = {}
     supported_kinds = {
-        "public_constructor", "public_factory", "enum_constant",
-        "concrete_subclass_constructor", "configured_fixture",
+        "public_constructor",
+        "public_factory",
+        "enum_constant",
+        "concrete_subclass_constructor",
+        "configured_fixture",
     }
     for entry in entries:
         if not isinstance(entry, Mapping):

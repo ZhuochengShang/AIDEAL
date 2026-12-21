@@ -8,7 +8,7 @@ from itertools import combinations
 from pathlib import Path
 
 from .ablation import ARMS, file_hash, load, score
-from .evaluation_setup import CONDITIONS
+from .evaluation_setup import README_DESIGNS
 from .execution import atomic_json
 from .evaluation_program_generation import generation_counts
 
@@ -27,10 +27,17 @@ def verify(root):
     """Check artifact identity and archived reporting independently of live jobs."""
     # Compare the archive’s bound file hashes with the current files
     # and return a list of mismatches together with the active-arm status.
-    root = Path(root)
+    root = Path(root).resolve()
     manifest = load(root / "evidence/manifest.json")
-    changed = [r["path"] for r in manifest["files"]
-               if not (root / r["path"]).is_file() or file_hash(root / r["path"]) != r["sha256"]]
+    if not isinstance(manifest["files"], list) or not manifest["files"]:
+        raise ValueError("Archive must bind at least one file")
+    changed = []
+    for row in manifest["files"]:
+        path = (root / row["path"]).resolve()
+        if not path.is_relative_to(root):
+            raise ValueError("Archive entry points outside the study")
+        if not path.is_file() or file_hash(path) != row["sha256"]:
+            changed.append(row["path"])
     arm = load(root / "configs/active_arm.json")
     flags = tuple(arm[k] for k in ("readme", "aliases", "error_hints"))
     if arm["arm"] not in ARMS or flags != ARMS[arm["arm"]]:
@@ -78,16 +85,19 @@ def _resource_totals(rows, arms):
 
 
 def report(frozen, rows):
-    # Score the three README arms against the frozen tasks and trials.
+    # Score the configured README arms against the frozen tasks and trials.
     # Return the metrics, paired results, generation outcomes, and resources.
     common = frozen['config']['common']
+    arms = README_DESIGNS[frozen['config']['design']]
     metrics = score(frozen['bank'], common['trial_ids'], rows,
                     study_sha256=frozen['study_sha256'], max_snippet_fixes=common['max_snippet_fixes'],
-                    arms=CONDITIONS, baseline=CONDITIONS[0])
-    pairs = _paired_comparisons(frozen, rows, CONDITIONS, metrics)
-    resources = _resource_totals(rows, CONDITIONS)
+                    arms=arms, baseline=arms[0])
+    pairs = _paired_comparisons(frozen, rows, arms, metrics)
+    resources = _resource_totals(rows, arms)
     return {'study_sha256': frozen['study_sha256'], 'metrics': metrics, 'paired_comparisons': pairs,
-            'generation_classifications': generation_counts(rows, CONDITIONS), 'resources': resources, 'all_complete': all(metrics[a][k]['unresolved'] == 0 for a in CONDITIONS for k in ('micro', 'puzzle')),
+            'design': frozen['config']['design'],
+            'generation_classifications': generation_counts(rows, arms), 'resources': resources,
+            'all_complete': all(metrics[a][k]['unresolved'] == 0 for a in arms for k in ('micro', 'puzzle')),
             'scope': frozen['bank'].get('scope_note', ''), 'holdout_review': frozen['config']['holdout_review']}
 
 
@@ -108,10 +118,10 @@ def write_report(output, summary):
     # Save the full README summary as JSON and write a Markdown report
     # with scores, paired comparisons, and generation outcomes.
     atomic_json(output / 'report.json', summary)
-    lines = ['# Three-README evaluation', '', summary['scope'], '',
+    lines = ['# README evaluation', '', summary['scope'], '',
              '| Condition | Task type | First correct | Correct within budget | Completed | Unresolved |',
              '|---|---|---|---|---|---|']
-    for condition in CONDITIONS:
+    for condition in summary['metrics']:
         for kind in ('micro', 'puzzle'):
             m = summary['metrics'][condition][kind]
             n = m['selected']

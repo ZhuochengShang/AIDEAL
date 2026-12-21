@@ -162,7 +162,7 @@ class Exporter:
         self.sources[name] = source_inventory(name, source)
         library_root = self.remote + '/libraries/' + name
         runtime = self.runtime.get(name, {})
-        python = runtime.get('python', '/home/zshan011/apps/aideal/envs/' + name + '/bin/python')
+        python = runtime.get('python', str(Path(self.remote).parent.parent / 'envs' / name / 'bin/python'))
         java = runtime.get('java', '/usr/bin/java')
         javac = runtime.get('javac', '/usr/bin/javac')
         files = raw['files']
@@ -394,7 +394,7 @@ def main():
     parser.add_argument('--toolkit', type=Path, required=True)
     parser.add_argument('--catalog', type=Path)
     parser.add_argument('--output', type=Path, default=Path('/tmp/aideal-cluster-preparation'))
-    parser.add_argument('--remote-study', default='/home/zshan011/apps/aideal/studies/2026-11-16-six-library-gemini-flash-lite')
+    parser.add_argument('--remote-study', required=True, help='Absolute study directory on the destination host')
     parser.add_argument('--model', default='gemini-3.1-flash-lite')
     parser.add_argument('--runtime-json', type=Path, help='Library keyed python/java/javac/runtime_artifacts settings')
     parser.add_argument('--export', action='store_true')

@@ -105,6 +105,16 @@ def author(cfg):
         self.assertEqual(data, saved)
         self.assertIn('workflow/example.py:1', (self.root / 'docs/FUNCTION_INDEX.md').read_text())
 
+    def test_generated_files_can_be_written_outside_the_checkout(self):
+        self.write('workflow/example.py', 'def example():\n    return 1\n')
+        self.write('templates/code_map.html', '__CODE_MAP_DATA__')
+        output = self.root / 'verification-output'
+        data = code_map.generate(self.root, output_dir=output)
+        self.assertEqual(data, json.loads((output / 'function_map.json').read_text()))
+        self.assertTrue((output / 'CODE_MAP.html').is_file())
+        self.assertTrue((output / 'FUNCTION_INDEX.md').is_file())
+        self.assertFalse((self.root / 'docs/function_map.json').exists())
+
     def test_guided_path_resolves_aliases_and_keeps_unlinked_functions(self):
         self.write('workflow/engine.py', '''def main():
     return helper()

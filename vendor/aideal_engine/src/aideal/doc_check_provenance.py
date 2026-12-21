@@ -58,18 +58,16 @@ def _comprehension_fingerprint_components(
     for pattern in cfg.source_globs:
         source_paths.extend(Path(p) for p in glob.glob(
             str(cfg.root / pattern), recursive=True))
-    # output_dir is a writable destination supplied to snippets, not input
-    # evidence. Its location remains in execute_config; its changing contents
-    # must never invalidate completed API checkpoints.
-    from urllib.parse import unquote, urlparse
-    fixture_paths = [Path(unquote(urlparse(str(value)).path)
-                          if str(value).startswith("file://") else str(value))
-                     for key, value in sample_data.items() if key != "output_dir"]
+    # A new output file cannot invalidate its own checkpoint. Remote URIs
+    # remain in execute_config, but this local digest cannot verify their bytes.
+    from .doc_check_inputs import fixture_input_paths
+    fixtures = fixture_input_paths(sample_data, ex.get("output_bindings"))
+    fixture_paths = [path for path in fixtures.values() if path is not None]
     engine_dir = Path(__file__).resolve().parent
     engine_paths = [engine_dir / name for name in (
         "config.py", "doc_checks.py", "llm.py", "prompts.py", "readme_agent.py",
         "checkpoint_compatibility.py", "provider_deadline.py", "experiment_identity.py",
-        "profile.py", "execution.py",
+        "profile.py", "execution.py", "native_execution_contract.py", "evaluation_scope.py",
         # The facade no longer contains these implementations. Keep all moved
         # code in the checkpoint identity; historical journals remain unchanged.
         "doc_check_provenance.py", "doc_check_sources.py", "doc_check_inputs.py",
@@ -78,14 +76,21 @@ def _comprehension_fingerprint_components(
         "readme_catalogue.py", "api_visibility.py", "api_examples.py",
         "scaffold_generation.py", "api_intent.py", "api_overloads.py",
         "api_signatures.py", "api_discovery.py", "api_origin.py", "api_registry.py", "api_sql_canonical.py", "api_source_registry.py", "api_canonical_selection.py", "api_public_inventory.py", "api_coverage.py",
-        "readme_generation.py", "readme_recording.py",
+        "readme_generation.py", "readme_author_evidence.py", "readme_recording.py",
         "readme_validation.py", "readme_replay.py", "original_documentation.py")]
     from .experiment_identity import extra_components
     from .original_documentation import original_document_paths
+    runtime_identity = {}
+    if ex.get("runtime_profile"):
+        from workflow.runtime_profile import load_runtime_profile, runtime_profile_receipts
+        profile = load_runtime_profile((cfg.root / ex["runtime_profile"]).resolve())
+        runtime_identity = {"runtime_profile": runtime_profile_receipts(profile)}
     audience = cfg.model_for_role("audience")
     fixer = cfg.model_for_role("fixer")
     return {
         "schema": 4,
+        "correctness_witness": "exact_target_stdout_excluding_skips",
+        **runtime_identity,
         **extra_components(cfg),
         "project": cfg.project_name,
         "language": cfg.language,
@@ -125,5 +130,8 @@ def _comprehension_fingerprint_components(
 
 def _checkpoint_row_reusable(row: dict, experiment_fingerprint: str) -> bool:
     """Only stable terminal rows may suppress work after a restart."""
+    # Transport errors and returned but unusable responses both need a new
+    # provider attempt on an explicit resume. They are not program repairs.
+    category = str(row.get("error_category") or "")
     return (row.get("experiment_fingerprint") == experiment_fingerprint
-            and row.get("error_category") != "llm-error")
+            and category != "llm-error" and not category.startswith("provider-"))

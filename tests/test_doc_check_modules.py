@@ -64,7 +64,7 @@ class DocCheckModuleTests(unittest.TestCase):
             },
             'checks': {'required_sections': ['Goal', 'Prompt Snippet']},
             'comprehension': {'execute': {
-                'command': 'synthetic {test_file}', 'scaffold': 'scaffold.py',
+                'command': f'"{sys.executable}" {{test_file}}', 'scaffold': 'scaffold.py',
                 'region': ['# START', '# END'], 'work_dir': 'work',
                 'test_filename': 'Generated.py', 'success_marker': 'DONE',
                 'spark_jars': 'runtime/*.jar', 'max_fix_rounds': 1,
@@ -76,6 +76,11 @@ class DocCheckModuleTests(unittest.TestCase):
         path = self.root / 'configs/aideal.yaml'
         path.write_text(yaml.safe_dump(config))
         self.cfg = load_config(path)
+        # These tests count audience attempts only. Worker setup is exercised
+        # with the real interpreter and fixtures in test_api_requirements.py.
+        probe = patch.object(doc_check_execution, '_probe_python_scaffold', return_value='scaffold')
+        probe.start()
+        self.addCleanup(probe.stop)
 
     def helper_result(self, name, *args, **kwargs):
         return getattr(doc_checks, name)(*args, **kwargs)
@@ -142,10 +147,10 @@ class DocCheckModuleTests(unittest.TestCase):
     def test_error_categories_and_source_frames_keep_exact_results(self):
         cases = [
             ('SyntaxError: invalid syntax', 1, 'python', 'compile'),
-            ('ModuleNotFoundError: missing', 1, 'python', 'infra'),
+            ('ModuleNotFoundError: missing', 1, 'python', 'dependency-unverified'),
             ('ImportError: cannot import name bad', 1, 'python', 'api-import'),
             ('Source.java:9: error: cannot find symbol', 1, 'java', 'compile'),
-            ('java.lang.NoClassDefFoundError: absent/Thing', 1, 'java', 'infra'),
+            ('java.lang.NoClassDefFoundError: absent/Thing', 1, 'java', 'dependency-unverified'),
             ('Source.scala:2: error: not found', 1, 'scala', 'compile'),
             ('__ERR__ wrong\n at app.call(Source.scala:7)', 1, 'scala', 'runtime'),
             ('partial', 124, 'python', 'timeout'),
@@ -158,6 +163,20 @@ class DocCheckModuleTests(unittest.TestCase):
             {'Source.scala': 'src/Source.scala', 'source.py': 'source.py'}))
         self.assertTrue(self.helper_result('_checkpoint_row_reusable', {'experiment_fingerprint': 'x', 'status': 'pass'}, 'x'))
         self.assertFalse(self.helper_result('_checkpoint_row_reusable', {'experiment_fingerprint': 'x', 'error_category': 'llm-error'}, 'x'))
+
+    def test_diagnostics_preserve_qualified_errors_and_compiler_details(self):
+        error = "sedonadb._lib.SedonaError: Invalid function 'bad'"
+        self.assertEqual(('runtime', error, ''),
+                         doc_checks._classify_error('warning\n' + error, 1, '', 'python'))
+        for code, signal in [(-11, 'SIGSEGV'), (-6, 'SIGABRT')]:
+            self.assertIn(signal, doc_checks._classify_error('warning', code, '', 'python')[1])
+        for lang in ('java', 'scala'):
+            file = '/tmp/' + 'a/' * 160 + 'ApiTest.' + lang
+            text = f'{file}:2: error: cannot find symbol\n  api.x()\n  ^\n  symbol: method x()'
+            category, reason, location = doc_checks._classify_error(text, 1, '', lang)
+            self.assertEqual(('compile', file + ':2'), (category, location))
+            self.assertIn('cannot find symbol', reason)
+            self.assertIn('symbol: method x()', reason)
 
     def fingerprint_arguments(self):
         return dict(ex=self.cfg.comprehension['execute'], doc_source='aideal', doc_scope='entry',
@@ -197,6 +216,146 @@ class DocCheckModuleTests(unittest.TestCase):
             changed.write_text(changed.read_text() + '\n# synthetic implementation change\n')
             second = doc_checks._comprehension_fingerprint_components(self.cfg, **arguments)
         self.assertNotEqual(first['engine']['sha256'], second['engine']['sha256'])
+
+    def test_native_check_requires_an_observation_for_the_right_target(self):
+        from aideal.native_execution_contract import native_witness_issue
+        name = 'python:example.skip'
+        marker = 'VALUE ' + name + ' '
+        for text in ('', 'VALUE other 4', 'echo ' + marker + '3', marker + '   ',
+                     marker + 'SKIPPED_missing_fixture', marker + 'status: skipped',
+                     marker + '0 (Skipped: no tool)', marker + 'unverifiable_contract',
+                     marker + 'not verified', marker + 'skipped\n' + marker + 'unverifiable'):
+            with self.subTest(text=text):
+                self.assertTrue(native_witness_issue(text, name, 'VALUE'))
+        for value in ('0', 'False', 'skipped=0', 'expected ValueError', 'NotImplementedError',
+                      'skipped\n' + marker + 'count=4'):
+            self.assertEqual('', native_witness_issue(marker + value, name, 'VALUE'))
+
+    def test_preloaded_inputs_distinguish_files_directories_and_outputs(self):
+        from aideal.doc_check_inputs import preloaded_path_roles
+        fixture = self.root / 'private.gro'
+        fixture.touch()
+        info = preloaded_path_roles({
+            'gro_path': fixture.as_uri(), 'fixture_dir': str(self.root),
+            'ref': 's3://private/key', 'output_dir': 'work', 'saved_file': 'write.gro'
+        }, ['saved_file'])
+        for text in ('gro_path (file)', 'fixture_dir (directory)', 'ref (remote URI)'):
+            self.assertIn(text, info)
+        for text in ('private', 'output_dir', 'saved_file', str(self.root)):
+            self.assertNotIn(text, info)
+
+    def test_input_contract_rejects_explicit_replacements_only(self):
+        from aideal.native_execution_contract import input_path_issue
+        sample = self.root / 'sample.dat'
+        inputs = {'data_path': str(sample), 'fixture_dir': str(self.root)}
+        change = "data_path = os.path.join(fixture_dir, 'wrong.dat')"
+        for code in [change, "data_path = 'http://['", "data_path: str = 'wrong.dat'", "data_path = 'file:///other'"]:
+            self.assertIn('Keep the supplied data_path', input_path_issue(code, inputs))
+        for code in [f'# {change}', f'def nested():\n    {change}', 'data_path = Path(data_path)',
+                     change.replace('wrong', 'sample'), 'output_dir = ' + change.split(' = ')[1],
+                     'data_path = ', 'data_path = custom(fixture_dir, "wrong.dat")']:
+            self.assertEqual('', input_path_issue(code, inputs))
+
+    def test_missing_declared_inputs_block_before_preamble_and_generation(self):
+        ex = self.cfg.comprehension['execute']
+        ex.update(preamble='auto', io_hints='auto')
+        for name, value, issue in [
+            ('gro_path', 'absent.gro', 'sample_data.gro_path file not found'),
+            ('inputs_dir', 'README.md', 'should be a directory'),
+            ('ref_file', 'docs', 'expects a file'),
+            ('table_csv', 'README.md', 'expects .csv'),
+            ('data', {'package': 'aideal', 'resource': 'absent.dat'}, 'package resource not found'),
+        ]:
+            with self.subTest(name=name), patch('aideal.llm.invoke_text') as model, \
+                 patch('aideal.execution.run_command') as execute, redirect_stderr(io.StringIO()):
+                ex['sample_data'] = {name: value}
+                report = doc_check_execution._comprehension_execute(
+                    self.cfg, [ApiEntry('f', '', '', 'Read input.')], 0, 42, 'original')
+                self.assertEqual('blocked_inputs', report['status'])
+                self.assertIn(issue, report['details']['error'])
+                self.assertFalse(report['run']['complete'])
+                self.assertIsNone(report['score'])
+                self.assertFalse(report['metrics'])
+                model.assert_not_called()
+                execute.assert_not_called()
+
+    def test_fixture_resolution_respects_working_directory_and_declared_outputs(self):
+        fixture = self.root / 'a sample.gro'
+        fixture.write_text('synthetic')
+        ex = {'local_uris': False, 'output_bindings': ['saved_file'], 'sample_data': {
+            'gro_path': fixture.name, 'gro_uri': fixture.as_uri(),
+            'ref_file': {'path': fixture.name}, 'saved_file': 'output/missing.gro',
+            'remote': 's3://fixtures/example.gro'}}
+        data, _, warnings = self.helper_result('_execute_sample_data', self.cfg, ex)
+        self.assertEqual([], warnings)
+        self.assertEqual(str(fixture), data['gro_path'])
+        self.assertEqual(str(fixture), data['ref_file'])
+        self.assertEqual(fixture.as_uri(), data['gro_uri'])
+        self.assertEqual('s3://fixtures/example.gro', data['remote'])
+        with patch('os.access', return_value=False):
+            problems = self.helper_result('_validate_sample_data', {'ref_file': str(fixture)})
+        self.assertIn('not readable', problems[0])
+
+    def test_explicit_dependencies_checked_in_the_actual_python_command(self):
+        from aideal.doc_check_inputs import _check_python_requirements
+        ex = self.cfg.comprehension['execute']
+        ex.update(command=f'env PATH=/nowhere "{sys.executable}" "{{test_file}}"',
+                  required_imports=['json', 'aideal_missing_module_for_test'], required_tools=['sh'])
+        with patch('aideal.llm.invoke_text') as model:
+            report = doc_check_execution._comprehension_execute(
+                self.cfg, [ApiEntry('f', '', '', 'Read input.')], 0, 42, 'original')
+        model.assert_not_called()
+        self.assertEqual('blocked_dependencies', report['status'])
+        self.assertFalse(report['metrics'])
+        self.assertIn('Cannot import aideal_missing_module_for_test', report['details']['error'])
+        self.assertIn('Missing executable sh', report['details']['error'])
+        ex.update(required_imports=['json'], required_tools=[sys.executable])
+        self.assertEqual([], _check_python_requirements(self.cfg, ex))
+        self.assertEqual([], list((self.root / 'work').glob('preflight-*')))
+
+    def test_missing_input_preserves_failure_and_reaches_repair_once(self):
+        sample = self.root / 'sample.dat'
+        sample.write_text('ok')
+        self.cfg.comprehension['execute'].update(sample_data={'data_path': str(sample)})
+        programs = ["data_path = 'wrong.dat'\nf(data_path)", 'f(data_path)']
+        runs = [subprocess.CompletedProcess('synthetic', 0, 'DONE', '')]
+        with patch('aideal.llm.invoke_text', side_effect=programs) as model, \
+             patch('aideal.execution.run_command', side_effect=runs) as execute, \
+             patch.object(doc_check_execution, 'public_api_details', return_value=[]), \
+             patch.object(doc_check_execution, 'public_api_surface', return_value={'f'}), \
+             patch('aideal.readme_agent.public_api_details', return_value=[]):
+            report = doc_check_execution._comprehension_execute(
+                self.cfg, [ApiEntry('f', '', '', 'Read input.')], 0, 42, 'original',
+                show_code=True, max_fix_rounds=1)
+        retry = model.call_args_list[1].args[-1]
+        self.assertEqual(1, execute.call_count)
+        directory = Path(report['metrics']['f']['attempt_evidence'][0])
+        rejected = json.loads((directory / 'execution.json').read_text())
+        self.assertFalse(rejected['launched'])
+        self.assertIsNone(rejected['exit_code'])
+        self.assertIn('wrong.dat', (directory / 'response.txt').read_text())
+        self.assertEqual('input-contract', report['details']['f']['rounds'][0]['category'])
+        self.assertEqual(1, retry.count('Keep the supplied data_path'))
+        self.assertEqual(['fail','pass'], [step['status'] for step in report['details']['f']['rounds']])
+
+    def test_skip_and_unverifiable_use_the_existing_repair_loop(self):
+        self.cfg.comprehension['execute']['require_correctness'] = True
+        checks = ['skipped', 'unverifiable', 'value=3']
+        runs = [subprocess.CompletedProcess('synthetic', 0, f'__CHECK__ f {v}\nDONE\n', '') for v in checks]
+        with patch('aideal.llm.invoke_text', return_value='f(3)') as model, \
+             patch('aideal.execution.run_command', side_effect=runs) as execute, \
+             patch.object(doc_check_execution, 'public_api_details', return_value=[]), \
+             patch.object(doc_check_execution, 'public_api_surface', return_value={'f'}), \
+             patch('aideal.readme_agent.public_api_details', return_value=[]):
+            report = doc_check_execution._comprehension_execute(
+                self.cfg, [ApiEntry('f', '', '', 'Return input.')], 0, 42, 'original',
+                show_code=True, max_fix_rounds=2)
+        self.assertEqual(3, model.call_count)
+        self.assertIn('Use `f` as the exact test label', model.call_args_list[0].args[-1])
+        self.assertIn('skipped or unverifiable', model.call_args_list[1].args[-1])
+        self.assertEqual(2, report['metrics']['f']['pass_round'])
+        self.assertEqual(['fail', 'fail', 'pass'],
+                         [step['status'] for step in report['details']['f']['rounds']])
 
     def _mocked_native_run(self, module, outcome):
         shutil.rmtree(self.root / 'work', ignore_errors=True)

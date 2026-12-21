@@ -9,7 +9,7 @@ from .doc_check_sources import (
     _resolve_class_context,
 )
 from .doc_check_inputs import _execute_sample_data
-from .doc_check_execution import _comprehension_execute
+from .doc_check_execution import _blocked_execution, _comprehension_execute
 
 
 def comprehension_check(cfg: AidealConfig, sample: int | None = None, seed: int = 42,
@@ -65,6 +65,9 @@ def comprehension_check(cfg: AidealConfig, sample: int | None = None, seed: int 
         cfg, doc_source, manifest=manifest_names, full_doc=full_doc,
         doc_scope=doc_scope)
     if err:
+        if execute:
+            reason = err.get("details", {}).get("error") or err.get("error") or "No usable API inventory"
+            return _blocked_execution(doc_source, len(manifest_names or []), "blocked_inputs", reason)
         return err
     if full_doc and not execute:
         return {"check": "comprehension", "passed": False, "score": 0.0,

@@ -91,7 +91,7 @@ class NativeR0EvidenceTests(unittest.TestCase):
             (directory / 'Generated.py').write_text('from lib import g\ng(-1)\n')
             self.write(directory / 'execution.json', {'exit_code': rc, 'command': 'python Generated.py',
                 'cwd': str(self.run / 'execution'), 'timeout_s': 10})
-            (directory / 'stdout.txt').write_text('DONE\n__CHECK__ result\n' if rc == 0 else '')
+            (directory / 'stdout.txt').write_text(f'DONE\n__CHECK__ {api} result=1\n' if rc == 0 else '')
             (directory / 'stderr.txt').write_text(self.diagnostic if diagnostic is None else diagnostic)
         metric = self.result['metrics'].setdefault(api, {'status': 'fail', 'attempt_evidence': [],
                                                        'private_expected': 'NEVER_SEND_PRIVATE'})
@@ -270,6 +270,28 @@ class NativeR0EvidenceTests(unittest.TestCase):
         self.assertEqual(6, len(preview['intake']))
         self.assertEqual({'recorded_marker_pass','provider_failure','no_supported_source_exception_frame','timeout','not_r0'},
                          {row['reason'] for row in preview['skipped']})
+
+    def test_input_rejection_is_not_a_library_exception(self):
+        directory = self.add_attempt('python:lib.f', rc=None, diagnostic='unlaunched')
+        (directory / 'stderr.txt').write_text('')
+        self.write(directory / 'execution.json', {'launched': False, 'exit_code': None,
+                                                  'input_contract_error': 'Keep data_path.'})
+        self.save()
+        _, preview = self.preview()
+        self.assertEqual(['input_contract_rejection'], [r['reason'] for r in preview['skipped']])
+        (directory / 'stderr.txt').write_text('unexpected execution')
+        self.save()
+        with self.assertRaisesRegex(ValueError, 'Inconsistent pre-execution'):
+            self.preview('invalid-receipt')
+
+    def test_explicit_skip_is_neither_a_pass_nor_a_library_exception(self):
+        self.add_attempt('python:lib.f', rc=0)
+        attempt = Path(self.result['metrics']['python:lib.f']['attempt_evidence'][0])
+        (attempt / 'stdout.txt').write_text('DONE\n__CHECK__ python:lib.f skipped_no_fixture\n')
+        self.save()
+        _, preview = self.preview()
+        self.assertEqual(['marker_or_oracle_failure_without_exception'],
+                         [row['reason'] for row in preview['skipped']])
 
     def test_success_marker_failure_is_not_promoted_to_an_exception(self):
         attempt = Path(self.result['metrics']['python:lib.g']['attempt_evidence'][0])

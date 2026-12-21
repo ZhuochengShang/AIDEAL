@@ -1,5 +1,9 @@
 # Current treatment workflow
 
+For source-grounded D2 README revision with a disjoint development/held-out
+split, see [D2_DEVELOPMENT.md](D2_DEVELOPMENT.md). D2 is frozen before fresh
+evaluation and is not an audience repair round.
+
 Use one batch proposal path for aliases and one native exception-message path
 for embedded fix hints. Main CLI help shows these current routes. Earlier
 commands remain callable by their original names for existing scripts and saved
@@ -67,11 +71,39 @@ The audience receives it in repair feedback. This workflow does not retrieve
 hint JSON or source comments into the audience prompt. Guidance remains fixed
 throughout a frozen evaluation.
 
-Use [the current condition configuration](../configs/condition_evaluation.example.yaml)
-for a new five-condition study. It selects native messages (schema 3) and two
-program repair rounds. Fill in and validate the library-specific inputs before
+Use `condition_evaluation.schema_version: 3` and `design: five_arm` for the
+five primary comparisons with native messages. Set `common.max_snippet_fixes: 2`
+for two program repairs. Validate the library-specific inputs before
 `freeze-conditions` and `run-conditions`. The draft schema in `prepare-study`
 metadata is preparation bookkeeping, not the evaluation protocol.
+
+## Eight condition evaluation
+
+Set `condition_evaluation.design: eight_arm` with schema 3 in a new configuration.
+Specify all eight keys under `conditions`. Supply one reviewed held-out bank with
+microbenchmarks and puzzles. Each row reuses an exact source checkout, revision,
+built artifacts and checker adapter across two documentation versions.
+
+| Backend | Original documents | Generated README |
+|---|---|---|
+| Original source | `original` | `readme_only` |
+| Aliases | `alias_only` | `readme_alias` |
+| Embedded messages | `error_hints_only` | `readme_error_hints` |
+| Aliases and embedded messages | `alias_error_hints` | `combined` |
+
+Each column uses the same ordered documentation bytes. Supply identical
+`alias_interface` bytes to all four alias conditions and the same verified
+`native_hints_validation` receipt to all four hint conditions. The matched
+comparison requires actual committed patches and excludes legacy hint retrieval.
+An authoring proposal or a manual diagnostic replay cannot replace validation.
+
+Run `python -m workflow freeze-conditions --config study.yaml --output freeze`
+in a new directory. Every condition runs the reference, wrong output and missing
+target controls. Once the freeze succeeds, use
+`python -m workflow run-conditions --study freeze/frozen.json --output results`
+to evaluate all eight or add `--condition readme_alias` for one. Keep the
+original controller for replaying older studies. This option does not construct
+or approve task banks, supply missing adapters or launch the later D2 study.
 
 ## Compatibility commands
 

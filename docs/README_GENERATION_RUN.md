@@ -1,28 +1,17 @@
-# Isolated, recorded README generation
+# Generate the first README
 
-Use `scripts/run_readme_generation.py` for new Gemini authoring. It invokes the
-current native engine directly and keeps authoring separate from Original R0
-measurements. Do not reuse a preserved Codex audited session or old output path.
-
-The default selection is every API name discovered by the configured static
-surface. This is not a claim to cover all public APIs in an entire upstream
-repository. Current configured scopes are RDPro 50, MDAnalysis 1,032, tslearn
-235, mir_eval 148 and Thumbnailator 149: **1,614 entries**. RDPro's Original R0
-manifest has 16 selected names; use `--scope manifest` only when deliberately
-matching that subset. The manifest records every selected definition and
-signature. Names are grouped by bare method name, including same-name declarations
-on different receivers. A receiver-qualified protocol would require a new scope.
+This is the authoring stage. The audience reads a frozen copy later. Supply a catalog with the target library checkout, its project configuration, the original documents and the selected API manifest. Use `--scope manifest` to keep the same targets as the evaluation. Check defining owners, signatures and access paths in the preview before spending tokens. The default `surface` mode is for exploring a different inventory.
 
 From the toolkit checkout, with its native Python environment:
 
 ```sh
-python scripts/run_readme_generation.py --catalog /absolute/linux-catalog.yaml \
+python scripts/run_readme_generation.py --catalog /absolute/linux-catalog.yaml --scope manifest \
   --output /absolute/readme-full-run --prepare
 
-python scripts/run_readme_generation.py --catalog /absolute/linux-catalog.yaml \
+python scripts/run_readme_generation.py --catalog /absolute/linux-catalog.yaml --scope manifest \
   --output /absolute/readme-pilot-run --sample 1 --run
 
-python scripts/run_readme_generation.py --catalog /absolute/linux-catalog.yaml \
+python scripts/run_readme_generation.py --catalog /absolute/linux-catalog.yaml --scope manifest \
   --output /absolute/readme-full-run --run
 ```
 

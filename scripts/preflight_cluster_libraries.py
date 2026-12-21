@@ -79,9 +79,9 @@ def snippet(name, spec, case):
                 f'if (!origin.equals({json.dumps(jar)})) throw new AssertionError("wrong Thumbnailator JAR: " + origin);\n'
                 'System.out.println("__IDENTITY__ " + origin + " java=" + System.getProperty("java.version"));\n')
         witness = 'System.out.println("__CHECK__ size 16x12 PNG/JPEG fixtures");\n'
-        # Java's assert keyword is disabled by default; throw explicitly. The
-        # runtime condition also keeps the scaffold's trailing DONE reachable.
-        failure = f'if (sourceImage != null) throw new AssertionError("{SENTINEL}");\n'
+        # This must fail through the JVM assertion mechanism. A manual throw
+        # would pass the control even if the worker silently disabled assertions.
+        failure = f'assert sourceImage == null : "{SENTINEL}";\n'
     else:
         code = python_identity(name, source, spec)
         if name == 'mdanalysis':
@@ -133,12 +133,12 @@ def audit_inputs(name, spec, launcher):
     checked = [Path(spec['base_config']), Path(spec['manifest']), source,
                cfg.root / cfg.raw['files']['project_profile'], cfg.root / cfg.comprehension['execute']['scaffold'],
                *cfg.original_readme_files, *(Path(p) for p in spec.get('runtime_artifacts', []))]
-    fixture_paths = []
-    for value in cfg.comprehension['execute'].get('sample_data', {}).values():
-        value = value.get('path') if isinstance(value, dict) else value
-        if not isinstance(value, str):
-            raise ValueError('Fixture must be a path string or path record')
-        fixture_paths.append((cfg.root / value).resolve())
+    # A local smoke test cannot certify objects on a remote filesystem.
+    _, fixtures = launcher.resolve_inputs(cfg)
+    remote = sorted(key for key, path in fixtures.items() if path is None)
+    if remote:
+        raise ValueError('Offline preflight cannot verify remote inputs: ' + ', '.join(remote))
+    fixture_paths = list(fixtures.values())
     checked += fixture_paths
     missing = [str(p) for p in checked if not p.exists()]
     if missing:
@@ -156,7 +156,7 @@ def audit_inputs(name, spec, launcher):
         artifacts = {Path(p).resolve() for p in spec.get('runtime_artifacts', [])}
         if not extensions or not set(extensions).issubset(artifacts):
             raise ValueError('Build Linux MDAnalysis extensions and add every .so to catalog runtime_artifacts before preflight')
-        fixture_dir = Path(cfg.comprehension['execute']['sample_data']['mdanalysis_fixture_dir'])
+        fixture_dir = fixtures['mdanalysis_fixture_dir']
         writable = [str(p) for p in [fixture_dir, *(q for q in fixture_dir.rglob('*') if q.is_dir())] if p.stat().st_mode & 0o222]
         if writable:
             raise ValueError('Make MDAnalysis fixture directories read-only before preflight to prevent hash-changing offset caches: ' + writable[0])
@@ -174,7 +174,9 @@ def check_case(name, spec, case, destination, launcher):
          'model_calls': 0, 'scripted_provider_responses': 1, 'case': case, 'library': name}, indent=2) + '\n')
     with patch('aideal.llm.invoke_text', return_value=scripted) as provider:
         with redirect_stdout(io.StringIO()):
-            launcher.run_library(cfg, destination, None)
+            summary = launcher.run_library(cfg, destination, None)
+    if summary.get('status') == 'blocked':
+        raise ValueError(summary['reason'])
     if provider.call_count != 1:
         raise AssertionError(f'Expected one intercepted response, saw {provider.call_count}')
     result = json.loads((destination / 'result.json').read_text())

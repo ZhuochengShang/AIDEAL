@@ -85,7 +85,7 @@ def model_response(result):
     # Extract a provider payload only when the adapter completed and supplied a string
     # code field. Completion classification follows separately.
     payload = result.get('payload')
-    if result.get('status') == 'ok' and isinstance(payload, dict) and isinstance(payload.get('code'), str):
+    if not result.get('cleanup_error') and result.get('status') == 'ok' and isinstance(payload, dict) and isinstance(payload.get('code'), str):
         return payload
     return None
 

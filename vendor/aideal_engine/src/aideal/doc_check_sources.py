@@ -62,9 +62,10 @@ def _load_manifest(cfg: AidealConfig, manifest: str | None) -> list[str] | None:
     from pathlib import Path
     p = Path(manifest) if str(manifest).startswith("/") else (cfg.root / manifest)
     data = _json.loads(p.read_text(encoding="utf-8"))
-    names = data["apis"] if isinstance(data, dict) else data
-    if not isinstance(names, list) or not all(isinstance(n, str) and n for n in names):
-        raise ValueError(f"manifest {p} must contain a non-empty-string API list")
+    names = data.get("apis") if isinstance(data, dict) else data
+    # An explicitly empty review must never fall back to the entire API surface.
+    if not isinstance(names, list) or not names or not all(isinstance(n, str) and n.strip() for n in names):
+        raise ValueError(f"manifest {p} must contain a non-empty API list of nonblank strings")
     if any(":" in name for name in names) and len(names) != len(set(names)):
         raise ValueError("Qualified API manifest contains duplicate identities")
     names = list(dict.fromkeys(names))

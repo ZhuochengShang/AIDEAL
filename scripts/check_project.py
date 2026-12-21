@@ -20,6 +20,7 @@ import shutil
 import subprocess
 import sys
 import time
+import xml.etree.ElementTree as ET
 
 
 SCOPES = ('workflow', 'vendor/aideal_engine/src/aideal', 'scripts', 'tests',
@@ -32,8 +33,25 @@ def check(root, output, tests=False):
         raise ValueError('Choose a fresh output directory to preserve the previous report')
     output.mkdir(parents=True, exist_ok=True)
     environment = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
-    for key in ('OPENAI_API_KEY', 'GOOGLE_API_KEY', 'GEMINI_API_KEY', 'ANTHROPIC_API_KEY'):
-        environment.pop(key, None)
+    for key in tuple(environment):
+        if key.endswith(('_API_KEY', '_API_TOKEN', '_ACCESS_TOKEN', '_SECRET_ACCESS_KEY')) or key == 'GOOGLE_APPLICATION_CREDENTIALS':
+            environment.pop(key)
+    environment['PYTHONPATH'] = os.pathsep.join([str(root / 'vendor/aideal_engine/src'), str(root)])
+    # Desktop/CI launchers sometimes inject Git configuration variables into
+    # every child process. The treatment code deliberately rejects those
+    # redirects, so the offline project check must provide the same neutral
+    # environment as a normal shell checkout. Individual tests may still add
+    # an override when verifying that the fail-closed guard works.
+    git_overrides = {
+        'GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY',
+        'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_COMMON_DIR', 'GIT_NAMESPACE',
+        'GIT_CONFIG_PARAMETERS', 'GIT_CONFIG_COUNT', 'GIT_CEILING_DIRECTORIES',
+        'GIT_AUTHOR_NAME', 'GIT_AUTHOR_EMAIL', 'GIT_AUTHOR_DATE',
+        'GIT_COMMITTER_NAME', 'GIT_COMMITTER_EMAIL', 'GIT_COMMITTER_DATE',
+    }
+    for key in list(environment):
+        if key in git_overrides or re.fullmatch(r'GIT_CONFIG_(?:KEY|VALUE)_\d+', key):
+            environment.pop(key, None)
     records = []
 
     def run(name, command, timeout=60, extra_env=None):
@@ -49,17 +67,26 @@ def check(root, output, tests=False):
             except (OSError, subprocess.TimeoutExpired) as exc:
                 stream.write('\n' + type(exc).__name__ + ': ' + str(exc) + '\n')
                 status, code = 'error', None
-        text = log.read_text(encoding='utf-8', errors='replace')
         record = {'name': name, 'status': status, 'returncode': code,
                   'seconds': round(time.monotonic() - started, 3),
                   'command': command, 'log': log.name}
         if name == 'python_tests':
-            match = re.search(r'Ran (\d+) tests?', text)
-            record['tests_run'] = int(match[1]) if match else None
-            match = re.search(r'skipped=(\d+)', text)
-            record['tests_skipped'] = int(match[1]) if match else 0
+            receipt = output / 'python-tests.xml'
+            record.update(tests_run=None, tests_skipped=None, tests_failed=None, tests_errors=None)
+            if receipt.is_file():
+                try:
+                    suites = list(ET.parse(receipt).getroot().iter('testsuite'))
+                    for field, attribute in [('tests_run', 'tests'), ('tests_skipped', 'skipped'),
+                                             ('tests_failed', 'failures'), ('tests_errors', 'errors')]:
+                        record[field] = sum(int(s.get(attribute, 0)) for s in suites)
+                    record['junit_receipt'] = receipt.name
+                    record['count_scope'] = 'JUnit cases, including recorded subtests'
+                except (ET.ParseError, ValueError):
+                    record['status'] = 'error'
+            else:
+                record['status'] = 'error'
         records.append(record)
-        print(name + ': ' + status, flush=True)
+        print(name + ': ' + record['status'], flush=True)
 
     files = sorted({p for scope in SCOPES for p in (root / scope).rglob('*.py')
                     if '__pycache__' not in p.parts})
@@ -85,10 +112,17 @@ def check(root, output, tests=False):
     run('engine_help', [sys.executable, '-m', 'aideal.cli', '--help'],
         extra_env={'PYTHONPATH': str(root / 'vendor/aideal_engine/src')})
     if tests:
-        run('python_tests', [sys.executable, '-m', 'unittest', 'discover', '-s', 'tests', '-v'], 1800)
+        # Pytest discovers both function tests and unittest classes. A JUnit
+        # receipt keeps failures, skipped checks and setup errors distinct.
+        run('python_tests', [sys.executable, '-m', 'pytest', '-q', '-p', 'no:cacheprovider',
+                             'tests', '--junitxml=' + str(output / 'python-tests.xml')], 1800)
         node = shutil.which('node')
         if node:
-            run('code_map_tests', [node, '--test', 'tests/test_code_map_ui.cjs'])
+            code_map_dir = output / 'code_map'
+            run('code_map_build', [sys.executable, 'scripts/build_code_map.py',
+                                   '--output-dir', str(code_map_dir)])
+            run('code_map_tests', [node, '--test', 'tests/test_code_map_ui.cjs'],
+                extra_env={'AIDEAL_CODE_MAP_JSON': str(code_map_dir / 'function_map.json')})
         else:
             records.append({'name': 'code_map_tests', 'status': 'unavailable',
                             'reason': 'Node.js is not on PATH; UI checks did not run'})

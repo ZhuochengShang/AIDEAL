@@ -10,9 +10,9 @@ NAMES = {'O': 'Original', 'R': 'Generated', 'A': 'Aliases', 'H': 'Hints',
          'AH': 'Aliases + hints', 'RAH': 'Generated + aliases + hints'}
 # Scheduled and eligible API counts for this release. Only complete banks are pooled.
 BANKS = {'SedonaDB': (217, 217), 'MDAnalysis': (1514, 1482), 'mir_eval': (178, 178),
-         'Thumbnailator': (221, 221), 'RDPro Java': (69, 69),
+         'Thumbnailator': (221, 221),
          'RDPro Scala': (261, 261), 'tslearn': (354, 352)}
-PARTIAL = {'RDPro Java': ('O', 'R', 'A', 'RA'), 'tslearn': ('O', 'R', 'A', 'RA'),
+PARTIAL = {'tslearn': ('O', 'R', 'A', 'RA'),
            'RDPro Scala': set(NAMES) - {'RAH'}}
 COMPLETE = BANKS.keys() - PARTIAL.keys()
 TOTAL = 'Four complete banks'
@@ -152,7 +152,7 @@ def report(folder=DEFAULT):
     requests, delivered, passed = hint_counts(folder, cells, recorded)
     return (f'{len(cells)} reviewed configurations, {trials:,} trials, {len(pairs)} matched comparisons.\n'
             f'{coverage_report(folder, screened)}'
-            f'Four complete banks, screened native acceptance by repair 2\n'
+            f'Four libraries with all eight configurations, screened acceptance by repair 2\n'
             f'Original {original:,}/{n:,} ({original/n:.1%})   Combined {combined:,}/{n:,} '
             f'({combined/n:.1%})   Change {(combined-original)*100/n:+.2f} percentage points\n'
             f'Compared with Original, {gained} gained and {lost} lost.\n'

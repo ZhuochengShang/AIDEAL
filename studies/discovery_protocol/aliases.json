@@ -1,0 +1,102 @@
+{
+  "mdanalysis": {
+    "signatures": [
+      "MDAnalysis.aideal_aliases_0080.calculate_range_length(start, stop, step)"
+    ],
+    "routes": {
+      "python:MDAnalysis.coordinates.base.range_length": [
+        "MDAnalysis.aideal_aliases_0080.calculate_range_length"
+      ]
+    }
+  },
+  "mir_eval": {
+    "signatures": [
+      "from mir_eval.aideal_aliases_0001 import validate_alignment",
+      "validate_alignment(reference_timestamps, estimated_timestamps)",
+      "from mir_eval.aideal_aliases_0001 import validate_beats",
+      "validate_beats(reference_beats, estimated_beats)"
+    ],
+    "routes": {
+      "python:mir_eval.alignment.validate": [
+        "mir_eval.aideal_aliases_0001.validate_alignment"
+      ],
+      "python:mir_eval.beat.validate": [
+        "mir_eval.aideal_aliases_0001.validate_beats"
+      ]
+    }
+  },
+  "rdpro": {
+    "signatures": [
+      "edu.ucr.cs.bdlab.raptor.AidealScalaAliases0004.getTotalTiles(meta: RasterMetadata): Int",
+      "edu.ucr.cs.bdlab.raptor.AidealScalaAliases0004.getRasterHeight(meta: RasterMetadata): Int",
+      "edu.ucr.cs.bdlab.raptor.AidealScalaAliases0004.getRasterWidth(meta: RasterMetadata): Int"
+    ],
+    "routes": {
+      "scala:edu.ucr.cs.bdlab.beast.geolite.RasterMetadata.numTiles": [
+        "edu.ucr.cs.bdlab.raptor.AidealScalaAliases0004.getTotalTiles"
+      ],
+      "scala:edu.ucr.cs.bdlab.beast.geolite.RasterMetadata.rasterHeight": [
+        "edu.ucr.cs.bdlab.raptor.AidealScalaAliases0004.getRasterHeight"
+      ],
+      "scala:edu.ucr.cs.bdlab.beast.geolite.RasterMetadata.rasterWidth": [
+        "edu.ucr.cs.bdlab.raptor.AidealScalaAliases0004.getRasterWidth"
+      ]
+    }
+  },
+  "sedonadb": {
+    "signatures": [
+      "rs_fromgeotiff(image BINARY) -> raster",
+      "st_fromgeoraster(image BINARY) -> raster"
+    ],
+    "routes": {
+      "sql:RS_FromGDALRaster": [
+        "rs_fromgeotiff",
+        "st_fromgeoraster"
+      ]
+    }
+  },
+  "thumbnailator": {
+    "signatures": [
+      "net.coobird.thumbnailator.AidealAliases0026.fromStream(InputStream is)",
+      "net.coobird.thumbnailator.AidealAliases0026.toStream(OutputStream os)",
+      "net.coobird.thumbnailator.AidealAliases0027.copyImage(BufferedImage img, int imageType)",
+      "net.coobird.thumbnailator.AidealAliases0027.listSupportedFormats()",
+      "net.coobird.thumbnailator.AidealAliases0027.isFormatSupported(String format)",
+      "net.coobird.thumbnailator.AidealAliases0028.isFormatTypeSupported(String format, String type)",
+      "net.coobird.thumbnailator.AidealAliases0028.getOrientationFilter(Orientation orientation)"
+    ],
+    "routes": {
+      "java:net.coobird.thumbnailator.tasks.io.InputStreamImageSource": [
+        "net.coobird.thumbnailator.AidealAliases0026.fromStream"
+      ],
+      "java:net.coobird.thumbnailator.tasks.io.OutputStreamImageSink": [
+        "net.coobird.thumbnailator.AidealAliases0026.toStream"
+      ],
+      "java:net.coobird.thumbnailator.util.BufferedImages.copy": [
+        "net.coobird.thumbnailator.AidealAliases0027.copyImage"
+      ],
+      "java:net.coobird.thumbnailator.util.ThumbnailatorUtils.getSupportedOutputFormats": [
+        "net.coobird.thumbnailator.AidealAliases0027.listSupportedFormats"
+      ],
+      "java:net.coobird.thumbnailator.util.ThumbnailatorUtils.isSupportedOutputFormat": [
+        "net.coobird.thumbnailator.AidealAliases0027.isFormatSupported"
+      ],
+      "java:net.coobird.thumbnailator.util.ThumbnailatorUtils.isSupportedOutputFormatType": [
+        "net.coobird.thumbnailator.AidealAliases0028.isFormatTypeSupported"
+      ],
+      "java:net.coobird.thumbnailator.util.exif.ExifFilterUtils.getFilterForOrientation": [
+        "net.coobird.thumbnailator.AidealAliases0028.getOrientationFilter"
+      ]
+    }
+  },
+  "tslearn": {
+    "signatures": [
+      "tslearn.aideal_aliases_0012.get_cached_datasets()"
+    ],
+    "routes": {
+      "python:tslearn.datasets.cached.CachedDatasets.list_datasets": [
+        "tslearn.aideal_aliases_0012.get_cached_datasets"
+      ]
+    }
+  }
+}

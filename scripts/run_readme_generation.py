@@ -32,6 +32,7 @@ from aideal.readme_replay import prepare_replay, ReplayStore, verify_replay_rece
 from aideal.readme_recording import ReadmeCallRecorder, ReadmeGenerationStopped, atomic_json, digest
 from workflow.execution import ownership
 from workflow.evaluation_setup import assert_review_released
+from workflow.preparation import select_libraries
 
 
 def write_once(path, value):
@@ -246,10 +247,7 @@ def main():
     args = parser.parse_args()
     if args.sample is not None and args.sample < 1:
         parser.error('--sample must be positive')
-    catalog = yaml.safe_load(args.catalog.read_text())
-    libraries = args.libraries or list(catalog)
-    if set(libraries) - set(catalog) or len(libraries) != len(set(libraries)):
-        parser.error('Select unique known libraries: ' + ', '.join(catalog))
+    catalog, libraries = select_libraries(parser, args)
     if args.reuse_from and (len(libraries) != 1 or not (args.prepare or args.run)):
         parser.error('--reuse-from requires one library and --prepare or --run')
     if args.run and not (os.getenv('GOOGLE_API_KEY') or os.getenv('GEMINI_API_KEY')):

@@ -4,9 +4,11 @@
 
 AIDEAL measures how well a coding agent can use a software library. It tests changes to documentation, callable aliases and guidance in exception messages. Use the dashboard to switch between the initial attempt and each of two repairs.
 
+**[Run the offline example](EXPERIMENT_GUIDE.md)** · [Follow the experiment diagram](docs/AIDEAL_EXPERIMENT_DESIGN_EXPLAINED.md) · [Inspect the results](evidence/native-2026-12-21/)
+
 ## Results at a glance
 
-**21 December 2026** · Six libraries · Gemini 3.1 Flash-Lite · One trial per configuration
+**21 December 2026** · Six libraries · Gemini 3.1 Flash-Lite · One trial per API and configuration
 
 | Screened API set | APIs | Original | Generated README | Passes gained or lost |
 |:---|---:|---:|---:|---:|
@@ -16,23 +18,21 @@ AIDEAL measures how well a coding agent can use a software library. It tests cha
 | tslearn | 352 | **292** | 288 | −4 |
 | mir_eval | 178 | **157** | 156 | −1 |
 | Thumbnailator | 221 | **152** | 146 | −6 |
-| **Six libraries with Scala for RDPro** | **2,711** | **1,705** | **1,705** | **0** |
-| RDPro · Java supplement | 69 | **37** | 25 | −12 |
-| **All recorded interfaces after screening** | **2,780** | **1,742** | **1,730** | **−12** |
+| **Total** | **2,711** | **1,705** | **1,705** | **0** |
 
-Each count includes programs accepted by the second repair. The agent writes its own check in this experiment. Equal totals conceal differences. With Scala as the RDPro interface, 268 APIs passed only with the original documentation and another 268 only with the generated README. The last row retains the full study scope.
+These are counts of programs accepted within two repairs. The agent chooses its example and writes its own check. Both documents reached **62.9%**, but the choice changed the outcome for **536 APIs**. Each document succeeded on 268 APIs that the other missed. Independent tasks use a separate checker.
 
 [Screening and paired counts](evidence/native-2026-12-21/) · [Original and generated outcomes by API coverage](evidence/native-2026-12-21/coverage.csv) · [When did each program first pass?](evidence/native-2026-12-21/screened.csv)
 
 ### Which tile contains this pixel?
 
-In a separate **RDPro Scala** task, the agent locates the tile containing a pixel and calculates the range of storage slots for that tile. The original documentation led to a pass on the first attempt. The generated README led to three unsuccessful attempts. A revised README that showed how to build the raster metadata and look up a pixel led to a first-attempt pass in a new trial.
+Imagine a large photo divided into rectangular tiles. In a separate **RDPro Scala** task, the agent locates the tile containing a pixel and calculates the range of storage slots for that tile. The original documentation led to a pass on the first attempt. The generated README led to three unsuccessful attempts. A revised README that showed how to build the raster metadata and look up a pixel led to a first-attempt pass in a new trial.
 
 Across the [20 tasks with independent checks](evidence/rdpro-scala/), the agent solved **9** with the original documentation, **9** with the generated README and **13** with the revision. Only one of the four additional passes directly targeted a revised entry.
 
 ### What helped the agent?
 
-- **Program repair.** With the original documentation, 1,133 of 2,780 API programs passed immediately. The first repair added 417 passes and the second added 192.
+- **Program repair.** With the original documentation, 1,122 of 2,711 screened API programs passed immediately. The first repair added 400 passes and the second added 183.
 - **API discovery.** On [31 puzzles](evidence/discovery-31/) that left the API choice open, the agent solved 6 without aliases and 20 with them. When prompts named the operations, it solved 25 without aliases and 22 with them.
 - **Embedded hints.** In 19 reviewed configurations, only 16 of 9,722 repair requests received a hint. The [tslearn development check](evidence/tslearn/) explains what validation establishes and why that alone earns no evaluation credit.
 
@@ -50,8 +50,8 @@ Open `public-dashboard.html` in a browser. The [published HTML](docs/public-dash
 
 ## Study code and protocols
 
-- [Evaluation workflow and runnable offline example](https://github.com/ZhuochengShang/AIDEAL/tree/evaluation/2026-12-20-input-validation) · [Failure review guide](https://github.com/ZhuochengShang/AIDEAL/blob/evaluation/2026-12-20-input-validation/docs/ERROR_REVIEW.md)
-- [API inventory](docs/QUALIFIED_API_INVENTORY.md) · [README generation](docs/README_GENERATION_RUN.md) · [Treatment workflow](docs/TREATMENT_WORKFLOW.md)
-- [Earlier launch instructions and original scope](https://github.com/ZhuochengShang/AIDEAL/blob/0331b8fd22714378e1e18b728d78a7885bc29fbc/README.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+- [Run, pause, resume and analyze](EXPERIMENT_GUIDE.md) · [Audience prompts](workflow/evaluation_readme.py) · [Repair loop](workflow/evaluation_runner.py) · [Execution templates](templates/harness/)
+- [API inventory](docs/QUALIFIED_API_INVENTORY.md) · [README generation](docs/README_GENERATION_RUN.md) · [Author prompts](prompts/) · [Automatic hint validation](docs/automatic-hint-validation.md)
+- [Study snapshot](CURRENT_STUDY.json) · [Failure analysis](evidence/native-2026-12-21/failures_by_initial_error.csv) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-The dashboard is a reviewed snapshot. It excludes live partial scores, private inputs, source prompts and raw logs. The public checks verify reported counts. Executing the original programs also requires the study runtimes and data.
+**Scope.** The main analysis uses the Scala raster interface for RDPro. We selected one interface per library after reviewing the runs. The [previous snapshot](https://github.com/ZhuochengShang/AIDEAL/tree/3c84f41df82f365e8741c3a5d7e955046b07d6d5) preserves the additional RDPro interface and all its measured outcomes. Thumbnailator continues to exercise the Java runner.

@@ -1,0 +1,314 @@
+{
+  "schema_version": 2,
+  "title": "AIDEAL workflow review paths",
+  "path_base": "repository_root",
+  "scope": "Current library preparation, resource development, matched-condition evaluation, README evaluation, independent task-bank validation, and D2 freezing.",
+  "stages": [
+    {
+      "id": "condition_freeze",
+      "title": "Freeze a matched condition study",
+      "track": "condition_evaluation",
+      "entry_points": [
+        "workflow.evaluation_freeze:validate_conditions",
+        "workflow.evaluation_freeze:freeze_conditions",
+        "workflow.evaluation_freeze:open_conditions"
+      ],
+      "prompts": [],
+      "harness": "Runs the declared reference, wrong-output, and no-target controls through each condition adapter.",
+      "role": null,
+      "status": "implemented",
+      "outputs": ["Validation evidence and frozen.json"],
+      "limitations": ["Library adapters, treatments, fixtures, and independent checks must already be reviewed."]
+    },
+    {
+      "id": "condition_run",
+      "title": "Generate, execute, check, and repair programs",
+      "track": "condition_evaluation",
+      "entry_points": [
+        "workflow.evaluation_conditions:run_conditions",
+        "workflow.evaluation_runner:run_study",
+        "workflow.evaluation_runner:run_unit",
+        "workflow.evaluation_context:public_context"
+      ],
+      "prompts": ["workflow/evaluation_setup.py#SYSTEM", "workflow/evaluation_context.py#public_context"],
+      "harness": "Condition-specific adapter plus independent output and target-API checks.",
+      "role": "Configured audience model",
+      "status": "implemented",
+      "outputs": ["Per-condition task results, saved prompts, programs, process records, and logs"],
+      "limitations": ["R0, R1, and R2 repair the generated program; they do not change the frozen library resources."]
+    },
+    {
+      "id": "condition_report",
+      "title": "Report matched condition results",
+      "track": "condition_evaluation",
+      "entry_points": ["workflow.evaluation_report:report_conditions", "workflow.evaluation_report:write_condition_report"],
+      "prompts": [],
+      "harness": "Read-only verification and aggregation of saved results.",
+      "role": null,
+      "status": "implemented",
+      "outputs": ["report.json and REPORT.md"],
+      "limitations": ["Unresolved scheduled trials remain in the denominator."]
+    },
+    {
+      "id": "legacy_inventory",
+      "title": "Inventory candidate public APIs",
+      "track": "resource_development",
+      "entry_points": ["aideal.api_discovery:public_api_details", "aideal.api_discovery:public_api_surface"],
+      "prompts": [],
+      "harness": "Static source and configuration inspection.",
+      "role": null,
+      "status": "implemented",
+      "outputs": ["Owner-qualified API inventory and source locations"],
+      "limitations": ["Discovery results still require library-specific qualification and overload reduction."]
+    },
+    {
+      "id": "legacy_author",
+      "title": "Generate source-grounded README entries",
+      "track": "resource_development",
+      "entry_points": ["aideal.readme_generation:find_or_create", "aideal.readme_generation:distilled_readme_context"],
+      "prompts": ["vendor/aideal_engine/src/aideal/default_prompts/aideal/readme_distill.md", "vendor/aideal_engine/src/aideal/default_prompts/aideal/readme_entry.md"],
+      "harness": "Reads selected API facts, signatures, source comments, tests, examples, and the project profile.",
+      "role": "README author model",
+      "status": "implemented",
+      "outputs": ["Generated README entries and authoring evidence"],
+      "limitations": ["Generated documentation is a treatment candidate until validated through execution."]
+    },
+    {
+      "id": "deep_dive",
+      "title": "Diagnose and revise README entries",
+      "track": "resource_development",
+      "entry_points": ["aideal.deepdive:deep_dive_run", "aideal.docfix:doc_fix_run"],
+      "prompts": ["vendor/aideal_engine/src/aideal/default_prompts/aideal/deep_dive.md", "vendor/aideal_engine/src/aideal/default_prompts/aideal/docfix_rewrite.md"],
+      "harness": "Uses development failures and bounded source evidence, then rechecks revised documentation.",
+      "role": "Development reviewer and fixer models",
+      "status": "implemented",
+      "outputs": ["Diagnosis, revision journal, candidate D2 README, and recheck evidence"],
+      "limitations": ["Held-out evaluation failures must not be used to revise their own documentation treatment."]
+    },
+    {
+      "id": "treatment_preview",
+      "title": "Preview bounded treatment evidence",
+      "track": "resource_development",
+      "entry_points": ["workflow.improvement_context:preview_improvements", "workflow.improvement_batches:preview_library_improvements"],
+      "prompts": [],
+      "harness": "Static source selection and labelled development-failure extraction.",
+      "role": null,
+      "status": "implemented",
+      "outputs": ["Hash-bound source windows, API facts, and development diagnostics"],
+      "limitations": ["The preview is not a validated treatment."]
+    },
+    {
+      "id": "alias_development",
+      "title": "Develop and validate alias treatments",
+      "track": "resource_development",
+      "entry_points": ["workflow.improvement_batches:propose_library_improvements", "workflow.alias_salvage:salvage_aliases", "workflow.alias_validation_runner:run_validation_plan"],
+      "prompts": ["prompts/improvement_suggestions.md"],
+      "harness": "Direct-forwarding inspection followed by build, output-equivalence, error-equivalence, and installation checks.",
+      "role": "Development model for proposals; deterministic validators for admission",
+      "status": "implemented_unvalidated",
+      "outputs": ["Proposals, accepted/rejected records, validated source files, and treatment bindings"],
+      "limitations": ["Only validated direct delegates are eligible for an evaluation condition."]
+    },
+    {
+      "id": "treatment_proposal",
+      "title": "Propose aliases and repair guidance",
+      "track": "resource_development",
+      "entry_points": ["workflow.improvement_suggestions:propose_improvements", "workflow.improvement_batches:propose_library_improvements"],
+      "prompts": ["prompts/improvement_suggestions.md"],
+      "harness": "Configured development model with exact saved request and response evidence.",
+      "role": "Development model",
+      "status": "implemented_unvalidated",
+      "outputs": ["Alias and fix-guidance proposals"],
+      "limitations": ["Proposals require build, forwarding, behavior, and paired error-message checks before use."]
+    },
+    {
+      "id": "treatment_versions",
+      "title": "Install validated treatment versions",
+      "track": "resource_development",
+      "entry_points": ["workflow.treatment_versions:apply_treatments", "workflow.treatment_bundles:bundle_proposals"],
+      "prompts": [],
+      "harness": "Explicit file bindings and isolated Git commits.",
+      "role": null,
+      "status": "implemented_unvalidated",
+      "outputs": ["Versioned README, alias, hint, and combined source trees"],
+      "limitations": ["Installation records identity; it does not by itself prove behavior or evaluation readiness."]
+    },
+    {
+      "id": "source_refactors",
+      "title": "Inspect duplicate-function refactors",
+      "track": "resource_development",
+      "entry_points": ["workflow.source_duplicates:scan_duplicates", "workflow.source_refactors:install_refactor"],
+      "prompts": [],
+      "harness": "Static source analysis followed by explicit, separately validated replacement manifests.",
+      "role": null,
+      "status": "implemented_partial_language_coverage",
+      "outputs": ["Duplicate candidates and separately versioned refactor studies"],
+      "limitations": ["Structural similarity does not establish semantic equivalence."]
+    },
+    {
+      "id": "source_hint_development",
+      "title": "Develop source-embedded fix hints",
+      "track": "resource_development",
+      "entry_points": ["workflow.source_hint_development:build_development_preview", "workflow.source_hint_development:propose_source_hints", "workflow.source_hint_controls:validate_source_hint_controls", "workflow.source_hint_installation:install_source_hints"],
+      "prompts": [],
+      "harness": "Four paired controls preserve valid behavior, exception type, trigger specificity, and corrected use.",
+      "role": "Development diagnosis model when configured",
+      "status": "implemented",
+      "outputs": ["Validated message-only source patch and installation record"],
+      "limitations": ["Unsupported control-flow or non-message edits fail closed."]
+    },
+    {
+      "id": "five_arm_attachment",
+      "title": "Prepare isolated study versions",
+      "track": "library_preparation",
+      "entry_points": ["workflow.preparation:prepare_study", "workflow.worktrees:attach", "workflow.scaffolding:write_scaffold"],
+      "prompts": [],
+      "harness": "Copies the declared library build and execution scaffold into isolated worktrees.",
+      "role": null,
+      "status": "implemented_preparation_only",
+      "outputs": ["Study plan, bank draft, worktrees, and source identities"],
+      "limitations": ["Preparation does not create independent tasks or validate treatments."]
+    },
+    {
+      "id": "five_arm_execution",
+      "title": "Inspect study readiness",
+      "track": "library_preparation",
+      "entry_points": ["workflow.ablation:preflight", "workflow.ablation:freeze"],
+      "prompts": [],
+      "harness": "Offline integrity and readiness checks.",
+      "role": null,
+      "status": "implemented_helper",
+      "outputs": ["Explicit readiness issue list"],
+      "limitations": ["Use the current condition freezer and runner for measured execution."]
+    },
+    {
+      "id": "independent_bank",
+      "title": "Validate and freeze independent tasks",
+      "track": "library_preparation",
+      "entry_points": ["workflow.independent_bank:validate_independent_bank", "workflow.independent_bank:freeze_independent_bank"],
+      "prompts": [],
+      "harness": "Reference, wrong-output, and no-target controls run twice before explicit review and freezing.",
+      "role": null,
+      "status": "implemented_review_required",
+      "outputs": ["Public task bank, private checker bindings, validation receipts, and frozen identity"],
+      "limitations": ["A human must review task intent and oracle independence before admission."]
+    },
+    {
+      "id": "comparison_setup",
+      "title": "Validate and freeze README comparison inputs",
+      "track": "readme_evaluation",
+      "entry_points": ["workflow.evaluation_setup:read_config", "workflow.evaluation_setup:validate_bank", "workflow.evaluation_setup:freeze_evaluation"],
+      "prompts": [],
+      "harness": "Independent checker controls and immutable document, adapter, task, and controller bindings.",
+      "role": null,
+      "status": "implemented",
+      "outputs": ["Validation evidence and frozen.json"],
+      "limitations": ["Original, D1, and D2 documents must be supplied explicitly."]
+    },
+    {
+      "id": "comparison_run",
+      "title": "Run the README comparison",
+      "track": "readme_evaluation",
+      "entry_points": ["workflow.evaluation_readme:run_evaluation", "workflow.evaluation_runner:run_unit", "workflow.evaluation_readme:audience_prompt"],
+      "prompts": ["workflow/evaluation_setup.py#SYSTEM", "workflow/evaluation_readme.py#audience_prompt"],
+      "harness": "Configured adapter plus independent output and target-API checks.",
+      "role": "Configured audience model",
+      "status": "implemented",
+      "outputs": ["R0/R1/R2 requests, programs, executions, checks, and results"],
+      "limitations": ["Evaluation feedback repairs programs only; README revision is a separate development operation."]
+    },
+    {
+      "id": "comparison_report",
+      "title": "Report README comparison results",
+      "track": "readme_evaluation",
+      "entry_points": ["workflow.evaluation_report:report", "workflow.evaluation_report:write_report"],
+      "prompts": [],
+      "harness": "Read-only verification and paired aggregation.",
+      "role": null,
+      "status": "implemented",
+      "outputs": ["report.json and REPORT.md"],
+      "limitations": ["Only matched frozen inputs can be compared directly."]
+    },
+    {
+      "id": "d2_followup",
+      "title": "Freeze a contamination-safe D2 follow-up",
+      "track": "readme_evaluation",
+      "entry_points": ["workflow.d2_freeze:validate_contract", "workflow.d2_freeze:freeze_d2", "workflow.d2_freeze:verify_evaluation_link"],
+      "prompts": [],
+      "harness": "Checks disjoint development and held-out identities, immutable inputs, and exact D2 bindings.",
+      "role": null,
+      "status": "implemented_review_required",
+      "outputs": ["Versioned D2 freeze and evaluation-link receipt"],
+      "limitations": ["D2 must be developed only from the designated development split, then evaluated with fresh audience programs."]
+    }
+  ],
+  "relationships": [
+    {"from": "condition_freeze", "to": "condition_run", "kind": "precedes"},
+    {"from": "condition_run", "to": "condition_report", "kind": "precedes"},
+    {"from": "legacy_author", "to": "deep_dive", "kind": "can_be_revised_by"},
+    {"from": "independent_bank", "to": "condition_freeze", "kind": "supplies_tasks"},
+    {"from": "comparison_setup", "to": "comparison_run", "kind": "precedes"},
+    {"from": "comparison_run", "to": "comparison_report", "kind": "precedes"},
+    {"from": "d2_followup", "to": "comparison_setup", "kind": "supplies_document"}
+  ],
+  "review_paths": [
+    {
+      "id": "conditions",
+      "title": "Matched treatment evaluation",
+      "subtitle": "Freeze, run, and compare the ablation conditions",
+      "summary": "This is the main evaluation path for Original, README, Aliases, Error Hints, and their combinations.",
+      "status": "Implemented; each library requires validated inputs",
+      "note": "All conditions share the same frozen tasks and execution settings. R0, R1, and R2 change only the audience program.",
+      "entries": [
+        {"id": "condition-freeze", "title": "Freeze the condition study", "function": "workflow.evaluation_freeze:freeze_conditions", "summary": "Validate adapters, controls, treatments, and immutable identities.", "inputs": "Reviewed bank, condition backends, treatments, and model configuration", "outputs": "frozen.json and validation evidence", "stage_ids": ["condition_freeze"], "status": "implemented"},
+        {"id": "condition-run", "title": "Run R0, R1, and R2", "function": "workflow.evaluation_conditions:run_conditions", "summary": "Ask the audience for a program, execute it, check it, and repair it after checked failures.", "inputs": "Frozen condition study", "outputs": "Saved prompts, programs, executions, checks, and task results", "stage_ids": ["condition_run"], "status": "implemented"},
+        {"id": "condition-report", "title": "Compare matched outcomes", "function": "workflow.evaluation_report:report_conditions", "summary": "Verify results and aggregate accuracy, repair, time, and token measures.", "inputs": "Frozen study and completed results", "outputs": "Matched condition report", "stage_ids": ["condition_report"], "status": "implemented"}
+      ],
+      "extra_stage_ids": ["independent_bank"]
+    },
+    {
+      "id": "development",
+      "title": "Resource development",
+      "subtitle": "Develop README, alias, and embedded-hint treatments",
+      "summary": "This separate development workflow turns source and development failures into candidate resources, then validates them before evaluation.",
+      "status": "Implemented; treatment validation remains library-specific",
+      "note": "Development evidence is kept separate from held-out evaluation. A proposal is never treated as an accepted resource until its configured checks pass.",
+      "entries": [
+        {"id": "inspect-apis", "title": "Inspect API scope", "function": "aideal.api_discovery:public_api_details", "summary": "Surface owner-qualified library APIs and their source locations.", "inputs": "Pinned source and discovery configuration", "outputs": "Qualified API candidates", "stage_ids": ["legacy_inventory"], "status": "implemented"},
+        {"id": "author-readme", "title": "Generate README entries", "function": "aideal.readme_generation:find_or_create", "summary": "Write structured entries from selected API facts and bounded evidence.", "inputs": "API definitions, source comments, tests, examples, original documentation, and project profile", "outputs": "Generated README treatment D1", "stage_ids": ["legacy_author"], "status": "implemented"},
+        {"id": "develop-aliases", "title": "Propose and validate aliases", "function": "workflow.improvement_batches:propose_library_improvements", "summary": "Suggest direct forwarding interfaces and retain only separately validated wrappers.", "inputs": "Bounded API source and labelled development evidence", "outputs": "Candidate alias treatment", "stage_ids": ["alias_development"], "status": "implemented_unvalidated"},
+        {"id": "develop-hints", "title": "Develop embedded fix hints", "function": "workflow.source_hint_development:propose_source_hints", "summary": "Map a development failure to its responsible source message and validate a message-only guidance patch.", "inputs": "Failed program, public diagnostic, exact target signature, and bounded source", "outputs": "Validated source-embedded hint treatment", "stage_ids": ["source_hint_development"], "status": "implemented"}
+      ],
+      "extra_stage_ids": ["deep_dive", "treatment_preview", "treatment_proposal", "treatment_versions", "source_refactors", "d2_followup"]
+    },
+    {
+      "id": "unfinished",
+      "title": "Library preparation",
+      "subtitle": "Attach, validate, and admit a concrete library",
+      "summary": "Library-specific builds, fixtures, adapters, and independent checks are explicit inputs rather than generated assumptions.",
+      "status": "Preparation implemented; review is required before paid execution",
+      "note": "Creating worktrees or passing a source audit does not prove that a treatment or test bank is ready for evaluation.",
+      "entries": [
+        {"id": "prepare-study", "title": "Prepare the study", "function": "workflow.preparation:prepare_study", "summary": "Snapshot configured inputs and create the shared study records.", "inputs": "Pinned library source and project configuration", "outputs": "Study plan and draft bank", "stage_ids": ["five_arm_attachment"], "status": "implemented_preparation_only"},
+        {"id": "attach-versions", "title": "Create isolated versions", "function": "workflow.worktrees:attach", "summary": "Create isolated worktrees from one pinned clean revision.", "inputs": "Clean source repository and study plan", "outputs": "Condition worktrees and attachment receipts", "stage_ids": ["five_arm_attachment"], "status": "implemented_preparation_only"},
+        {"id": "inspect-readiness", "title": "Inspect readiness", "function": "workflow.ablation:preflight", "summary": "List missing bank, treatment, adapter, validation, and approval requirements.", "inputs": "Prepared study records", "outputs": "Readiness issue list", "stage_ids": ["five_arm_execution", "independent_bank"], "status": "implemented_helper"},
+        {"id": "run-current", "title": "Use the matched condition runner", "function": "workflow.evaluation_conditions:run_conditions", "summary": "Run only after the current protocol has been validated and frozen.", "inputs": "Frozen condition study", "outputs": "Auditable condition results", "stage_ids": ["condition_run"], "status": "implemented"}
+      ],
+      "extra_stage_ids": []
+    },
+    {
+      "id": "evaluation",
+      "title": "README comparison",
+      "subtitle": "Compare Original, generated D1, and revised D2",
+      "summary": "This path evaluates fixed README versions with fresh audience programs and the same independent tasks.",
+      "status": "Implemented; D2 requires a contamination-safe development split",
+      "note": "README revision is a separate development workflow. It never occurs inside an audience repair round.",
+      "entries": [
+        {"id": "freeze-readme", "title": "Validate and freeze", "function": "workflow.evaluation_setup:freeze_evaluation", "summary": "Bind documents, tasks, adapters, controls, and controller code.", "inputs": "Original, D1 or D2 documents plus an independent bank", "outputs": "Validation evidence and frozen.json", "stage_ids": ["comparison_setup"], "status": "implemented"},
+        {"id": "run-readme", "title": "Run the comparison", "function": "workflow.evaluation_readme:run_evaluation", "summary": "Generate fresh programs and allow bounded repairs after checked failures.", "inputs": "Frozen README study", "outputs": "R0/R1/R2 prompts, programs, executions, and results", "stage_ids": ["comparison_run"], "status": "implemented"},
+        {"id": "report-readme", "title": "Report paired results", "function": "workflow.evaluation_report:report", "summary": "Verify matched outcomes and resource use without pooling incompatible protocols.", "inputs": "Frozen study and saved results", "outputs": "README comparison report", "stage_ids": ["comparison_report"], "status": "implemented"}
+      ],
+      "extra_stage_ids": ["d2_followup"]
+    }
+  ]
+}

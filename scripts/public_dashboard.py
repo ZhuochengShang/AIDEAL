@@ -9,14 +9,13 @@ import argparse
 import csv
 from pathlib import Path
 
-BANKS = ('RDPro Scala', 'SedonaDB', 'MDAnalysis', 'tslearn', 'mir_eval', 'Thumbnailator', 'RDPro Java')
+BANKS = ('RDPro Scala', 'SedonaDB', 'MDAnalysis', 'tslearn', 'mir_eval', 'Thumbnailator')
 FULL = ('SedonaDB', 'MDAnalysis', 'mir_eval', 'Thumbnailator')
 TOTAL = 'Four complete banks'
 LABEL = {'O': 'Original', 'R': 'Generated README', 'A': 'Aliases', 'H': 'Hints',
          'RA': 'Generated + aliases', 'RH': 'Generated + hints', 'AH': 'Aliases + hints',
          'RAH': 'Generated + aliases + hints'}
-ABSENT = {'RDPro Java': 'No eligible exception', 'tslearn': 'Not evaluated',
-          'RDPro Scala': 'Awaiting review'}
+ABSENT = {'tslearn': 'Prepared', 'RDPro Scala': 'In progress'}
 FIELDS = ('both', 'original_only', 'generated_only', 'neither')
 MODES = ('discovery', 'guided')
 
@@ -36,9 +35,16 @@ def records(file, *keys):
     return rows
 
 
+def native_records(file, *keys):
+    """Keep the six study interfaces when reading either version of the export."""
+    rows = records(file, *keys)
+    # Ignore only this retired interface. Other unknown names must fail the checks.
+    return {key: row for key, row in rows.items() if key[0] != 'RDPro Java'}
+
+
 def read_native(folder):
     """Validate the December snapshot. Missing treatments never become zeros."""
-    rows = records(folder/'screened.csv', 'API set or subtotal', 'ID')
+    rows = native_records(folder/'screened.csv', 'API set or subtotal', 'ID')
     wanted = {(b, c) for b in (*BANKS, TOTAL) for c in LABEL
               if b in (*FULL, TOTAL) or 'H' not in c or b == 'RDPro Scala' and c != 'RAH'}
     check(rows.keys() == wanted, 'Unexpected set of completed conditions. Check the release date.')
@@ -54,7 +60,7 @@ def read_native(folder):
     for c in LABEL:
         check(passed[TOTAL, c] == tuple(sum(passed[b, c][r] for b in FULL) for r in range(3)),
               'Incorrect four library passes')
-    paired = records(folder/'coverage.csv', 'bank', 'match')
+    paired = native_records(folder/'coverage.csv', 'bank', 'match')
     check(paired.keys() == {(b, m) for b in BANKS for m in ('yes', 'no')}, 'Incomplete API pair table')
     wins = {}
     for b in BANKS:
@@ -128,14 +134,13 @@ def comparison(n, passed, r):
         return [sum(passed[b, c][:r+1]) for c in 'OR']
     def row(b, o, g, size):
         return [b, measures(o, size, 'original'), measures(g, size, 'generated'),
-                f'{100*(g-o)/size:+.2f}']
+                f'{100*(g-o)/size:+.2f}' if g != o else '0.00']
     original, generated = map(sum, zip(*(pair(b) for b in BANKS)))
     total = sum(n[b] for b in BANKS)
-    rows = [row(b + ('<small>Supplement</small>' if b == 'RDPro Java' else ''), *pair(b), n[b])
-            for b in BANKS]
+    rows = [row(b, *pair(b), n[b]) for b in BANKS]
     rows.append(row('All APIs', original, generated, total))
     return table(('Initial acceptance', 'Through repair 1', 'Through repair 2')[r],
-                 ['API set', 'Original', 'Generated', 'Change<br>(pp)'], rows)
+                 ['Library', 'Original', 'Generated', 'Change<br>(pp)'], rows)
 
 
 def condition_detail(b, n, passed):
@@ -148,9 +153,12 @@ def condition_detail(b, n, passed):
             rows.append([label, x, y, z, f'{x+y+z:,}', f'{(x+y+z)/n[b]:.1%}'])
         else:
             rows.append([label, '—', '—', '—', '—', ABSENT[b]])
-    title = 'Four libraries with all conditions' if b == TOTAL else b
+    title = 'Four libraries with all results' if b == TOTAL else b
+    reviewed = sum((b, c) in passed for c in LABEL)
+    progress = f'{reviewed} of {len(LABEL)} scored' if b != TOTAL else 'Matched comparison'
     content = table(title, ['Resources', 'Initial', 'New at 1', 'New at 2', 'Total', 'Accepted'], rows)
-    return (f'<details><summary>{title} <small>{n[b]:,} APIs</small></summary>{content}</details>')
+    return (f'<details><summary>{title} <small>{n[b]:,} APIs</small>'
+            f'<span>{progress}</span></summary>{content}</details>')
 
 
 def render(evidence):
@@ -158,7 +166,7 @@ def render(evidence):
     pilot = read_pilot(evidence/'discovery-31')
     scala = read_replication(evidence/'rdpro-scala'/'tasks.csv')
     all_wins = tuple(map(sum, zip(*wins.values())))
-    paired = table('Same API after two repairs', ['API set', 'Both', 'Original only', 'Generated only', 'Neither'],
+    paired = table('Same API after two repairs', ['Library', 'Both', 'Original only', 'Generated only', 'Neither'],
                    [[b, *wins[b]] for b in BANKS] + [['All APIs', *all_wins]])
     trials = []
     for m, name in zip(MODES, ('Discovery', 'Guided')):
@@ -169,13 +177,12 @@ def render(evidence):
     rounds = ''.join(f'<div class="r{i}">{comparison(n, passed, i)}</div>' for i in range(3))
     detail = ''.join(condition_detail(b, n, passed) for b in (*BANKS, TOTAL))
     count = sum(n[b] for b in BANKS)
-    # Keep the originally scheduled denominator. Show the sensitivity to the
-    # separate Java interface without silently dropping its measured trials.
-    six = [b for b in BANKS if b != 'RDPro Java']
-    scope = sum(n[b] for b in six)
-    original, generated = (sum(sum(passed[b, c]) for b in six) for c in 'OR')
-    return PAGE.format(scala=scala, scope=scope, original=original, generated=generated, style=STYLE, rounds=rounds, detail=detail, paired=paired, discovery=discovery,
-                       count=count, both=all_wins[0], o=all_wins[1], g=all_wins[2], none=all_wins[3])
+    reviewed = sum((b, c) in passed for b in BANKS for c in LABEL)
+    return PAGE.format(scala=scala, style=STYLE, rounds=rounds, detail=detail,
+                       paired=paired, discovery=discovery, count=count, reviewed=reviewed,
+                       planned=len(BANKS)*len(LABEL), both=all_wins[0], o=all_wins[1],
+                       g=all_wins[2], none=all_wins[3])
+
 
 
 STYLE = """
@@ -227,11 +234,19 @@ fieldset th:first-child,#pilot th:first-child{width:22%}
 .meter b{font-size:15px}
 small{font-weight:450;font-size:12px;color:var(--slate)}
 .meter small,summary small{margin-left:10px}
-th small{display:block}
 .meter i{display:block;height:5px;margin:5px 0 0;border-radius:3px;background:linear-gradient(to right,currentColor var(--fraction),#e4ebf0 var(--fraction))}
 fieldset tbody tr:last-child,#pairs tbody tr:last-child{background:var(--tint);font-weight:700}
 details{margin:0;border-bottom:1px solid var(--line)}
-summary{cursor:pointer;padding:11px 6px;font-weight:600;color:var(--ink);font-size:15px}
+summary{cursor:pointer;padding:13px 8px;font-weight:600;color:var(--ink);font-size:15px}
+summary::marker{color:var(--sea)}
+summary span{float:right;font-size:13px;font-weight:500;color:var(--slate)}
+details[open]>summary{background:var(--tint)}
+details>p{padding:10px 8px 14px}
+.example{display:flex;gap:20px;align-items:center;margin:15px 0}
+.tiles{display:grid;flex:none;grid-template-columns:repeat(2,1fr);gap:3px}
+.tiles span{padding:9px;background:#e7eef6;color:var(--ink);border-radius:4px;text-align:center;font-size:14px}
+.tiles .chosen{color:white;background:var(--sea);font-weight:700}
+code{overflow-wrap:anywhere}
 details[open] summary{color:var(--sea)}
 details:last-child{border:0}
 aside{padding:12px 15px;background:#eff8f7;border-left:3px solid var(--sea);font-size:14px;margin:13px 0;color:#224e51}
@@ -250,6 +265,9 @@ footer a{margin-right:16px;display:inline-block}
  .meter small{display:block;margin:1px 0}
  p,summary{font-size:14px}
  #pairs table,#resources table{min-width:455px}
+ summary span{float:none;display:block;margin:3px 0 0 16px;font-size:12px}
+ .example{gap:12px;flex-wrap:wrap}
+ .tiles span{padding:6px;font-size:12px}
  #pilot th:last-child{width:22%}
 }
 @media(max-width:400px){
@@ -280,30 +298,28 @@ PAGE = """<!doctype html>
 </div></header>
 <main>
 <section id="docs"><h2><span>01</span>Which documentation helps?</h2>
-<p>The agent writes a program and its checks for each API. Acceptance includes earlier passes.
-Change shows generated minus original acceptance in percentage points.</p>
+<p>For each API, an agent writes a program and its own checks. After a failure, the agent can revise the
+program twice using execution feedback. Each round includes earlier passes. Change shows the generated
+README rate minus the original rate, in percentage points.</p>
 <fieldset><legend>Compare cumulative acceptance by round</legend>
 <input id="r0" type="radio" name="round"><label for="r0">Initial attempt</label>
 <input id="r1" type="radio" name="round"><label for="r1">By repair 1</label>
 <input id="r2" type="radio" name="round" checked><label for="r2">By repair 2</label>
 {rounds}</fieldset>
-<p class="fine">Each bar spans 0–100%. The counts show passes and eligible APIs. RDPro focuses on Scala.
-The separate Java supplement contributes to the total.</p>
-<aside><strong>After two repairs</strong> · {o:,} APIs pass only with the original documentation and {g:,}
-only with the generated README. Both pass on {both:,} APIs and neither passes on {none:,}.</aside>
-<p><strong>How much does the Java supplement matter?</strong> Counting only Scala for RDPro gives
-{original:,} original and {generated:,} generated passes across {scope:,} APIs. The same total can hide
-different successes. Expand the paired counts below to see what changed.</p>
-<details id="pairs"><summary>Compare the same APIs after both repairs</summary>{paired}
+<p class="fine">Each bar spans 0–100%. This revision uses the Scala interface for RDPro.
+Earlier exports also included a separate Java interface.</p>
+<aside><strong>By repair 2</strong> · {both:,} APIs pass with both documents. Another {o:,} pass only with the
+original documentation and {g:,} only with the generated README. Neither version passes on {none:,} APIs.</aside>
+<details id="pairs"><summary>See where the two documents lead to different outcomes</summary>{paired}
 <p class="fine">Each API appears in exactly one outcome column. Screening excludes ineligible targets and withholds
 credit from programs that report a skipped or unverifiable check.</p></details>
 </section>
 <section id="resources"><h2><span>02</span>What changes across the eight configurations?</h2>
-<p>Open a library to see when each program first passes. The two repair columns count only new passes.
-The total includes all three rounds.</p>
-<aside><strong>Reading missing results</strong> · A dash means no reviewed score in this snapshot.
-RDPro Java had no qualifying exception. The new tslearn hint passed development controls. The four evaluations that require it have no scores.
-The final Scala combination was still awaiting review.</aside>
+<p><strong>{reviewed} of {planned} configurations scored.</strong> Open a library to compare the original documentation
+and the generated README, each with four choices for aliases and error hints. The repair columns count new passes only.</p>
+<aside><strong>In progress</strong> · RDPro Scala with the generated README, aliases and hints.<br>
+<strong>Prepared</strong> · All four tslearn setups with hints passed offline checks. Evaluation has yet to begin.
+Dashes indicate missing scores.</aside>
 {detail}
 <p class="fine">The shared comparison includes SedonaDB, MDAnalysis, mir_eval and Thumbnailator.
 A configured hint can reach an agent only if the program triggers the corresponding exception.</p>
@@ -311,23 +327,28 @@ A configured hint can reach an agent only if the program triggers the correspond
 <p>Training series had 40 observations and queries had 32. The automatic correction appended eight zeros.
 All four checks passed on both versions. A separate distance check confirmed the computation on the padded data.
 Extending each series with its last observed value instead changed the closest neighbor for three of four queries.
-Use zero padding only when zeros have a meaningful interpretation for the data.</p></details>
+Both choices satisfy the shape requirement. Only the task can establish whether zeros are appropriate.</p></details>
 </section>
 <section id="scala"><h2><span>03</span>RDPro in Scala · Which tile contains this pixel?</h2>
-<p>Given a pixel’s column and row, use <code>getTileIDAtPixel</code> to find its tile, then return the first
-and last storage slots assigned to it along with the tile ID. Each tile has the same number of slots.</p>
-<aside><strong>Original</strong> passed immediately. <strong>Generated</strong> failed all three attempts.
-<strong>Revised</strong> passed immediately in a fresh trial.</aside>
-<p>This example comes from a separate replication with 10 direct API tasks and 10 guided puzzles.
-The checker accepted {scala[0]} of 20 tasks with the original documentation, {scala[1]} with the generated README and {scala[2]} with the
-revised README. AIDEAL used separate development failures for revision. One trial per version cannot establish
-which edit caused the difference.</p></section>
+<p>Imagine a photo stored in smaller rectangles called tiles. The task gives the agent a pixel position
+and asks for the tile number and the first and last storage slots for that tile.</p>
+<div class="example"><div class="tiles" aria-hidden="true"><span>Tile 0</span><span>Tile 1</span>
+<span>Tile 2</span><span class="chosen">Tile 3</span></div>
+<p><strong>Example</strong> · Suppose <code>getTileIDAtPixel</code> returns tile 3.
+If each tile gets eight slots, the first three tiles occupy slots 0 through 23.
+Tile 3 uses slots <strong>24 through 31</strong>. This illustration uses sample numbers.</p></div>
+<aside><strong>Recorded task result</strong> · With the original documentation, the program passed immediately.
+With the generated README, all three attempts failed. With the revised README, a fresh program passed immediately.</aside>
+<p>AIDEAL used separate development failures to revise the README. In a replication with 10 direct API tasks
+and 10 guided puzzles, the independent checker accepted <strong>{scala[0]} of 20</strong> with the original documentation,
+<strong>{scala[1]} of 20</strong> with the generated README and <strong>{scala[2]} of 20</strong> with the revision.</p>
+<p class="fine">Each version started with a fresh program. A single trial per version cannot establish which edit caused the difference.</p></section>
 <section id="pilot"><h2><span>04</span>Do aliases help the agent find an API?</h2>
-<p>The corrected pilot compares 31 puzzles with applicable aliases. Discovery prompts leave the choice of API open.
+<p>An alias gives a library operation an alternative name. This pilot uses 31 puzzles with applicable aliases. Discovery prompts leave the choice of API open.
 Guided prompts suggest APIs. The checker verifies expected outputs and evidence of library use.</p>
 {discovery}
 <p class="fine">Results include both repairs. Gains count puzzles solved only with aliases. Losses count puzzles solved
-only without them. This selected pilot uses independent checks and has a separate denominator.</p>
+only without them. These 31 puzzles cover 12 distinct alias targets, so several puzzles exercise the same operation.</p>
 </section>
 </main>
 <footer><strong>About this release</strong> · The dashboard uses a fixed public snapshot. It makes no model calls.

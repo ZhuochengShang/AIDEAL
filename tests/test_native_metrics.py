@@ -11,7 +11,7 @@ from scripts.native_metrics import DEFAULT, report
 class NativeMetricsTests(unittest.TestCase):
     def test_published_counts(self):
         result = report()
-        self.assertIn('47 reviewed configurations, 20,559 trials, 73 matched', result)
+        self.assertIn('43 reviewed configurations, 20,283 trials, 68 matched', result)
         self.assertIn('Original 1,363/2,098', result)
         self.assertIn('Combined 1,401/2,098', result)
         self.assertIn('1,889 passes, 488 more', result)
@@ -19,8 +19,8 @@ class NativeMetricsTests(unittest.TestCase):
         self.assertIn('143 APIs', result)
         self.assertIn('245 gained and 207 lost', result)
         self.assertIn('16/9,722', result)
-        self.assertIn('1,759 vs 1,767, after review 1,742 vs 1,730', result)
-        self.assertIn('Original only 282, generated only 270, both 1,460, neither 768', result)
+        self.assertIn('1,722 vs 1,742, after review 1,705 vs 1,705', result)
+        self.assertIn('Original only 268, generated only 268, both 1,437, neither 738', result)
 
     def test_corrupted_or_partial_snapshot(self):
         for name, field, reason in [

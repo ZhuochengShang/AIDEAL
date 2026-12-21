@@ -95,6 +95,7 @@ class QualifiedLauncherTests(unittest.TestCase):
         # The compiler boundary is patched below, not the public registry,
         # selection, launcher or source/docs fingerprinting logic.
         inventory={'kind':'compiler_declared_methods','canonical_selection':'inputs/selection.json',
+                   'source_root':str(self.source),
                    'source_commit':'synthetic-source','source_tree':'synthetic-tree','source_version':'fixture-v1',
                    'canonical_selection_sha256':sha(selection.read_bytes()),'canonical_selection_policy_version':QUALIFIED_POLICY_VERSION}
         inventory_path=self.original/'inputs/inventory.json';inventory_path.write_text(json.dumps(inventory))
@@ -140,6 +141,10 @@ class QualifiedLauncherTests(unittest.TestCase):
         saved=[json.loads(path.read_text()) for path in (destination/'author_calls').rglob('request.json')]
         for name in self.names:
             self.assertTrue(any(name in row['user'] for row in saved),name)
+            for row in saved:
+                self.assertNotIn('value.' + name + '(', row['user'])
+                self.assertNotIn('Object.' + name + '(', row['user'])
+        self.assertTrue(any('constructor' in row['user'] and 'signature' in row['user'] for row in saved))
         self.assertTrue(any('demo.increment' in row['user'] for row in saved))
         self.assertEqual('non-public',manifest['definitions']['python:demo._adjust'][0]['declared_visibility'])
 

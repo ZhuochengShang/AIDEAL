@@ -1,15 +1,14 @@
 # Native comparison on December 21, 2026
 
-To check the published counts offline, run `python3 scripts/native_metrics.py` from the repository root using Python 3.10 or later. This reads six public CSV files. It requires no provider account. Replaying the individual programs requires the frozen runtime, test inputs and private execution logs.
+To check the published counts offline, run `python3 scripts/native_metrics.py` from the repository root using Python 3.10 or later. This checks the six main data files. It requires no provider account. Replaying the individual programs requires the frozen runtime, test inputs and private execution logs.
 
-The lab verified 47 of 56 library and configuration pairs, covering 20,559 API trials. Each trial gives the agent an API and lets it propose a program and a check. These scores measure acceptance under that protocol. [Discovery puzzles](../discovery-31/) use independent output checks.
+The lab verified 43 of 48 library and configuration pairs, covering 20,283 API trials. Each trial gives the agent an API and lets it propose a program and a check. These scores measure acceptance under that protocol. [Discovery puzzles](../discovery-31/) use independent output checks.
 
 | API set | Reviewed | Remaining |
 |---|---:|---|
 | RDPro Scala | 7/8 | Generated README with aliases and hints in progress |
 | SedonaDB, MDAnalysis, mir_eval, Thumbnailator | 8/8 each | Complete |
 | tslearn | 4/8 | New automatic hint passed development checks. The four hint evaluations remain unscored. |
-| RDPro Java (supplement) | 4/8 | Four conditions require a qualifying library exception |
 
 [Recorded rounds](rounds.csv) gives first passes at each step. Adding the three counts gives the number accepted within two repairs. Time sums measured operations and differs from wall time. [Matched outcomes](pairs.csv) pairs each trial with a reference condition for the same API. A gain changes a failure to a pass. A loss changes a pass to a failure.
 
@@ -38,3 +37,12 @@ Of the 2,098 screened APIs in four libraries, 1,889 must pass to reach 90%. The 
 [Overlap counts](overlap.csv) group APIs that have the same outcomes across all eight configurations. Each column records acceptance by the second repair, with 1 for a pass and 0 otherwise. The last column gives the number of APIs in the group. O denotes Original. R, A and H enable the generated README, aliases and hints, respectively. Concatenated letters enable multiple resources. Of these APIs, 986 passed under every configuration, 760 passed under some, and 352 passed under none.
 
 [Hint delivery](hints.csv) covers the 19 completed runs with hints across five API sets, before retrospective screening. A delivery means a repair request actually contained the embedded diagnostic. The four immediate successes do not by themselves establish that the hint caused the repair. The matched follow-up used 15 deliveries spanning 14 trials and seven APIs. In that comparison both versions solved two cases, each solved two further cases alone, and neither solved the remaining nine.
+
+
+## What went wrong?
+
+[Initial failures and repairs](failures_by_initial_error.csv) groups the 3,180 initial nonpasses in the two documentation conditions before screening. Each row tracks the first diagnostic, even if the error changes. Of 186 missing Scala member errors, 176 (94.6%) remained unresolved after two repairs. Of 616 assertion errors, 276 (44.8%) remained unresolved. The latter group created more unfinished trials despite a lower persistence rate. R3 was a separate follow-up. The last column includes missing or incomplete attempts.
+
+## Scope and prior results
+
+The main study uses 2,745 targets, one interface per library. We chose the Scala raster interface for RDPro after execution. None of the 56 development failures for its other interface reached an eligible exception site. We preserve the [earlier results](https://github.com/ZhuochengShang/AIDEAL/tree/3c84f41df82f365e8741c3a5d7e955046b07d6d5/evidence/native-2026-12-21) for sensitivity analysis. Including that interface gives the original documentation 12 more screened passes overall. Excluding it yields a tie. We do not impute missing hint results.

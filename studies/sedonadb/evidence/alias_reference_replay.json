@@ -1,0 +1,1271 @@
+{
+  "source_revision": "751453f04cd6e09842adf3073b2b3dac7d1777bc",
+  "request_sha256": "cd352a9a1eecc5aa60cec6dc111b015ea59c25086f1413f9425d02b16a287615",
+  "native_binary_sha256": "bcf326b353a7882f65127e7a0578afa2bae7183d9b8b1599ad494900c16215ea",
+  "purpose": "reference SQL for alias equivalence on the development split",
+  "cases": {
+    "sql:RS_AsGeoTiff": {
+      "valid_sql_template": "SELECT {function}(RS_Example()) IS NOT NULL AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_asgeotiff.qmd",
+      "source_sha256": "a44c287db99dd6d72727495e581d76f89c480ef4aa30df51125e60d5d2a58eca",
+      "rows_sha256": "24de4a9f784620c8d5c6ae62bf191d502e8ba19af4dd320cec2bb330dad8d800",
+      "schema": "observed_value: bool not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_asgeotiff(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_BandIsNoData": {
+      "valid_sql_template": "SELECT {function}(RS_Example()) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_bandisnodata.qmd",
+      "source_sha256": "03a1d26b2ec81eadc49bd482286d69a3b206ad04bf6b7bcb8953fa2b4ae1ad29",
+      "rows_sha256": "0880f70553bb0f59804d4f66ce63f8ac9ef346691cb08c931f91afb8e1b02af3",
+      "schema": "observed_value: bool not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_bandisnodata(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_BandNoDataValue": {
+      "valid_sql_template": "SELECT {function}(RS_Example()) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_bandnodatavalue.qmd",
+      "source_sha256": "3ff2980d13ff48038b50455d911f982c0b823369f1197bee408271554033a0c8",
+      "rows_sha256": "2877b0fec9027269e3d78c5d967685ff2f94d548f10db9d58a8cfa6b99f301e3",
+      "schema": "observed_value: double not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_bandnodatavalue(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_BandPixelType": {
+      "valid_sql_template": "SELECT {function}(RS_Example()) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_bandpixeltype.qmd",
+      "source_sha256": "c387b1ed0b98e9d10f90f4d80d021c5e3613e85c8c3512f6937938da2540e727",
+      "rows_sha256": "ac101d1ac00c3bb12fef87dcf3dd474423a9959ca8e8c37eb266e86db5ede13b",
+      "schema": "observed_value: string not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_bandpixeltype(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_CRS": {
+      "valid_sql_template": "SELECT {function}(RS_Example()) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_crs.qmd",
+      "source_sha256": "cbe8ac863f67fac2b88f53802ce6b965c21b16e972794bb583dcf81af0586bc7",
+      "rows_sha256": "3c0f6b41926a5191adb8afcb94bc9f1cbcfb7ff33a7f9c58b1a3add9d3127805",
+      "schema": "observed_value: string not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_crs(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_Clip": {
+      "valid_sql_template": "SELECT RS_Width(\n  {function}(\n    RS_Example(),\n    1,\n    ST_GeomFromText('POLYGON ((60 90, 160 90, 160 190, 60 190, 60 90))', 'OGC:CRS84')\n  )\n) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_clip.qmd",
+      "source_sha256": "172e45aca23753de79d1f48d3cd9d6b599623bc5065f282d92dae06900030b78",
+      "rows_sha256": "7ae84a2f8b8f9a70691dbedd5f1d2aac6474c85a8f6040f69be4e4ed08527d98",
+      "schema": "observed_value: int64 not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_clip(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_Contains": {
+      "valid_sql_template": "SELECT {function}(RS_Example(), ST_Point(0.5, 0.5, 4326)) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_contains.qmd",
+      "source_sha256": "2b33b7a58ec01b78234382ccee7e68a072e840a026a455133119470ad7b210e3",
+      "rows_sha256": "0880f70553bb0f59804d4f66ce63f8ac9ef346691cb08c931f91afb8e1b02af3",
+      "schema": "observed_value: bool not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_contains(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_ConvexHull": {
+      "valid_sql_template": "SELECT {function}(RS_Example()) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_convexhull.qmd",
+      "source_sha256": "8796fa335786b909cd80088214f105a4185c78fe04ec032f35d85c101399cacf",
+      "rows_sha256": "394c88b04b8a80b5a723d38cf7fbde57d29eded32822471e82df9db27c813e24",
+      "schema": "observed_value: struct<item: extension<geoarrow.wkb<WkbType>>, crs: string_view> not null\n  child 0, item: extension<geoarrow.wkb<WkbType>>\n  child 1, crs: string_view",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_convexhull(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_DimNames": {
+      "valid_sql_template": "SELECT {function}(RS_Example()) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_dimnames.qmd",
+      "source_sha256": "52dc59b7e9c0eafd57a8288a95d2c2ee72c0aea11699612120fe584cab088962",
+      "rows_sha256": "d819bf1e6baa4f8fe1dd0471537c4eb22fef5c8ee595322a82a12cb0fae46ccb",
+      "schema": "observed_value: list<item: string_view> not null\n  child 0, item: string_view",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_dimnames(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_DimSize": {
+      "valid_sql_template": "SELECT {function}(RS_Example(), 'y') AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_dimsize.qmd",
+      "source_sha256": "54c0bedb4d95cb364343288c78c911adef3b8f1416afe6a8e59f09c1922a312d",
+      "rows_sha256": "db5673e4f2f2f30451ead813927c4a53e1da243c7ae336d2d3371a1b216f8553",
+      "schema": "observed_value: int64 not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_dimsize(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_Envelope": {
+      "valid_sql_template": "SELECT {function}(RS_Example()) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_envelope.qmd",
+      "source_sha256": "a60734e23a7fe3acd35651b7e841eb77da7e625e234dec0db8d000933bcf4b03",
+      "rows_sha256": "831b18cdde5bac9939d3e8da813b4f913bef31609bac362954fefed7101208b5",
+      "schema": "observed_value: struct<item: extension<geoarrow.wkb<WkbType>>, crs: string_view> not null\n  child 0, item: extension<geoarrow.wkb<WkbType>>\n  child 1, crs: string_view",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_envelope(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_FromGDALRaster": {
+      "valid_sql_template": "SELECT RS_Width({function}(RS_AsGeoTiff(RS_Example()))) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_fromgdalraster.qmd",
+      "source_sha256": "930f875ab6f7487f7ee996291d99ffc590dffaf47361f4e797452b7a1c3ea5e8",
+      "rows_sha256": "7ae84a2f8b8f9a70691dbedd5f1d2aac6474c85a8f6040f69be4e4ed08527d98",
+      "schema": "observed_value: int64 not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_fromgdalraster(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_GeoReference": {
+      "valid_sql_template": "SELECT {function}(RS_Example()) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_georeference.qmd",
+      "source_sha256": "beeac22ff74114d61a12eff0d8c48a3f24c50539e30025f076261e39309f04cd",
+      "rows_sha256": "3fa271c313dbff066b250a21f136a6a65f59ba6186b1362fdf964c2c99fe8c60",
+      "schema": "observed_value: string not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_georeference(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_GeoTransform": {
+      "valid_sql_template": "SELECT {function}(RS_Example()) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_geotransform.qmd",
+      "source_sha256": "3f7322c490b2b380618075e67465877623a039be4609dd5f4c8cfaee44127b42",
+      "rows_sha256": "645582e16bffde2aa86f684a7cfef432fadfd7e7f7ab729de4f68f62c3b292bb",
+      "schema": "observed_value: struct<magnitudeI: double not null, magnitudeJ: double not null, thetaI: double not null, thetaIJ: d (... 67 chars omitted) not null\n  child 0, magnitudeI: double not null\n  child 1, magnitudeJ: double not null\n  child 2, thetaI: double not null\n  child 3, thetaIJ: double not null\n  child 4, offsetX: double not null\n  child 5, offsetY: double not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_geotransform(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_Height": {
+      "valid_sql_template": "SELECT {function}(RS_Example()) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_height.qmd",
+      "source_sha256": "8e109f930977cb7aa911b882ca90ef566fe29773369ee3e6b5077c37293c1055",
+      "rows_sha256": "db5673e4f2f2f30451ead813927c4a53e1da243c7ae336d2d3371a1b216f8553",
+      "schema": "observed_value: int64 not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_height(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_Intersects": {
+      "valid_sql_template": "SELECT {function}(RS_Example(), ST_Point(0.5, 0.5, 4326)) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_intersects.qmd",
+      "source_sha256": "e91e32116bfea33cfdb721344bf37a7759ef80beedf1eec9f0dc1cc25b992ed8",
+      "rows_sha256": "0880f70553bb0f59804d4f66ce63f8ac9ef346691cb08c931f91afb8e1b02af3",
+      "schema": "observed_value: bool not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_intersects(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_IsEmpty": {
+      "valid_sql_template": "SELECT {function}(RS_Example()) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_isempty.qmd",
+      "source_sha256": "e5fb194fab0ceacc39841d3ec9472c959ef1d886178056a2e4c90b4d9e2850b8",
+      "rows_sha256": "0880f70553bb0f59804d4f66ce63f8ac9ef346691cb08c931f91afb8e1b02af3",
+      "schema": "observed_value: bool not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_isempty(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_MakeEmptyRaster": {
+      "valid_sql_template": "SELECT RS_AsRaster(\n  ST_SetSRID(ST_GeomFromText('POLYGON ((10 10, 50 10, 50 50, 10 50, 10 10))'), 4326),\n  {function}(1, 'uint8', 400, 400, ST_MakeEnvelope(0, 0, 400, 400, 4326)),\n  'uint8', false, 1.0, 0.0, false\n) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_makeemptyraster.qmd",
+      "source_sha256": "de933876ca9d8a1c8e9f221c460cbcd9470f31622f502c6b67272d1284855062",
+      "rows_sha256": "9c98707538a2f31c5891a8ce4ddaa584aa0d82eceeb421456a5d6f89a6f3edec",
+      "schema": "observed_value: extension<sedona.raster<RasterType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_makeemptyraster(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_MetaData": {
+      "valid_sql_template": "SELECT {function}(RS_Example()) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_metadata.qmd",
+      "source_sha256": "cd09e0739635d4f40ea5f0ca6e9e62a7960e333ec9034d9cae2adfea5eb49efc",
+      "rows_sha256": "23767f634ea6ddfafb0650b4a729a34b4c4a6f777495f5f554d0f865731a80e5",
+      "schema": "observed_value: struct<upperLeftX: double, upperLeftY: double, gridWidth: int64, gridHeight: int64, scaleX: double,  (... 126 chars omitted) not null\n  child 0, upperLeftX: double\n  child 1, upperLeftY: double\n  child 2, gridWidth: int64\n  child 3, gridHeight: int64\n  child 4, scaleX: double\n  child 5, scaleY: double\n  child 6, skewX: double\n  child 7, skewY: double\n  child 8, srid: int32\n  child 9, numSampleDimensions: uint32\n  child 10, tileWidth: uint64\n  child 11, tileHeight: uint64",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_metadata(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_MinConvexHull": {
+      "valid_sql_template": "SELECT {function}(RS_Example()) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_minconvexhull.qmd",
+      "source_sha256": "32eac13703d950fb313ab761be3a4680acce53b754edcaf870dddec727cc3d47",
+      "rows_sha256": "394c88b04b8a80b5a723d38cf7fbde57d29eded32822471e82df9db27c813e24",
+      "schema": "observed_value: struct<item: extension<geoarrow.wkb<WkbType>>, crs: string_view> not null\n  child 0, item: extension<geoarrow.wkb<WkbType>>\n  child 1, crs: string_view",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_minconvexhull(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_NumBands": {
+      "valid_sql_template": "SELECT {function}(RS_Example()) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_numbands.qmd",
+      "source_sha256": "ae2027a05d74961d05c785e444a1528080ffb18586d04c54600a76d08c6c9d2e",
+      "rows_sha256": "1c780dba7b2edaa81e54047a3c31afb83324a0d26e58624fda455aa4af308a73",
+      "schema": "observed_value: uint32 not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_numbands(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_NumDimensions": {
+      "valid_sql_template": "SELECT {function}(RS_Example()) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_numdimensions.qmd",
+      "source_sha256": "279c7c8d4594ec4c47d9aa6883f9057dec26325757d023d77109b5adb5ff2e0f",
+      "rows_sha256": "3c045b96cf23de3e6dfec47995064453a31f2ef309ee0ad1100d18205609c275",
+      "schema": "observed_value: int32 not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_numdimensions(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_PixelAsCentroid": {
+      "valid_sql_template": "SELECT {function}(RS_Example(), 1, 1) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_pixelascentroid.qmd",
+      "source_sha256": "5fccc5a7f5682023c15602ba9a805c58016264f46b42fde8251d1753c40f2e56",
+      "rows_sha256": "52706c9108f671152703c7089073e67e7c3842ef14a96713a88327d5a522cd14",
+      "schema": "observed_value: struct<item: extension<geoarrow.wkb<WkbType>>, crs: string_view> not null\n  child 0, item: extension<geoarrow.wkb<WkbType>>\n  child 1, crs: string_view",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_pixelascentroid(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_PixelAsPoint": {
+      "valid_sql_template": "SELECT {function}(RS_Example(), 1, 1) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_pixelaspoint.qmd",
+      "source_sha256": "a2c2eda1c430c5a302a4c0e2cbdb8436fe8f0ff9a1f15157cec440c9726e4401",
+      "rows_sha256": "c747a51734db7560013c3e4f33145778df2a0dd20667d33620162d7f56758127",
+      "schema": "observed_value: struct<item: extension<geoarrow.wkb<WkbType>>, crs: string_view> not null\n  child 0, item: extension<geoarrow.wkb<WkbType>>\n  child 1, crs: string_view",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_pixelaspoint(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_PixelAsPolygon": {
+      "valid_sql_template": "SELECT {function}(RS_Example(), 1, 1) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_pixelaspolygon.qmd",
+      "source_sha256": "9242231312f1cf1720bcd1679a56ca3322ebfdc82ee028c83bfae8540c658e73",
+      "rows_sha256": "713206786411e3bd3154273bad745d9fbc9dcc5303318157138815bc4014e760",
+      "schema": "observed_value: struct<item: extension<geoarrow.wkb<WkbType>>, crs: string_view> not null\n  child 0, item: extension<geoarrow.wkb<WkbType>>\n  child 1, crs: string_view",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_pixelaspolygon(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_Polygonize": {
+      "valid_sql_template": "SELECT {function}(RS_Example(), 1) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_polygonize.qmd",
+      "source_sha256": "fe534b7351f4bff9fa586c6ff091ed48f9a19455ab15e43fbc002905682195b7",
+      "rows_sha256": "2de0017bdc44abcc85055b22ca0ead11d254956d026a234c50eca52add2a26ce",
+      "schema": "observed_value: list<item: struct<geom: struct<item: extension<geoarrow.wkb<WkbType>>, crs: string_view> not null, v (... 23 chars omitted) not null\n  child 0, item: struct<geom: struct<item: extension<geoarrow.wkb<WkbType>>, crs: string_view> not null, value: doubl (... 11 chars omitted)\n      child 0, geom: struct<item: extension<geoarrow.wkb<WkbType>>, crs: string_view> not null\n          child 0, item: extension<geoarrow.wkb<WkbType>>\n          child 1, crs: string_view\n      child 1, value: double not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_polygonize(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_RasterToWorldCoord": {
+      "valid_sql_template": "SELECT {function}(RS_Example(), 10, 20) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_rastertoworldcoord.qmd",
+      "source_sha256": "da48255f0045c18e57ef621174be47ee42bf6ead66e18d7f972d57115fd7b263",
+      "rows_sha256": "2ea31125d7e0835a7ae2a0c3c0ea5a9076ffd919fbff192eabcf946b3e54c830",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_rastertoworldcoord(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_RasterToWorldCoordX": {
+      "valid_sql_template": "SELECT {function}(RS_Example(), 10, 20) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_rastertoworldcoordx.qmd",
+      "source_sha256": "596e5dbba8a0971010fb2de2616c6691630f2f333cd314cc6236ffb45b2077ec",
+      "rows_sha256": "5cd399f50d5ce6087449805d79826bb0fdd4c28ab7776600fcd4912f3816a0d9",
+      "schema": "observed_value: double not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_rastertoworldcoordx(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_RasterToWorldCoordY": {
+      "valid_sql_template": "SELECT {function}(RS_Example(), 10, 20) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_rastertoworldcoordy.qmd",
+      "source_sha256": "bd3b001c92958363301bce87e614641fddbae82baab287542f0da51211b54b31",
+      "rows_sha256": "9525c283daf51921809b6806f0e2dd6a0632e40e79582d0a3181fc10ba3f9e8b",
+      "schema": "observed_value: double not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_rastertoworldcoordy(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_ReplaceBandNoDataValue": {
+      "valid_sql_template": "SELECT RS_BandNoDataValue({function}(RS_Example(), 1, 200), 1) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_replacebandnodatavalue.qmd",
+      "source_sha256": "850417561d9e0de57c3e10379fd659f2d8ce1bc18b95780418076eb358240757",
+      "rows_sha256": "b07856f4e7c88ed93c8b69f6d58a2ee4a359e6dffaac7ba9fe3dc5382fb97f2b",
+      "schema": "observed_value: double not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_replacebandnodatavalue(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_ReprojectMatch": {
+      "valid_sql_template": "SELECT RS_Width({function}(RS_Example(), RS_Example())) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_reprojectmatch.qmd",
+      "source_sha256": "a71d54b5c2bfd9178e6441d57b961dd4e97f97c8a073da8580e1df511899b520",
+      "rows_sha256": "7ae84a2f8b8f9a70691dbedd5f1d2aac6474c85a8f6040f69be4e4ed08527d98",
+      "schema": "observed_value: int64 not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_reprojectmatch(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_Resample": {
+      "valid_sql_template": "SELECT RS_Width({function}(RS_Example(), 32, 16, false, 'NearestNeighbor')) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_resample.qmd",
+      "source_sha256": "157d5db0cc73eec140799d4dbc882d5b02b778fb6092ea0b6f468b31b466ad5a",
+      "rows_sha256": "db5673e4f2f2f30451ead813927c4a53e1da243c7ae336d2d3371a1b216f8553",
+      "schema": "observed_value: int64 not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_resample(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_Rotation": {
+      "valid_sql_template": "SELECT {function}(RS_Example()) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_rotation.qmd",
+      "source_sha256": "c33bd1828b9843fb2d0feb27b38c87157e5993ea0c20814bb0188a59715b2269",
+      "rows_sha256": "908bd34cb2211aef3a2f7006bf194953fdb25decc204963c0044608373d60968",
+      "schema": "observed_value: double not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_rotation(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_SRID": {
+      "valid_sql_template": "SELECT {function}(RS_Example()) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_srid.qmd",
+      "source_sha256": "95e362eba9debc02fff475295e1b89b48e4ac4c8275d412638b9ca5a7f239116",
+      "rows_sha256": "325594581a27610b1be57d6142e4488ede2d926e7ddbdd676f1c75a834b9159a",
+      "schema": "observed_value: uint32 not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_srid(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_ScaleX": {
+      "valid_sql_template": "SELECT {function}(RS_Example()) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_scalex.qmd",
+      "source_sha256": "4fb8098cad6d4d786714f439a9cd814ab5bfbe225b3a89542932bdcc8d553eb4",
+      "rows_sha256": "e4b863b2bd14d8ec6f76055184b3674159f3d3998e564b8a8a7a16110f8d4259",
+      "schema": "observed_value: double not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_scalex(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_ScaleY": {
+      "valid_sql_template": "SELECT {function}(RS_Example()) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_scaley.qmd",
+      "source_sha256": "056fafbcdcdf6e9f2d554349a41b3d80e64e86ce467a62620aac39b1212b7f5a",
+      "rows_sha256": "e4b863b2bd14d8ec6f76055184b3674159f3d3998e564b8a8a7a16110f8d4259",
+      "schema": "observed_value: double not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_scaley(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_SetBandNoDataValue": {
+      "valid_sql_template": "SELECT RS_BandNoDataValue({function}(RS_Example(), 1, 0), 1) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_setbandnodatavalue.qmd",
+      "source_sha256": "4f00eac48400b9d1bc749c43799b30b56650dc2b99506aa9d3704164735a9b15",
+      "rows_sha256": "bf577ee0be1e6d5cb5145cba68789cee6f465676de0a871cc393569de4b21930",
+      "schema": "observed_value: double not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_setbandnodatavalue(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_SetCRS": {
+      "valid_sql_template": "SELECT {function}(RS_Example(), 'EPSG:4326') AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_setcrs.qmd",
+      "source_sha256": "19b2678e7ede7d43e4adc4932b5541fe779fd27f4fc6ddeb9ba5eba681cebb34",
+      "rows_sha256": "61781c9f0cc418f65dd5c151a8c8a9a4ec449500f17d78b04ed33c65e8a94c06",
+      "schema": "observed_value: extension<sedona.raster<RasterType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_setcrs(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_SetGeoReference": {
+      "valid_sql_template": "SELECT RS_GeoReference({function}(RS_Example(), '2 0 0 -3 100 200')) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_setgeoreference.qmd",
+      "source_sha256": "ddb25225e40846f0eedcfa42ac801a1f401cfe6d80df07390888284178b5b61a",
+      "rows_sha256": "1b1e9bb077a770d122948732ad16f1ba7d1ddd7562cf550e5a957bfddd00f4df",
+      "schema": "observed_value: string not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_setgeoreference(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_SetSRID": {
+      "valid_sql_template": "SELECT {function}(RS_Example(), 4326) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_setsrid.qmd",
+      "source_sha256": "74955c4f2fe0d24929cc5b183132551b20303aca949d61c32249a2610ca9d4c5",
+      "rows_sha256": "61781c9f0cc418f65dd5c151a8c8a9a4ec449500f17d78b04ed33c65e8a94c06",
+      "schema": "observed_value: extension<sedona.raster<RasterType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_setsrid(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_SetValue": {
+      "valid_sql_template": "SELECT RS_SummaryStats({function}(RS_Example(), 1, 2, 2, 42), 'max', 1) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_setvalue.qmd",
+      "source_sha256": "84eeba5ff37fcde9d267c8db208e8de9cc5f5ff302450a50eba560dd62199d3f",
+      "rows_sha256": "eb096b45f5eed9116eb00e2abcf3741feff5eb78725545f970553e405a322319",
+      "schema": "observed_value: double not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_setvalue(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_Shape": {
+      "valid_sql_template": "SELECT {function}(RS_Example()) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_shape.qmd",
+      "source_sha256": "d9582772e535192ba2a9ebc5eec32587f085cf61687263d4e68dae3929f07b00",
+      "rows_sha256": "2ad256f2ba898d894dd1c5b4b1f2c094d6243cae98fc2a42e544f94611cf5ab9",
+      "schema": "observed_value: list<item: int64> not null\n  child 0, item: int64",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_shape(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_SkewX": {
+      "valid_sql_template": "SELECT {function}(RS_Example()) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_skewx.qmd",
+      "source_sha256": "43fc17626361e69c0cda5b414cb4d52816b4dff729b0af31d0d8db155fd1d6cd",
+      "rows_sha256": "209fb9f248e5207e673cb3d1fb686568a6721c920bb718bb473e6d2b5aff6e49",
+      "schema": "observed_value: double not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_skewx(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_SkewY": {
+      "valid_sql_template": "SELECT {function}(RS_Example()) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_skewy.qmd",
+      "source_sha256": "6ede4d94f69f2697d28bc87a46d1265f2167cc7d5eaa98bec755682b0f5127b0",
+      "rows_sha256": "209fb9f248e5207e673cb3d1fb686568a6721c920bb718bb473e6d2b5aff6e49",
+      "schema": "observed_value: double not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_skewy(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_SummaryStats": {
+      "valid_sql_template": "SELECT {function}(RS_Example(), 'mean') AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_summarystats.qmd",
+      "source_sha256": "d7a4cf00623580ff5d0a9eba320bd2768ef6e0785f4b5ddc5d18c5fa22594bea",
+      "rows_sha256": "209fb9f248e5207e673cb3d1fb686568a6721c920bb718bb473e6d2b5aff6e49",
+      "schema": "observed_value: double not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_summarystats(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_SummaryStatsAll": {
+      "valid_sql_template": "SELECT {function}(RS_Example()) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_summarystatsall.qmd",
+      "source_sha256": "339426b1dafcd3fac3a894959630235c4a8c1bae79be51250bd3945841658573",
+      "rows_sha256": "9ba2cc5610e8ba2eee1c74aa036ff3a375ee4bd7a0859fe716a7e7846438bb10",
+      "schema": "observed_value: struct<count: double not null, sum: double not null, mean: double not null, stddev: double not null, (... 44 chars omitted) not null\n  child 0, count: double not null\n  child 1, sum: double not null\n  child 2, mean: double not null\n  child 3, stddev: double not null\n  child 4, min: double not null\n  child 5, max: double not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_summarystatsall(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_UpperLeftX": {
+      "valid_sql_template": "SELECT {function}(RS_Example()) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_upperleftx.qmd",
+      "source_sha256": "620f382adfbcb4346aec5ea5b23add3ce466212e5b2b730d77495f989c0e65eb",
+      "rows_sha256": "4b9211a5ec52246302549637bed8592df4c0e4238bbb3f456bc26464e8df79d5",
+      "schema": "observed_value: double not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_upperleftx(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_UpperLeftY": {
+      "valid_sql_template": "SELECT {function}(RS_Example()) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_upperlefty.qmd",
+      "source_sha256": "38bc6eea08b3bfc544388f5ce2050e4dd094ef3594445848be07fbf007be27e3",
+      "rows_sha256": "095f55ee279f1d2f06863e18c765b40315bc9f5076b8b7546ebf738d3ef7d23b",
+      "schema": "observed_value: double not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_upperlefty(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_Value": {
+      "valid_sql_template": "SELECT {function}(RS_Example(), ST_Point(74.58, 110.57, 'OGC:CRS84'), 1) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_value.qmd",
+      "source_sha256": "a70d95fdec733de97f058ffff0848b9d7f44403188d1f2051ed2fc71ad075b8a",
+      "rows_sha256": "209fb9f248e5207e673cb3d1fb686568a6721c920bb718bb473e6d2b5aff6e49",
+      "schema": "observed_value: double not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_value(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_Values": {
+      "valid_sql_template": "SELECT {function}(\n  RS_Example(),\n  ST_GeomFromText('MULTIPOINT (74.58 110.57, 500 500)', 'OGC:CRS84'),\n  1\n) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_values.qmd",
+      "source_sha256": "bf520293088deb45695f3a768f737d0eda03a7bb8ffbecacf91f07efa943f285",
+      "rows_sha256": "2e9289808c1c319022a5213b4b282aa81a248994b18b152c850c3966685abea2",
+      "schema": "observed_value: list<item: double> not null\n  child 0, item: double",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_values(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_Width": {
+      "valid_sql_template": "SELECT {function}(RS_Example()) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_width.qmd",
+      "source_sha256": "95e010139056f92c26bd98836daefac52373232c28c19d1668de657c44d61a27",
+      "rows_sha256": "7ae84a2f8b8f9a70691dbedd5f1d2aac6474c85a8f6040f69be4e4ed08527d98",
+      "schema": "observed_value: int64 not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_width(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_Within": {
+      "valid_sql_template": "SELECT {function}(\n    ST_Point(0.5, 0.5, 4326),\n    RS_Example()\n) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_within.qmd",
+      "source_sha256": "5ebe8228074ca146af21d819247d6570aa98d839a1f7471675a2bff327f8e862",
+      "rows_sha256": "0880f70553bb0f59804d4f66ce63f8ac9ef346691cb08c931f91afb8e1b02af3",
+      "schema": "observed_value: bool not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_within(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_WorldToRasterCoord": {
+      "valid_sql_template": "SELECT {function}(RS_Example(), 10.0, 20.0) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_worldtorastercoord.qmd",
+      "source_sha256": "b4c75595c6dc2cfd74347b0812799e221f235e8c75fee2b8fab1ca009d55cb80",
+      "rows_sha256": "2a9f849de086705f712e52e9ba4c43a2a264cd31dd1fddc9417d8c6ff39de59d",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_worldtorastercoord(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_WorldToRasterCoordX": {
+      "valid_sql_template": "SELECT {function}(RS_Example(), 10.0, 20.0) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_worldtorastercoordx.qmd",
+      "source_sha256": "d466a220a23202584706b8c92ba3087e72b82ac0f667463b6312f8645a732e67",
+      "rows_sha256": "797e6f01fbeb74c46a637cf170c57ef0fca55be2f6e74cf9398e49dc24c6a9ee",
+      "schema": "observed_value: int64 not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_worldtorastercoordx(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_WorldToRasterCoordY": {
+      "valid_sql_template": "SELECT {function}(RS_Example(), 10.0, 20.0) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_worldtorastercoordy.qmd",
+      "source_sha256": "696df22aff0b6368043bb95a3963f2694ead2b639e3a95322143e37281b86e7f",
+      "rows_sha256": "3607f69cfb65e35802a859030291ac76fc84a931ffed50e11ce5ef68aecb94c7",
+      "schema": "observed_value: int64 not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_worldtorastercoordy(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_ZonalStats": {
+      "valid_sql_template": "SELECT {function}(\n  RS_Example(),\n  ST_GeomFromText('POLYGON ((60 90, 160 90, 160 190, 60 190, 60 90))', 'OGC:CRS84'),\n  1,\n  'mean'\n) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_zonalstats.qmd",
+      "source_sha256": "5cb266e37cc40b599356a18e6372b2607a658268a09db261c2e1478f29d63a72",
+      "rows_sha256": "209fb9f248e5207e673cb3d1fb686568a6721c920bb718bb473e6d2b5aff6e49",
+      "schema": "observed_value: double not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_zonalstats(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:RS_ZonalStatsAll": {
+      "valid_sql_template": "SELECT {function}(\n  RS_Example(),\n  ST_GeomFromText('POLYGON ((60 90, 160 90, 160 190, 60 190, 60 90))', 'OGC:CRS84'),\n  1\n) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/rs_zonalstatsall.qmd",
+      "source_sha256": "c305d7b87625b30986f52f879fccf2a8804404b1785b64c8d786d6ba9d67f98d",
+      "rows_sha256": "0cf2286b447a6acbc304707356c91ebbcd093c2031541c3c421563f663b0eb0d",
+      "schema": "observed_value: struct<count: int64, sum: double, mean: double, median: double, mode: double, stddev: double, varian (... 37 chars omitted) not null\n  child 0, count: int64\n  child 1, sum: double\n  child 2, mean: double\n  child 3, median: double\n  child 4, mode: double\n  child 5, stddev: double\n  child 6, variance: double\n  child 7, min: double\n  child 8, max: double",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "rs_zonalstatsall(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_Affine": {
+      "valid_sql_template": "SELECT ST_AsText({function}(ST_GeomFromText('POINT (1 2)'), 1, 0, 0, 1, 10, 20)) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_affine.qmd",
+      "source_sha256": "68c687b6416ecce1ac2d9c41017906d92458cecff173341111664c086362825c",
+      "rows_sha256": "ccbb6019d28c3d912ed61f4aa1d9f6ca3a4ed004fab25e6190caef58ab65c221",
+      "schema": "observed_value: string not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_affine(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_AsBinary": {
+      "valid_sql_template": "SELECT {function}(ST_Point(1.0, 2.0)) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_asbinary.qmd",
+      "source_sha256": "3844e89badc428b7f8cf23b54ac28911459fad8e26e38c15121eba3deecb2620",
+      "rows_sha256": "d52d7964d9bbc77f906f2cccc3e9de8cdba135fe91d99e9b107e82a837841c48",
+      "schema": "observed_value: binary not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_asbinary(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_AsEWKB": {
+      "valid_sql_template": "SELECT {function}(ST_Point(1.0, 2.0, 4326)) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_asewkb.qmd",
+      "source_sha256": "e7aa18a04dadc55a310cbf242e83ef6926dfa544ecbc560a83f8100102b3379a",
+      "rows_sha256": "963656399b1de5078f74313769c78fd21cf8219a6cdbd7086ec079d0fe50146e",
+      "schema": "observed_value: binary not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_asewkb(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_AsText": {
+      "valid_sql_template": "SELECT {function}(ST_Point(1.0, 2.0)) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_astext.qmd",
+      "source_sha256": "749e1e71bacfab5cf5c5575f946a9fe0949b99e335629d0644e59838dad115df",
+      "rows_sha256": "f96b3fc65ce53ad38aa5aaee9114e4a0d6ef95adbdc805bbed2d4e1267c32b7e",
+      "schema": "observed_value: string not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_astext(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_Azimuth": {
+      "valid_sql_template": "SELECT {function}(ST_Point(0.0, 25.0), ST_Point(0.0, 0.0)) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_azimuth.qmd",
+      "source_sha256": "5682a5f36c4e11b25e7af9302c05220d6de61593940fc0716be4842fc97520af",
+      "rows_sha256": "cfaee1239ba4d7d3927b96dd2816a88485d8efd787b740348e87cf88e25575d7",
+      "schema": "observed_value: double not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_azimuth(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_Dimension": {
+      "valid_sql_template": "SELECT {function}(ST_GeomFromWKT('POLYGON ((0 0, 1 0, 0 1, 0 0))')) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_dimension.qmd",
+      "source_sha256": "f97da9acc8ce4925dd8adc96ef47dc786ff6521daf5bbcfd6c2c5b2ad429c7e4",
+      "rows_sha256": "3c045b96cf23de3e6dfec47995064453a31f2ef309ee0ad1100d18205609c275",
+      "schema": "observed_value: int8 not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_dimension(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_Dump": {
+      "valid_sql_template": "SELECT {function}(ST_GeomFromText('MULTIPOINT ((10 40), (40 30), (20 20), (30 10))')) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_dump.qmd",
+      "source_sha256": "51c6e67ba619c2a7cca304653346489e46bfabd6e8353691c004549877a60737",
+      "rows_sha256": "24519d1dd6ca4c6edec3514ec0ac01c89b51029a94cccee4ada6dd90d9248c5b",
+      "schema": "observed_value: list<item: struct<path: list<item: uint32>, geom: extension<geoarrow.wkb<WkbType>>>> not null\n  child 0, item: struct<path: list<item: uint32>, geom: extension<geoarrow.wkb<WkbType>>>\n      child 0, path: list<item: uint32>\n          child 0, item: uint32\n      child 1, geom: extension<geoarrow.wkb<WkbType>>",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_dump(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_EndPoint": {
+      "valid_sql_template": "SELECT {function}(ST_GeomFromText('LINESTRING(100 150, 50 60, 70 80, 160 170)')) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_endpoint.qmd",
+      "source_sha256": "6401389c9fda37e4c33480e9fb5228c4791cbbebba12d8562abaac0857fd3a4e",
+      "rows_sha256": "b9a27ba4d7fe02d22e6f0ade3553dc4dd73ed5182bb63bf03866838d1b8e6fa6",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_endpoint(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_Envelope": {
+      "valid_sql_template": "SELECT {function}(ST_Point(1.0, 2.0)) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_envelope.qmd",
+      "source_sha256": "d80c81089485e63a38ba8b389ecf7416dcd8b28256571eee7a1297a71f1ec1ed",
+      "rows_sha256": "d52d7964d9bbc77f906f2cccc3e9de8cdba135fe91d99e9b107e82a837841c48",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_envelope(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_FlipCoordinates": {
+      "valid_sql_template": "SELECT {function}(ST_Point(1, 2)) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_flipcoordinates.qmd",
+      "source_sha256": "6ee7ef980449fece953e6a05b5be08400b825ea1e8681e377e8142fbce985d85",
+      "rows_sha256": "ed693c12a08c757cbe63cead2d3e104ca6d8ee9d483edc86aa91da2be6dd3013",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_flipcoordinates(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_Force2D": {
+      "valid_sql_template": "SELECT {function}(ST_GeomFromWKT('POINT Z (1 2 3)')) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_force2d.qmd",
+      "source_sha256": "1888e1436cf9a745cf7027f651462fb44967d1d97b99cd29b7c98b037be8b943",
+      "rows_sha256": "d52d7964d9bbc77f906f2cccc3e9de8cdba135fe91d99e9b107e82a837841c48",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_force2d(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_Force3D": {
+      "valid_sql_template": "SELECT {function}(ST_GeomFromWKT('POINT (1 2)'), 10.0) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_force3d.qmd",
+      "source_sha256": "a8071ccb3a0f136eba7af16d3cef8cc4dbd2d36a2679ed80095d362462bb1a04",
+      "rows_sha256": "8276f162d0fe760524c71de938c91549d3db43fb6238ffc34879ac1549e0faaf",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_force3d(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_Force3DM": {
+      "valid_sql_template": "SELECT {function}(ST_GeomFromWKT('POINT (1 2)'), 10.0) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_force3dm.qmd",
+      "source_sha256": "2bbec9f63e1c73684232ff71c1f3508a66e5beb73ce9f3a1c91372c3e9466534",
+      "rows_sha256": "5b57d390b08bea439fe0308c23d4c5c81080897ac4e0092c7e519a3a3bdc98ed",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_force3dm(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_Force4D": {
+      "valid_sql_template": "SELECT {function}(ST_GeomFromWKT('POINT (1 2)'), 10.0, 20.0) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_force4d.qmd",
+      "source_sha256": "4e588d56ea6b386932f12bd6abd56dd0f0838a30e0ad7f7f688f9cf3136f78e2",
+      "rows_sha256": "00166927c85cb3ab6f2e848a796121a6e2ee2a447f110eb80c36878f7a906c46",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_force4d(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_GeoHash": {
+      "valid_sql_template": "SELECT {function}(ST_GeomFromWKT('POINT (21.4234 52.0423)'), 10) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_geohash.qmd",
+      "source_sha256": "30b525684dd621c4aafd1e890927b13907e0deb482cd14a4fea259f4e3301b0d",
+      "rows_sha256": "75fe72f369db27563831d51c29961dc3e289bc0d37344f482e6bb00defd89dec",
+      "schema": "observed_value: string not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_geohash(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_GeogFromWKT": {
+      "valid_sql_template": "SELECT {function}('LINESTRING (1 2, 3 4, 5 6)') AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_geogfromwkt.qmd",
+      "source_sha256": "a4067e021c6f757c162a0a6fd8883ffa52e505bba03533f81680c1de745c6642",
+      "rows_sha256": "27c94c8bd785996ea0d19fa3406c78cee766d1da24ca54e070490ff7aa6fedac",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_geogfromwkt(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_GeogPoint": {
+      "valid_sql_template": "SELECT {function}(-64, 45) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_geogpoint.qmd",
+      "source_sha256": "34c2fc65bb64ba42460e38ffea4f2b36a208ba566bcb833976d8c2fe6db75e78",
+      "rows_sha256": "e63a7a17f7c8a6734c58840035d09e064ccd8972c87728d62cf5d9d508b1479d",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_geogpoint(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_GeomCollFromText": {
+      "valid_sql_template": "SELECT {function}('GEOMETRYCOLLECTION (POINT (0 0), LINESTRING (0 0, 1 1))') AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_geomcollfromtext.qmd",
+      "source_sha256": "91f41ac3c5eda3f23137069fd353d6419cb23d736f6b3ca2893967e8781d829c",
+      "rows_sha256": "164a5aa2f120bfe0e6aaa399d63fb1aef1c42bda9d441a0d6e77af4a927154a2",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_geomcollfromtext(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_GeomFromWKT": {
+      "valid_sql_template": "SELECT ST_AsText({function}('POINT (30 10)')) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_geomfromwkt.qmd",
+      "source_sha256": "e7591b6ec4132a1507fe95d1e64c09cb29b5570b4283a51f5c15568d69d6df2f",
+      "rows_sha256": "96cc5fc0e7ac3601f9dc1eb747534f58c57c0f260ec919999a656dcd38a08fd7",
+      "schema": "observed_value: string not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_geomfromwkt(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_GeometryN": {
+      "valid_sql_template": "SELECT {function}(\n    ST_GeomFromText('MULTIPOINT ((1 2), (3 4), (5 6))'),\n    1\n) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_geometryn.qmd",
+      "source_sha256": "f1d47c122e476fdc8dd560df35bb91b5a50c1775f5eb9d9ba72763be91ecb6e7",
+      "rows_sha256": "d52d7964d9bbc77f906f2cccc3e9de8cdba135fe91d99e9b107e82a837841c48",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_geometryn(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_GeometryType": {
+      "valid_sql_template": "SELECT {function}(ST_GeomFromWKT('POLYGON ((0 0, 1 0, 0 1, 0 0))')) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_geometrytype.qmd",
+      "source_sha256": "12e796f39da8444a21f0fb54d5a261f5fbe55b84063637cc86b3e64c66b3d3bb",
+      "rows_sha256": "2c095dc941a55344cafa92fc6a10ab40210c880cde47962206f56e2e65f748e7",
+      "schema": "observed_value: string not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_geometrytype(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_HasM": {
+      "valid_sql_template": "SELECT {function}(ST_GeomFromWKT('POINT M (1 2 3)')) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_hasm.qmd",
+      "source_sha256": "a2657d5e61de49c98a2542e44bdbb3988779a1fd475c31ddb495f8cd3398884e",
+      "rows_sha256": "24de4a9f784620c8d5c6ae62bf191d502e8ba19af4dd320cec2bb330dad8d800",
+      "schema": "observed_value: bool not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_hasm(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_HasZ": {
+      "valid_sql_template": "SELECT {function}(ST_GeomFromWKT('POINT Z (1 2 3)')) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_hasz.qmd",
+      "source_sha256": "b34206eaaa8d2fce98a5ceb0fd49db8e98c9787984ed0b1de9b688d3b99e00ef",
+      "rows_sha256": "24de4a9f784620c8d5c6ae62bf191d502e8ba19af4dd320cec2bb330dad8d800",
+      "schema": "observed_value: bool not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_hasz(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_InteriorRingN": {
+      "valid_sql_template": "SELECT {function}(\n        ST_GeomFromText(\n            'POLYGON((0 0, 0 5, 5 5, 5 0, 0 0), (1 1, 2 1, 2 2, 1 2, 1 1), (1 3, 2 3, 2 4, 1 4, 1 3), (3 3, 4 3, 4 4, 3 4, 3 3))'\n        ),\n        1\n    ) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_interiorringn.qmd",
+      "source_sha256": "48ac56b05522ee82277ee76bdf585e7237fe416b740b5e9102adb0951c4e2553",
+      "rows_sha256": "278e90efc8d5b7df3054d50c73814e51b34ffe7f6fb1a51fe657d8c05ee5434c",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_interiorringn(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_IsClosed": {
+      "valid_sql_template": "SELECT {function}(ST_GeomFromText('LINESTRING(0 0, 1 1, 1 0, 0 0)')) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_isclosed.qmd",
+      "source_sha256": "fda039c6b71dd05850f5a0406488d01b1344854e983e68e8b5bc6a9cee1e5ff0",
+      "rows_sha256": "24de4a9f784620c8d5c6ae62bf191d502e8ba19af4dd320cec2bb330dad8d800",
+      "schema": "observed_value: bool not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_isclosed(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_IsCollection": {
+      "valid_sql_template": "SELECT {function}(ST_GeomFromWKT('MULTIPOINT ((0 0), (1 1))')) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_iscollection.qmd",
+      "source_sha256": "77149f13a32cbef8761a3e84a831ec0b6c2d9e2216c27e1a7b6aaae4291883c3",
+      "rows_sha256": "24de4a9f784620c8d5c6ae62bf191d502e8ba19af4dd320cec2bb330dad8d800",
+      "schema": "observed_value: bool not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_iscollection(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_IsEmpty": {
+      "valid_sql_template": "SELECT {function}(ST_GeomFromWKT('POINT EMPTY')) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_isempty.qmd",
+      "source_sha256": "c93301475fcc9f4810e60c5ad49b847c9246768e5eaa80c5541cdf698377fe6d",
+      "rows_sha256": "24de4a9f784620c8d5c6ae62bf191d502e8ba19af4dd320cec2bb330dad8d800",
+      "schema": "observed_value: bool not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_isempty(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_LineFromText": {
+      "valid_sql_template": "SELECT {function}('LINESTRING (0 0, 1 1, 2 2)') AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_linefromtext.qmd",
+      "source_sha256": "e47e8d6d970629cd0ed6b6a6be16d3b8acf91332dc760aac4a361637d80b84da",
+      "rows_sha256": "8ee5aa776951370fac543542313224a402941e35bdade2a3851f3053bd55ed30",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_linefromtext(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_LineSubstring": {
+      "valid_sql_template": "SELECT ST_AsText(\n  {function}(\n    ST_GeomFromWKT('LINESTRING(0 0, 10 10)'),\n    0.3,\n    0.6\n  )\n) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_linesubstring.qmd",
+      "source_sha256": "4673a75454f1488178a96be56ae9f623b18cd1859484cf8cdb3c8846e838e049",
+      "rows_sha256": "d4df94616db6290c11ef36e3900bbed362bc7d1d90712ee976118ffa2a99407e",
+      "schema": "observed_value: string not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_linesubstring(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_M": {
+      "valid_sql_template": "SELECT {function}(ST_PointM(1.0, 2.0, 42.0)) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_m.qmd",
+      "source_sha256": "8bd53d126f4e6b731ee93c8c202095e732d0a093d71c0c6dc363513060fbc230",
+      "rows_sha256": "eb096b45f5eed9116eb00e2abcf3741feff5eb78725545f970553e405a322319",
+      "schema": "observed_value: double not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_m(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_MLineFromText": {
+      "valid_sql_template": "SELECT {function}('MULTILINESTRING ((0 0, 1 1), (2 2, 3 3))') AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_mlinefromtext.qmd",
+      "source_sha256": "d7d5f27578741ce5ad8125fc35858dff541a519506010de56d8968ec9c33250a",
+      "rows_sha256": "27cfecbbf9f9cf2d646c6a5edbaeae806efc4fb1b2564bc1e20dc0951eeee2c8",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_mlinefromtext(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_MMax": {
+      "valid_sql_template": "SELECT {function}(ST_GeomFromWKT('LINESTRING M (1 2 3, 5 6 7)')) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_mmax.qmd",
+      "source_sha256": "87c31b269f8f0e414dac934899f69879c68a379ad3687186e7315f2263f761ea",
+      "rows_sha256": "d2c602c359aa61476239e2f099346b9a2e883f8d781b495f170ebbb16137931b",
+      "schema": "observed_value: double not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_mmax(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_MMin": {
+      "valid_sql_template": "SELECT {function}(ST_GeomFromWKT('LINESTRING M (1 2 3, 5 6 7)')) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_mmin.qmd",
+      "source_sha256": "7c10611feb30969c88829185d4cfeff379a46c4d4f2988b0cf13303ea9acdd83",
+      "rows_sha256": "b5cb59d684db371f46b2d814d1f259cb6202ac2b2b8236c46fb5eb6a569d60b2",
+      "schema": "observed_value: double not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_mmin(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_MPointFromText": {
+      "valid_sql_template": "SELECT {function}('MULTIPOINT ((0 0), (1 1), (2 2))') AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_mpointfromtext.qmd",
+      "source_sha256": "45205038b679b1b79b24db06d4fd0d1daecb5b304bf6c3b1c04cddbf83093172",
+      "rows_sha256": "96de7f5152e0570b61cc6bcf6c75499e6fa1c3c62941352c843ad445f064cf62",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_mpointfromtext(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_MPolyFromText": {
+      "valid_sql_template": "SELECT {function}('MULTIPOLYGON (((0 0, 1 0, 1 1, 0 0)), ((2 2, 3 2, 3 3, 2 2)))') AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_mpolyfromtext.qmd",
+      "source_sha256": "2b05423c8486b62b9bdaae35e747193319ad7a7a6430d52a960a84434a96e57d",
+      "rows_sha256": "2acd027e84854e3434602cc9d56a451a490bcdbbb9d5beac9910f21cb84449f9",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_mpolyfromtext(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_MakeEnvelope": {
+      "valid_sql_template": "SELECT {function}(1.234, 2.234, 3.345, 3.345) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_makeenvelope.qmd",
+      "source_sha256": "9373da338179f31a90df3c6b1e57785435599373aed365ed34821ac039dc3dd9",
+      "rows_sha256": "7c7a69d49a13dd9c0816585c4dc953b167c41e7e26bbf0a5162bddd98b99a90a",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_makeenvelope(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_NPoints": {
+      "valid_sql_template": "SELECT {function}(\n  ST_GeomFromWKT('LINESTRING (1 2, 3 4, 5 6)')\n) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_npoints.qmd",
+      "source_sha256": "ad25278f980784716c8c21e4b19cf85e5e89aa4d934bad1fcc3d3716721313cf",
+      "rows_sha256": "1c780dba7b2edaa81e54047a3c31afb83324a0d26e58624fda455aa4af308a73",
+      "schema": "observed_value: uint64 not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_npoints(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_NumGeometries": {
+      "valid_sql_template": "SELECT {function}(ST_GeomFromWKT('MULTIPOINT ((0 0), (1 1))')) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_numgeometries.qmd",
+      "source_sha256": "1a420e0d7fa08ba53e4ae706f34d54d2615161b2cc6ed9a8ad633edfe1c9d438",
+      "rows_sha256": "3c045b96cf23de3e6dfec47995064453a31f2ef309ee0ad1100d18205609c275",
+      "schema": "observed_value: uint32 not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_numgeometries(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_Point": {
+      "valid_sql_template": "SELECT ST_AsText({function}(-74.0060, 40.7128)) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_point.qmd",
+      "source_sha256": "e8a3d4cd6a29e00351566deb0bd0baa92c92673525de6267e7559f5eb1ede054",
+      "rows_sha256": "3c5ca980866a9b488038ccda9e583446e5615b65ba5106e7a3d4c4c163748fbe",
+      "schema": "observed_value: string not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_point(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_PointFromText": {
+      "valid_sql_template": "SELECT {function}('POINT (30 10)') AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_pointfromtext.qmd",
+      "source_sha256": "f43ac784370190a77122d6c787e75a7ad019ab11f498c8ada7949bff3de18f89",
+      "rows_sha256": "20d6d992d06d5ca135dc4c3ea6a652cc033edbd6b3942bf43061c26b5259c454",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_pointfromtext(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_PointM": {
+      "valid_sql_template": "SELECT {function}(-64.36, 45.09, 50.0) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_pointm.qmd",
+      "source_sha256": "d50e48b88d82ed6d93c94536c28f6204c02c247ee2cdd02f9695a69b233c73c1",
+      "rows_sha256": "914d25bfd6d0d5d0b2318e24cb9223804af7eb81bbc71f57a3e9a78ca619f1fc",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_pointm(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_PointN": {
+      "valid_sql_template": "SELECT {function}(ST_GeomFromText('LINESTRING (0 0, 1 2, 2 4)'), 2) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_pointn.qmd",
+      "source_sha256": "c2a9ff8e5909fd844b30718f773a5639c27847e7642f4f76e3b1363f5188c33a",
+      "rows_sha256": "d52d7964d9bbc77f906f2cccc3e9de8cdba135fe91d99e9b107e82a837841c48",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_pointn(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_PointZ": {
+      "valid_sql_template": "SELECT {function}(-64.36, 45.09, 10.5) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_pointz.qmd",
+      "source_sha256": "b259ca1eef01d71c5d2e163330372268c9f06064fed71fc0e572ef42e64fbfb5",
+      "rows_sha256": "a0c9724a915ff60356ccc3b9eecc95568bf3f9ee9677a673222e5f57b2ecf430",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_pointz(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_PointZM": {
+      "valid_sql_template": "SELECT {function}(-64.36, 45.09, 10.5, 50.0) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_pointzm.qmd",
+      "source_sha256": "62d96f1d04e84e08e0ab84c1ae5bce9b95faf07060b6c54fd0fbd7dd11b6141d",
+      "rows_sha256": "a6662081a8e367098d1233cc8240dc9766de7e5109072beecd21c444666e9e22",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_pointzm(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_Points": {
+      "valid_sql_template": "SELECT {function}(ST_GeomFromText('LINESTRING (2 4, 3 3, 4 2)')) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_points.qmd",
+      "source_sha256": "eaed6c5aa75a4b8c2c723949c0ce1414d324653450ab65a40b81796168f2ec37",
+      "rows_sha256": "ddee67b1b43a704466c498ee4099f3092ba5c6db7188693b001800b11e3e4ffe",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_points(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_PolygonFromText": {
+      "valid_sql_template": "SELECT {function}('POLYGON ((0 0, 4 0, 4 4, 0 4, 0 0))') AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_polygonfromtext.qmd",
+      "source_sha256": "4b65cfc22cd655e4103eb05bf8ad869720a6f9dd39d529cf1a1769a45ea3eb66",
+      "rows_sha256": "ef3a6eeb8925fad7d7f1601f178ebdd0fd57f31aa4ae0346383cf16703df6328",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_polygonfromtext(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_Reverse": {
+      "valid_sql_template": "SELECT {function}(ST_GeomFromText('LINESTRING (0 0, 1 2, 2 4)')) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_reverse.qmd",
+      "source_sha256": "c0ba045c0c4711c176af9e4bdf84e68b7aff180590c59360ab4ade49a4cc486a",
+      "rows_sha256": "728004c992f213d1a5e1e66335c6b687831bb99d999acda0dea268336c2418e0",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_reverse(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_SRID": {
+      "valid_sql_template": "SELECT {function}(ST_SetSRID(ST_Point(-122.35, 47.65), 4326)) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_srid.qmd",
+      "source_sha256": "426567a0a16902d281c58ffd343d95d74ee8f64edcc849a2e6d5bf358a573765",
+      "rows_sha256": "325594581a27610b1be57d6142e4488ede2d926e7ddbdd676f1c75a834b9159a",
+      "schema": "observed_value: uint32 not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_srid(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_Scale": {
+      "valid_sql_template": "SELECT {function}(ST_GeomFromText('POINT (1 2)'), 2.0, 3.0) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_scale.qmd",
+      "source_sha256": "be9be5b4a7e7ea7ac3ac3a1ae7eb1b26a33e2dc398ad2f2937fc47853f6e9074",
+      "rows_sha256": "ae0b67d2c4e878119b950add1182751719be38761ae98ceae3d0d8a5903660ea",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_scale(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_SetCRS": {
+      "valid_sql_template": "SELECT {function}(ST_Point(-122.35, 47.65), 'EPSG:4269') AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_setcrs.qmd",
+      "source_sha256": "2a022abb8def1e19cdf6864991eb9d7c82ba6037e9af81378d93152c528e42bd",
+      "rows_sha256": "a6df818705b53ee95838c029e2ec3e3a7c33ce4d28ccde7eced8b98302a69c6f",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_setcrs(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_SetSRID": {
+      "valid_sql_template": "SELECT {function}(ST_Point(-122.35, 47.65), 4326) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_setsrid.qmd",
+      "source_sha256": "fae7a24a5c2540a5eb129d674d7597fe72e1ac7d58ee0205c4be308c46714029",
+      "rows_sha256": "a6df818705b53ee95838c029e2ec3e3a7c33ce4d28ccde7eced8b98302a69c6f",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_setsrid(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_StartPoint": {
+      "valid_sql_template": "SELECT {function}(\n  ST_GeomFromText('LINESTRING(100 150, 50 60, 70 80, 160 170)')\n) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_startpoint.qmd",
+      "source_sha256": "b3c1caa123744f03cde84ab5defc6da3195dbd4365005a8481f199b859f204d1",
+      "rows_sha256": "a03ed4f48e5d623faf752d8d05848b79013f0a044539aad28ff2429caa6916d9",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_startpoint(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_ToGeography": {
+      "valid_sql_template": "SELECT {function}(ST_GeomFromText('POINT (-122.35 47.62)')) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_togeography.qmd",
+      "source_sha256": "acfa39364b72960843c8e715c36b0c44905bc99a2b3deb1c3799a9572bda9040",
+      "rows_sha256": "372ffc007d9e763a11b538caabc4a68ee730662981a7b29c27533db5fe9d8aad",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_togeography(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_ToGeometry": {
+      "valid_sql_template": "SELECT {function}(ST_GeogFromText('POINT (-122.35 47.62)')) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_togeometry.qmd",
+      "source_sha256": "25f96938cf632bcd3703bf903c51cfe61ab276c678021dad8580fc5a6792a37b",
+      "rows_sha256": "372ffc007d9e763a11b538caabc4a68ee730662981a7b29c27533db5fe9d8aad",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_togeometry(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_Transform": {
+      "valid_sql_template": "SELECT {function}(ST_SetCRS(ST_Point(-122.35, 47.65), 'EPSG:4326'), 'EPSG:26910') AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_transform.qmd",
+      "source_sha256": "c7eccb7633363cf22607ed41ab3ec7de62b32d1337758aea1626f45bee7d959d",
+      "rows_sha256": "fe461e08a2a101a121e8bfc029fb1fd814b613439c241b28b969dc6c9635b470",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_transform(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_Translate": {
+      "valid_sql_template": "SELECT {function}(ST_GeomFromText('POINT(1 3)'), 1, 2) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_translate.qmd",
+      "source_sha256": "90d31d84d93620ecfed72426f62fa21db4fb3a26f1231cdef0ef3ae178eabfd1",
+      "rows_sha256": "c1be0b52273db0708e5053a38dc9e7535ea910563dba1d8fc03fa1dd5e4049e7",
+      "schema": "observed_value: extension<geoarrow.wkb<WkbType>> not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_translate(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_X": {
+      "valid_sql_template": "SELECT {function}(ST_Point(-74.0060, 40.7128)) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_x.qmd",
+      "source_sha256": "e07b946b64fc96274e6e69a740f94efddefff881cf11aa6e3ba627d48a917d75",
+      "rows_sha256": "8fb3ebaef17a5d4c15634a3af11f5fdb52351b1c2fd63e7af55fcfa72cbee546",
+      "schema": "observed_value: double not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_x(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_XMax": {
+      "valid_sql_template": "SELECT {function}(ST_GeomFromText('LINESTRING (0 0, 5 4)')) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_xmax.qmd",
+      "source_sha256": "a5b8086a97c46b7e2693b9afa89a1483004f5bb0d930501dfc42cc084a2ba7f4",
+      "rows_sha256": "fc056dfd16af4781c402be1ce16e8287c78b95598352966c8037cfb9f32212b6",
+      "schema": "observed_value: double not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_xmax(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_XMin": {
+      "valid_sql_template": "SELECT {function}(ST_GeomFromText('LINESTRING (0 0, 5 4)')) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_xmin.qmd",
+      "source_sha256": "97769bb5aed2b674cd5d0469073ac9e71de78f27c5d21af9e5020f1e6f048657",
+      "rows_sha256": "bf577ee0be1e6d5cb5145cba68789cee6f465676de0a871cc393569de4b21930",
+      "schema": "observed_value: double not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_xmin(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_Y": {
+      "valid_sql_template": "SELECT {function}(ST_Point(-74.0060, 40.7128)) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_y.qmd",
+      "source_sha256": "efc03a6a04148ba56354ada5c5bec222b1bb4105743d3a0c88eec5deb8443e74",
+      "rows_sha256": "00220d326eba0f70502ddfe6590bf6f8bc92c18fdcf8e9dfa571d9867f47e705",
+      "schema": "observed_value: double not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_y(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_YMax": {
+      "valid_sql_template": "SELECT {function}(ST_GeomFromText('LINESTRING(0 0, 5 4)')) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_ymax.qmd",
+      "source_sha256": "264246956c3a2cf1978f309cb1fde4308b9f65bea44b2ca17f668aef6f7ea7fe",
+      "rows_sha256": "ad61ac42c809146b7cdec23f9f7a37468747c93199e39d3702200b0d89056670",
+      "schema": "observed_value: double not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_ymax(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_YMin": {
+      "valid_sql_template": "SELECT {function}(ST_GeomFromText('LINESTRING(0 0, 5 4)')) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_ymin.qmd",
+      "source_sha256": "5323145d2255e682a80d9078a828abc3a19eff2471c9c6a6babf9d431dc812d2",
+      "rows_sha256": "bf577ee0be1e6d5cb5145cba68789cee6f465676de0a871cc393569de4b21930",
+      "schema": "observed_value: double not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_ymin(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_Z": {
+      "valid_sql_template": "SELECT {function}(ST_PointZ(-74.0060, 40.7128, 100.0)) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_z.qmd",
+      "source_sha256": "1623d3ead1b2a4dd2e2cf99702689081e9e9e67251c03c3b88c00e9ce63490b2",
+      "rows_sha256": "c7667e0a770ccccd9adaf9a67aa9d663ab14f6f6da56f89c061f5bf1c1e7e5de",
+      "schema": "observed_value: double not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_z(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_ZMax": {
+      "valid_sql_template": "SELECT {function}(ST_GeomFromWKT('LINESTRING Z (1 3 4, 5 6 7)')) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_zmax.qmd",
+      "source_sha256": "3065b684c1512ebf10025ba499c487d268644828e0251741018799f096cfb1fa",
+      "rows_sha256": "d2c602c359aa61476239e2f099346b9a2e883f8d781b495f170ebbb16137931b",
+      "schema": "observed_value: double not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_zmax(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_ZMin": {
+      "valid_sql_template": "SELECT {function}(ST_GeomFromWKT('LINESTRING Z (1 3 4, 5 6 7)')) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_zmin.qmd",
+      "source_sha256": "70e0b347fb86f3695395147e81fe97f465c667ff89452185e8a696374836e0b0",
+      "rows_sha256": "ad61ac42c809146b7cdec23f9f7a37468747c93199e39d3702200b0d89056670",
+      "schema": "observed_value: double not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_zmin(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    },
+    "sql:ST_Zmflag": {
+      "valid_sql_template": "SELECT {function}(ST_GeomFromWKT('LINESTRING(1 2, 3 4)')) AS observed_value",
+      "error_sql_template": "SELECT {function}(NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL) AS observed_value",
+      "source_doc": "docs/reference/sql/st_zmflag.qmd",
+      "source_sha256": "ffd661cbe7b53f7de8594ca2997502c8576981f1893c480c5078ba4026e4fb40",
+      "rows_sha256": "a92baafcbebd97e74ad74978e750e05274ce3fcc01db4a0c02094a10ac15c0b1",
+      "schema": "observed_value: int8 not null",
+      "error_type": "sedonadb._lib.SedonaError",
+      "error_message": "st_zmflag(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null): No kernel matching arguments"
+    }
+  },
+  "unsupported": [
+    "sql:RS_AsRaster",
+    "sql:RS_BandPath",
+    "sql:RS_BandToDim",
+    "sql:RS_DimToBand",
+    "sql:RS_Example",
+    "sql:RS_FromPath",
+    "sql:RS_Slice",
+    "sql:RS_SliceRange",
+    "sql:RS_Stack",
+    "sql:RS_Tile",
+    "sql:SD_Format",
+    "sql:SD_Order",
+    "sql:ST_Analyze_Agg",
+    "sql:ST_CRS",
+    "sql:ST_Collect_Agg",
+    "sql:ST_Envelope_Agg",
+    "sql:ST_GeogFromWKB",
+    "sql:ST_GeomFromEWKB",
+    "sql:ST_GeomFromEWKT",
+    "sql:ST_GeomFromWKB",
+    "sql:ST_KNN",
+    "sql:ST_LineStringFromWKB",
+    "sql:ST_MakeLine",
+    "sql:ST_PointFromWKB",
+    "sql:ST_Rotate",
+    "sql:ST_RotateX",
+    "sql:ST_RotateY",
+    "sql:sd_simplifystorage",
+    "sql:st_geomfromwkbunchecked"
+  ],
+  "provider_calls": 0,
+  "evaluation_trials": 0
+}

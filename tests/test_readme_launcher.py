@@ -56,6 +56,19 @@ class ReadmeLauncherTests(unittest.TestCase):
         self.destination = self.root / 'batch/demo'
         self.original_bytes = {p: p.read_bytes() for p in self.original.rglob('*') if p.is_file()}
 
+    def test_invalid_catalog_stops_before_creating_output(self):
+        catalog = self.root / 'catalog.yaml'
+        argv = ['run_readme_generation', '--catalog', str(catalog), '--prepare',
+                '--output', str(self.destination)]
+        for text in (None, '[broken', '{}', 'demo: null', '../escape: {}', 'summary.json: {}'):
+            with self.subTest(text=text), patch.object(sys, 'argv', argv), redirect_stderr(io.StringIO()):
+                if text is not None:
+                    catalog.write_text(text)
+                with self.assertRaises(SystemExit) as error:
+                    launcher.main()
+                self.assertEqual(error.exception.code, 2)
+                self.assertFalse(self.destination.exists())
+
     def prepare(self, **kwargs):
         return launcher.prepare(self.library, self.destination, 'gemini-3.1-flash-lite', **kwargs)
 

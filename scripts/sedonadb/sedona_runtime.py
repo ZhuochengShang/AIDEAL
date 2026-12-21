@@ -16,6 +16,8 @@ import sys
 
 
 _RUNTIME_IDENTITY = None
+_ALIAS_MAP_ENV = "AIDEAL_SQL_ALIAS_MAP"
+_ALIAS_MAP_SHA_ENV = "AIDEAL_SQL_ALIAS_MAP_SHA256"
 
 
 def _database_identity(path):
@@ -88,7 +90,14 @@ def native_runtime_identity():
     return dict(_RUNTIME_IDENTITY)
 
 
-def calls_function(sql, target):
+def called_functions(sql, targets):
+    """Return exact executable SQL names referenced outside literals/comments."""
+    if isinstance(targets, str):
+        targets = (targets,)
+    targets = {name.casefold() for name in targets
+               if isinstance(name, str) and re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", name)}
+    if not targets:
+        raise ValueError("At least one valid SQL target name is required")
     # Remove SQL string literals and comments before matching a function token.
     token = re.compile(r"'(?:''|[^'])*'|--[^\n]*|/\*[\s\S]*?\*/|\"(?:\"\"|[^\"])*\"|[A-Za-z_][A-Za-z_0-9]*|[^\s]", re.M)
     tokens = []
@@ -102,23 +111,29 @@ def calls_function(sql, target):
             tokens.append(value[1:-1].replace('""', '"').lower())
         else:
             tokens.append(value.lower())
-    return any(name == target.lower() and nxt == "(" for name, nxt in zip(tokens, tokens[1:]))
+    return {name for name, nxt in zip(tokens, tokens[1:]) if name in targets and nxt == "("}
+
+
+def calls_function(sql, target, aliases=()):
+    return bool(called_functions(sql, (target, *aliases)))
 
 
 class TrackedFrame:
-    def __init__(self, frame, owner, uses_target):
+    def __init__(self, frame, owner, used_names):
         self._frame = frame
         self._owner = owner
-        self._uses_target = uses_target
+        self._used_names = used_names
 
     def to_arrow_table(self, *args, **kwargs):
         result = self._frame.to_arrow_table(*args, **kwargs)
-        self._owner.materialized_target |= self._uses_target
+        self._owner.materialized_target |= bool(self._used_names)
+        self._owner.materialized_names.update(self._used_names)
         return result
 
     def execute(self):
         result = self._frame.execute()
-        self._owner.materialized_target |= self._uses_target
+        self._owner.materialized_target |= bool(self._used_names)
+        self._owner.materialized_names.update(self._used_names)
         return result
 
 
@@ -141,24 +156,85 @@ def requested_sql_target(program):
     return name, name
 
 
+def configured_aliases(target):
+    """Load evaluator-installed aliases from one hash-bound immutable map.
+
+    Audience programs never choose this file.  A frozen treatment runtime sets
+    both environment variables before Python starts.  Original and hint-only
+    conditions set neither variable and therefore expose no aliases.
+    """
+    filename = os.environ.get(_ALIAS_MAP_ENV)
+    expected = os.environ.get(_ALIAS_MAP_SHA_ENV)
+    if filename is None and expected is None:
+        return ()
+    if not filename or not expected or not re.fullmatch(r"[0-9a-f]{64}", expected):
+        raise RuntimeError("SQL alias map path and SHA-256 must be configured together")
+    path = Path(filename).expanduser()
+    if path.is_symlink() or not path.is_file():
+        raise RuntimeError("SQL alias map must be one regular non-symlink file")
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != expected:
+        raise RuntimeError("SQL alias map differs from its frozen SHA-256")
+    try:
+        value = json.loads(data)
+    except (UnicodeError, json.JSONDecodeError) as exc:
+        raise RuntimeError("SQL alias map is not valid JSON") from exc
+    if (not isinstance(value, dict) or set(value) != {"schema_version", "aliases_by_target"}
+            or value["schema_version"] != 1
+            or not isinstance(value["aliases_by_target"], dict)):
+        raise RuntimeError("SQL alias map has an unsupported schema")
+    mappings = value["aliases_by_target"]
+    folded = {}
+    for canonical, aliases in mappings.items():
+        if (not isinstance(canonical, str)
+                or not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", canonical)
+                or not isinstance(aliases, list) or not aliases
+                or any(not isinstance(alias, str)
+                       or not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", alias)
+                       for alias in aliases)
+                or len({alias.casefold() for alias in aliases}) != len(aliases)):
+            raise RuntimeError("SQL alias map contains an invalid target or alias list")
+        key = canonical.casefold()
+        if key in folded:
+            raise RuntimeError("SQL alias map contains duplicate case-insensitive targets")
+        folded[key] = tuple(aliases)
+    return folded.get(target.casefold(), ())
+
+
 class TrackedContext:
-    def __init__(self, target, context=None):
+    def __init__(self, target, context=None, aliases=None):
         if not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", target):
             raise ValueError("Invalid SQL target name")
+        if aliases is None:
+            aliases = configured_aliases(target)
+        aliases = tuple(aliases)
+        if (any(not isinstance(name, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", name)
+                for name in aliases) or len({name.casefold() for name in aliases}) != len(aliases)
+                or target.casefold() in {name.casefold() for name in aliases}):
+            raise ValueError("Invalid or duplicate SQL treatment alias")
         if context is None:
             sedonadb = initialize_sedona()
             context = sedonadb.connect()
         self._context = context
         self.target = target
+        self.aliases = aliases
         self.materialized_target = False
+        self.materialized_names = set()
 
     def sql(self, query, **kwargs):
         if not isinstance(query, str):
             raise TypeError("sd.sql requires a SQL string")
-        return TrackedFrame(self._context.sql(query, **kwargs), self,
-                            calls_function(query, self.target))
+        names = called_functions(query, (self.target, *self.aliases))
+        return TrackedFrame(self._context.sql(query, **kwargs), self, names)
 
     def verify(self):
         if not self.materialized_target:
             raise AssertionError(f"Target SQL function {self.target} was not called and materialized through sd.sql")
+
+    def treatment_evidence(self):
+        """Expose whether the canonical name or a treatment alias was materialized."""
+        canonical = self.target.casefold()
+        return {"target": self.target, "aliases": list(self.aliases),
+                "materialized_names": sorted(self.materialized_names),
+                "alias_used": any(name != canonical for name in self.materialized_names)}
 

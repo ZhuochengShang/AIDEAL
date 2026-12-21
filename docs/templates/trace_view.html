@@ -15,7 +15,7 @@
 <body>
 <main class="shell">
   <header class="heading">
-    <div><div class="eyebrow">AIDEAL / code + evidence</div><h1>Follow one API through the repair loop</h1><p>Read the function that ran beside the exact prompt, program and execution feedback it produced.</p></div>
+    <div><div class="eyebrow">AIDEAL / code + evidence</div><h1>Follow one API through the repair loop</h1><p>Read the exact API input, provider prompt, returned code, complete program, execution feedback, and the separate development workflows.</p></div>
     <div class="tools"><label><input id="wrap-toggle" type="checkbox" checked> Wrap evidence</label><button id="reload" type="button">Reload saved view</button></div>
   </header>
   <section class="intro" aria-label="Choose recorded run">
@@ -52,19 +52,21 @@
   const data = JSON.parse(document.getElementById('trace-data').textContent);
   const $ = id => document.getElementById(id);
   const stages = [
-    {name:'Input',source:'setup',description:'AIDEAL selects one API, the original documentation and the execution setup. These are evaluation inputs; this stage does not author a new README.'},
-    {name:'Prompt',source:'prompt',description:'These are the exact saved system and user messages. R0 starts without prior failures. A retry adds the failure records selected by the native loop.'},
-    {name:'Response',source:'observer',description:'Inspect the returned code before it enters the scaffold. The run label identifies actual model text versus a deliberately scripted teaching response.'},
-    {name:'Execute',source:'execution',description:'AIDEAL inserts the snippet into the scaffold, compiles the complete program and executes it. The output below is captured process output.'},
-    {name:'Feedback',source:'feedback',description:'The native loop classifies the failed execution and records its diagnostic. This workflow reuses that feedback on retry; it does not invoke an author LLM to diagnose each failure.'},
+    {name:'API + task',source:'setup',description:'AIDEAL selects one API, its manifest entry, original documentation and execution setup. The task record states who defines correctness and whether an independent oracle exists.'},
+    {name:'Exact prompt',source:'prompt',description:'These are the exact saved system and user messages. R0 starts without prior failures. A retry adds the failure records selected by the native loop.'},
+    {name:'Returned code',source:'observer',description:'Inspect the program fragment returned at the provider boundary. The run label identifies genuine Gemini text versus a deliberately scripted teaching response.'},
+    {name:'Complete test',source:'scaffold',description:'AIDEAL inserts the returned fragment into the saved scaffold. Compare the API call with the complete executable program before it runs.'},
+    {name:'Compile + run',source:'execution',description:'AIDEAL compiles and executes the complete program. The command, exit code, stdout and stderr below are recorded process evidence.'},
+    {name:'Feedback + repair',source:'feedback',description:'The native loop classifies the failed execution and records its diagnostic. The next request reuses selected feedback; it does not invoke an author LLM to diagnose every failure.'},
+    {name:'Bank + treatments',source:'bank_validation',description:'This is a codebase design reference, not evidence that the selected audience trace ran bank authoring, alias generation or embedded-hint development.'},
     {name:'Summary',source:'summary',description:'Check what completed, where the loop stopped and which evidence supports the outcome. A provider failure is not a completed RDPro test.'}
   ];
-  const sourceNames = {setup:'Preparation and API selection',prompt:'Repair loop and prompt assembly',model:'Actual model request',observer:'Trace observer: scripted or live response',scaffold:'Insert response into the scaffold',execution:'Compile, execute and check',process:'Run the external process',feedback:'Classify and record failure',history:'Retrieve prior failures',summary:'Record final metrics'};
+  const sourceNames = {setup:'Preparation and API selection',prompt:'Repair loop and prompt assembly',model:'Actual Gemini provider call',observer:'Observe provider call and save evidence',scaffold:'Insert returned code into scaffold',execution:'Compile, execute and check',process:'Run the external process',feedback:'Classify and record failure',history:'Retrieve prior failures',summary:'Record final metrics',bank_candidate:'Current one-agent task candidate generator',bank_validation:'Validate and freeze a supplied bank',alias_context:'Build bounded alias context',alias_proposal:'Ask the alias author model',native_hint_proposal:'Ask the native-hint author model',native_hint_validation:'Run native-hint controls'};
   let runIndex = 0, attemptIndex = 0, stageIndex = 0;
   const initialView = new URLSearchParams(location.hash.slice(1));
   const run = () => data.runs[runIndex];
   const attempt = () => run()?.attempts?.[attemptIndex] || null;
-  const sources = () => run()?.sources || data.sources || {};
+  const sources = () => Object.assign({}, data.sources || {}, run()?.sources || {});
   const scripted = r => /script|mock/i.test(r?.mode || '') || r?.provider === 'mock';
   const valueText = value => typeof value === 'string' ? value : JSON.stringify(value, null, 2);
   const node = (tag, text, cls) => {const el = document.createElement(tag); if(text !== undefined && text !== null)el.textContent = text; if(cls)el.className = cls; return el;};
@@ -110,7 +112,8 @@
     $('source-lines').textContent=`Lines ${start}–${start+Math.max(0,lines.length-1)}`;
     $('vscode-link').href='vscode://file/'+encodeURI(source.path || '').replace(/^\//,'')+':'+start;
     const href=fileURI(null,source.path); if(href)$('source-file-link').href=href; else $('source-file-link').removeAttribute('href');
-    $('source-note').textContent=(run().source_note || data.source_note || 'Source snapshot captured when this view was built.')+(source.sha256 ? ' Snapshot SHA-256 '+source.sha256.slice(0,12)+'…' : '');
+    const recorded=Boolean(run()?.sources?.[key]);
+    $('source-note').textContent=(recorded?(run().source_note || 'Recorded run source snapshot.'):'Current checkout source reference; this function was not part of the selected run snapshot.')+(source.sha256 ? ' SHA-256 '+source.sha256.slice(0,12)+'…' : '');
     requestAnimationFrame(()=>{const first=$('source-code').querySelector('.highlight'); $('source-scroll').scrollTop=first ? Math.max(0,first.offsetTop-$('source-code').offsetTop-70) : 0;});
   }
   function renderEvidence() {
@@ -118,9 +121,12 @@
     $('evidence-title').textContent=(a ? `R${a.round} · ` : '')+stages[stageIndex].name;
     note(panel,stages[stageIndex].description,'stage-description');
     if(stageIndex===0) {
-      block(panel,'Run settings',{api:r.api,mode:r.mode,provider:r.provider,model:r.model,output_folder:r.root,repairs_allowed:r.summary?.repair_rounds_allowed});
+      block(panel,'Run settings',{api:r.api,mode:r.mode,provider:r.provider,model:r.model,output_folder:r.root,repairs_allowed:r.summary?.repair_rounds_allowed,protocol:r.task_record?.protocol || 'not recorded in this historical trace',independent_oracle:r.task_record?.independent_oracle ?? 'not recorded'});
+      block(panel,'Selected API manifest',r.api_manifest ?? null);
+      block(panel,'API record',r.api_record ?? null,'','No separate signature/source record was saved. The selected API identity remains visible in the manifest and exact prompt.');
+      block(panel,'Input API test contract',r.task_record ?? null,'', 'This historical trace predates the explicit task record. Its native comprehension loop asks the audience to write both the API call and assertion; it is not a frozen hidden-answer bank case.');
       block(panel,'Documentation selected for this API',r.documentation ?? null);
-      note(panel,'The exact delivered request is in the Prompt stage. Source code shown on the left is for your review; it is not automatically sent to the audience.');
+      note(panel,'The exact delivered request is in Exact prompt. Source code shown on the left is for review; it is not automatically sent to the audience.');
       block(panel,'Execution scaffold supplied to AIDEAL',r.scaffold ?? null);
     } else if(stageIndex===1) {
       if(a)note(panel,scripted(r)?'These messages were passed to the scripted response callback. They were not sent to Gemini.':a.provider_result?.status==='error'?'A real provider call was attempted with these messages; the provider returned an error.':'These messages were saved at the model-call boundary. Check provider status to distinguish a completed call from an in-progress request.');
@@ -129,17 +135,22 @@
       if(a?.feedback_added) {block(panel,'Added prompt text since the preceding request',a.feedback_added,'added'); note(panel,'This comparison shows delivered context changes, which may include more than failure feedback.');}
     } else if(stageIndex===2) {
       if(scripted(r))note(panel,'Scripted teaching response. The assertions were chosen to expose the repair loop; they are not observed LLM reasoning.');
-      if(before?.response !== null && before?.response !== undefined) {const compare=node('div',undefined,'compare'); block(compare,`Previous response · R${before.round}`,before.response); block(compare,`Selected response · R${a.round}`,a?.response ?? null); panel.append(compare);}
-      else block(panel,scripted(r)?'Scripted response':'Actual model response',a?.response ?? null,'',a?.provider_result?.status==='error'?'No model response was returned. The provider rejected or failed this request.':'No response has been saved yet.');
+      if(before?.snippet !== null && before?.snippet !== undefined) {const compare=node('div',undefined,'compare'); block(compare,`Previous returned fragment · R${before.round}`,before.snippet); block(compare,`Selected returned fragment · R${a.round}`,a?.snippet ?? null); panel.append(compare);}
+      else block(panel,scripted(r)?'Scripted response':'Actual Gemini response',a?.snippet ?? null,'',a?.provider_result?.status==='error'?'No model response was returned. The provider rejected or failed this request.':'No response has been saved yet.');
       block(panel,'Provider record',a?.provider_result ?? null,a?.provider_result?.status==='error'?'error':'');
       if(a?.trace_provider)block(panel,'Call accounting, excluding print and pause time',a.trace_provider);
     } else if(stageIndex===3) {
+      block(panel,'Returned fragment before scaffolding',a?.snippet ?? null,'','No returned fragment was saved.');
+      block(panel,`Lines containing the selected API name (${r.api})`,a?.api_call_lines?.length ? a.api_call_lines.join('\n') : null,'','No matching call line was found in the returned fragment.');
       block(panel,'Complete program submitted for execution',a?.program ?? null,'','No executable program was saved. A denied provider request does not run a test.');
+      block(panel,'Execution contract',a?.execution_contract ?? null,'','This historical trace predates the separate execution-contract record.');
+      note(panel,'The returned fragment is model output. The complete program also contains developer-supplied imports, bindings, exception handling and completion markers from the scaffold.');
+    } else if(stageIndex===4) {
       const stats=node('div',undefined,'metrics'); metric(stats,'Exit code',a?.execution?.exit_code ?? 'Not executed'); metric(stats,'Process duration',formatSeconds(a?.trace_execution?.process_wall_s ?? a?.execution?.wall_s)); panel.append(stats);
       block(panel,'Standard output',a?.stdout ?? null);
       block(panel,'Standard error',a?.stderr ?? null,a?.stderr?'error':'');
       if(a?.execution){const details=node('details'); details.append(node('summary','Complete execution record, including command')); block(details,'Execution metadata',a.execution); panel.append(details);}
-    } else if(stageIndex===4) {
+    } else if(stageIndex===5) {
       block(panel,'Recorded verdict',a?.verdict ?? null);
       if(a?.provider_result?.status==='error') {block(panel,'Provider failure',a.provider_result.error || a.provider_result,'error'); note(panel,after ? `This request stopped before compilation. A later saved attempt exists (${after.id || 'next attempt'}, R${after.round}); select it to inspect the resumed request and its outcome.` : 'This request stopped before compilation. It has no program execution feedback, and no later attempt is saved in this view.');}
       else {
@@ -149,6 +160,15 @@
       }
       if(a?.feedback_added)block(panel,'Feedback/context received by this selected attempt',a.feedback_added,'added');
       note(panel,'For this Original-document path, reusable guidance comes from the native error log and deterministic fix guide. It is distinct from source-embedded hint treatments. The previous full program is saved for inspection but is not included in this native repair prompt.');
+    } else if(stageIndex===6) {
+      const dev=data.development || {};
+      note(panel,dev.notice || 'Development workflow reference; not selected-run evidence.','stage-description');
+      block(panel,'Test-bank creation status and two-agent blueprint',dev.test_bank ?? null);
+      note(panel,'PLANNED means the author/reviewer model records do not exist today. The viewer does not fabricate them. The executable controls and freeze remain mandatory even after two agents are added.');
+      block(panel,'Alias generation and validation',dev.aliases ?? null);
+      note(panel,'Aliases are developed before evaluation and enabled only for alias treatment arms. They are not generated once per audience API request.');
+      block(panel,'Embedded native fix-hint generation and validation',dev.embedded_native_hints ?? null);
+      note(panel,'The current eight-arm protocol uses source-modified native exception messages (schema 3). It does not retrieve a JSON hint or source comment after failure.');
     } else {
       block(panel,'Stopping reason',r.stop_reason || (r.complete?'Run complete.':'Run has not completed.'));
       const stats=node('div',undefined,'metrics'); metric(stats,'Saved requests',String(r.attempts?.length || 0)); metric(stats,'Completion',r.complete?'Complete':'Incomplete'); panel.append(stats);

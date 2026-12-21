@@ -39,7 +39,7 @@ from aideal.execution import run_command
 from aideal.error_log import ErrorLog
 from aideal.prompts import load as load_prompt, prompt_path
 from aideal.fixreport import write_report
-from aideal.llm import invoke_text, reset_usage, usage_snapshot, usage_delta
+from aideal.llm import invoke_text as real_invoke_text, reset_usage, usage_snapshot, usage_delta
 from aideal.readme_format import api_storage_key
 from workflow.execution import atomic_json
 from scripts.run_original_micro import prepare
@@ -60,6 +60,50 @@ class Transcript:
     def flush(self):
         self.terminal.flush()
         self.file.flush()
+
+
+def scripted_teaching_response(library: str, round_number: int, *, fail: bool = False) -> str:
+    """Return the deliberately scripted code used by the offline teaching trace.
+
+    This function never calls a model. Keeping fake replies here, outside the
+    provider observer, makes the live Gemini path visible and independently
+    testable.
+    """
+    if round_number not in (0, 1, 2):
+        raise ValueError(f'The teaching trace supports R0 through R2, not R{round_number}')
+    if library == 'rdpro':
+        expected = ['StringType', 'DoubleType', 'LongType' if fail else 'IntegerType'][round_number]
+        return (f'val actual = RasterSchemaHelper.detectType(1)\n'
+                f'assert(actual == {expected}, s"Expected {expected}, got $actual")\n'
+                'println(s"__CHECK__ detectType value=1 type=${actual.typeName}")')
+    if library == 'demo':
+        expected = [5, 7, 9 if fail else 6][round_number]
+        return (f'value = double(3)\nassert value == {expected}, '
+                f'f"expected {expected}, got {{value}}"\n'
+                'print(f"__CHECK__ double value={value}")')
+    raise ValueError(f'No scripted teaching response exists for {library!r}')
+
+
+def trace_task_record(api: str, manifest: Path) -> dict:
+    """Describe the evaluation contract without pretending it is a hidden bank case."""
+    return {
+        'protocol': 'native_comprehension_diagnostic',
+        'kind': 'single_api_usage_microbenchmark',
+        'target_api': api,
+        'api_manifest': str(manifest),
+        'task_input': (
+            'Using the supplied documentation and execution scaffold, write an executable '
+            f'program fragment that calls {api}, checks its result, and prints the required marker.'
+        ),
+        'model_output': 'program fragment inserted into the saved scaffold',
+        'correctness_authority': 'audience_written_assertion_plus_process_markers',
+        'independent_oracle': False,
+        'frozen_paper_bank_case': False,
+        'warning': (
+            'This teaching trace checks compilation, execution, assertions and markers. '
+            'It is not an independently authored hidden-answer task from the frozen paper bank.'
+        ),
+    }
 
 
 def prepare_demo(root: Path, repairs: int):
@@ -143,7 +187,6 @@ def walkthrough(root: Path, args):
         manifest = root / 'inputs/api_manifest.json'
     else:
         cfg, manifest = prepare_demo(root, repairs)
-    snapshot_sources(root)
     config_path = root / 'configs/aideal.yaml'
     execution = cfg.raw['comprehension']['execute']
     # Match the native evaluator's directory key while preserving the full API
@@ -157,6 +200,8 @@ def walkthrough(root: Path, args):
     (root / 'inputs').mkdir(exist_ok=True)
     document = root / 'inputs/selected_documentation.txt'
     document.write_text(inventory[0].body, encoding='utf-8')
+    atomic_json(root / 'inputs/task_record.json', trace_task_record(name, manifest))
+    snapshot_sources(root)
     show('Original documentation actually selected for the prompt', document.read_text())
     show('Original documentation files considered', '\n'.join(map(str, cfg.original_readme_files)))
     show('2. Configuration and selected API', {
@@ -174,7 +219,7 @@ def walkthrough(root: Path, args):
     # Derive locations from the installed functions, so refactoring cannot leave
     # the printed review map pointing at stale lines.
     functions = (prepare, load_config, _comprehension_inventory, comprehension_check,
-                 _comprehension_execute, load_prompt, invoke_text, _fill_scaffold,
+                 _comprehension_execute, load_prompt, real_invoke_text, _fill_scaffold,
                  run_command, _classify_error, ErrorLog.append, ErrorLog.failures_for)
     locations = []
     for function in functions:
@@ -193,8 +238,8 @@ def walkthrough(root: Path, args):
     wait('Inspect the configuration, functions and loop')
     model_calls = 0
 
-    def trace_model(spec, system, user):
-        """Print the exact messages before calling Gemini or supplying a demo reply."""
+    def observe_provider_call(spec, system, user):
+        """Record one provider boundary, then dispatch to Gemini or the offline script."""
         nonlocal model_calls
         number = model_calls
         model_calls += 1
@@ -207,17 +252,11 @@ def walkthrough(root: Path, args):
         before, started = usage_snapshot(), time.monotonic()
         try:
             if live:
-                # This saved reference is the genuine provider call, not the patched observer.
-                response = invoke_text(spec, system, user)
-            elif args.library == 'rdpro':
-                expected = ['StringType', 'DoubleType', 'LongType' if args.fail else 'IntegerType'][number]
-                response = (f'val actual = RasterSchemaHelper.detectType(1)\n'
-                            f'assert(actual == {expected}, s"Expected {expected}, got $actual")\n'
-                            'println(s"__CHECK__ detectType value=1 type=${actual.typeName}")')
+                # This is the genuine saved provider function. The patch below
+                # observes AIDEAL's call boundary; it does not replace this call.
+                response = real_invoke_text(spec, system, user)
             else:
-                expected = [5, 7, 9 if args.fail else 6][number]
-                response = (f'value = double(3)\nassert value == {expected}, f"expected {expected}, got {{value}}"\n'
-                            'print(f"__CHECK__ double(3)={value}")')
+                response = scripted_teaching_response(args.library, number, fail=args.fail)
         except Exception as exc:
             show(f'R{number} provider error; no program will execute', f'{type(exc).__name__}: {exc}')
             raise  # The native engine saves this as an incomplete provider attempt.
@@ -238,9 +277,20 @@ def walkthrough(root: Path, args):
         """Observe the real compiler/process; keep full commands in saved evidence."""
         number = model_calls - 1
         evidence = work_api / f'attempt_{model_calls:04d}'
-        show(f'4. R{number} complete test before execution', program.read_text())
+        # The native runner now writes the program in its isolated attempt cwd.
+        actual_program = Path(kwargs['cwd']) / program.name
+        show(f'4. R{number} complete test before execution', actual_program.read_text())
         command_file = evidence / 'command.txt'
         command_file.write_text(command + '\n')
+        atomic_json(evidence / 'execution_contract.json', {
+            'target_api': name,
+            'round': number,
+            'returned_fragment': str(evidence / 'response.txt'),
+            'complete_program': str(actual_program),
+            'command': str(command_file),
+            'correctness_authority': 'audience_written_assertion_plus_process_markers',
+            'independent_oracle': False,
+        })
         # RDPro's resolved dependency classpath exceeds 100 KB. Preserve it in
         # full without burying the prompts and verdicts in repeated jar paths.
         show(f'R{number} actual execution command', command if len(command) < 1500 else
@@ -274,7 +324,7 @@ def walkthrough(root: Path, args):
                      max_fix_rounds=repairs, class_context=False, doc_scope='relevant',
                      manifest=str(manifest), resume=True)
     reset_usage()
-    with patch('aideal.llm.invoke_text', side_effect=trace_model), \
+    with patch('aideal.llm.invoke_text', side_effect=observe_provider_call), \
             patch('aideal.execution.run_command', side_effect=trace_execution):
         result = comprehension_check(cfg, **arguments)
     atomic_json(root / 'result.json', result)

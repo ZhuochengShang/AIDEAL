@@ -16,9 +16,9 @@ Documentation:
 Available input path variables already in scope (choose the matching one(s) by type):
 {available_inputs}
 
-RECEIVER — call `{api_name}` on the RIGHT type (calling it on the wrong receiver is
-the #1 failure; if it is an instance method, first obtain a value of the owner type,
-do NOT call it on an unrelated preloaded input):
+Use `{api_name}` as the exact test label in the printed check. Omit any
+language prefix from the API call. Use the documented public path and call
+form. For an instance method, obtain a compatible receiver before calling it.
 {receiver}
 
 {known_failures}
@@ -37,6 +37,12 @@ written in valid {language} syntax:
 - print a STRUCTURED line whose literal prefix is exactly
   `__CHECK__ {api_name} ` followed by the witness, using the language's normal
   output function and formatting syntax.
+
+Print the witness only after the assertion succeeds. Never report a skipped
+or unverifiable check as a result. If a required dependency or input is
+missing, let the failure surface. For an expected error, assert its specific
+type and cause before reporting the checked outcome. Preserve the original
+behavior under test when repairing a program.
 
 The assertion must be capable of rejecting a plausible but incorrect result.
 The following are TAUTOLOGIES and MUST NOT be the only correctness check:

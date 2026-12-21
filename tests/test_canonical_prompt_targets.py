@@ -47,7 +47,7 @@ class CanonicalPromptTargetTests(unittest.TestCase):
             'files': {'original_readme': 'README.md'},
             'models': {'registry': {'fake': {'provider': 'synthetic', 'model': 'no-provider'}},
                        'roles': {'audience': 'fake', 'author': 'fake'}},
-            'comprehension': {'execute': {'command': 'synthetic {test_file}', 'scaffold': 'scaffold.py',
+            'comprehension': {'execute': {'command': f'"{sys.executable}" {{test_file}}', 'scaffold': 'scaffold.py',
                 'region': ['# START', '# END'], 'work_dir': 'work', 'test_filename': 'Generated.py',
                 'success_marker': 'DONE', 'spark_jars': 'runtime/*.jar', 'max_fix_rounds': 0,
                 'execution_context': 'Fixed execution instructions.', 'local_uris': False,
@@ -55,8 +55,11 @@ class CanonicalPromptTargetTests(unittest.TestCase):
         }
         (self.root / 'configs/aideal.yaml').write_text(yaml.safe_dump(config))
         self.cfg = load_config(self.root / 'configs/aideal.yaml')
+        probe = patch.object(doc_check_execution, '_probe_python_scaffold', return_value='scaffold')
+        probe.start()
+        self.addCleanup(probe.stop)
 
-    def run_request(self, targets, doc_source='original', document='Treatment document'):
+    def run_request(self, targets, doc_source='original', document='Treatment document', api='f'):
         with ExitStack() as stack:
             stack.enter_context(redirect_stderr(io.StringIO()))
             provider = stack.enter_context(patch('aideal.llm.invoke_text', return_value='print("DONE")'))
@@ -65,11 +68,11 @@ class CanonicalPromptTargetTests(unittest.TestCase):
             stack.enter_context(patch('subprocess.run', side_effect=AssertionError('Unexpected external process')))
             stack.enter_context(patch.object(doc_check_execution, '_canonical_prompt_targets', return_value=targets))
             stack.enter_context(patch.object(doc_check_execution, 'public_api_details', return_value=[]))
-            stack.enter_context(patch.object(doc_check_execution, 'public_api_surface', return_value={'f'}))
+            stack.enter_context(patch.object(doc_check_execution, 'public_api_surface', return_value={api}))
             stack.enter_context(patch('aideal.readme_agent.public_api_details', return_value=[]))
             result = doc_check_execution._comprehension_execute(
-                self.cfg, [ApiEntry('f', 'Call f', '', document)], 0, 42, doc_source, max_fix_rounds=0)
-            request_path = Path(result['metrics']['f']['attempt_evidence'][0]) / 'request.json'
+                self.cfg, [ApiEntry(api, 'Call f', '', document)], 0, 42, doc_source, max_fix_rounds=0)
+            request_path = Path(result['metrics'][api]['attempt_evidence'][0]) / 'request.json'
             request = json.loads(request_path.read_text())
             self.assertEqual(provider.call_args.args[1:], (request['system'], request['user']))
         return result, request
@@ -110,6 +113,19 @@ class CanonicalPromptTargetTests(unittest.TestCase):
         text = request['system'] + request['user']
         self.assertIn('Verified concrete receiver route', text)
         self.assertIn('new selected.ConcreteOwner().f(1, 2)', text)
+
+    def test_adapter_work_directory_contains_exact_qualified_target(self):
+        api = 'scala:selected.Owner.f'
+        selected = target()
+        self.cfg.comprehension['execute']['command'] = f'"{sys.executable}" --work {{work}} {{test_file}}'
+        result, request = self.run_request({api: selected}, api=api)
+        work = Path(result['metrics'][api]['attempt_evidence'][0])
+        self.assertEqual(selected, json.loads((work / 'requested_target.json').read_text()))
+        self.assertEqual((work.parent / 'requested_target.json').read_bytes(),
+                         (work / 'requested_target.json').read_bytes())
+        execution = json.loads((work / 'execution.json').read_text())
+        self.assertIn('--work ' + str(work) + ' ', execution['command'])
+        self.assertEqual(str(work), execution['cwd'])
 
     def test_same_target_context_is_used_for_every_document_treatment(self):
         selected = target()

@@ -81,6 +81,40 @@ class TraceViewTests(unittest.TestCase):
         self.assertEqual('', attempt['stdout'])  # Empty recorded output differs from missing output.
         self.assertFalse(data['complete'])
 
+    def test_api_task_snippet_complete_program_and_execution_contract_are_separate(self):
+        self.write(self.run / 'inputs/api_manifest.json', ['detectType'])
+        self.write(self.run / 'inputs/task_record.json', {
+            'protocol': 'native_comprehension_diagnostic',
+            'target_api': 'detectType', 'independent_oracle': False})
+        directory = self.attempt()
+        snippet = 'val actual = RasterSchemaHelper.detectType(1)'
+        (directory / 'response.txt').write_text(snippet)
+        complete = 'object GeoJobMain { def main(args: Array[String]) = { ' + snippet + ' } }'
+        (directory / 'ApiTest.scala').write_text(complete)
+        contract = {'target_api': 'detectType', 'independent_oracle': False,
+                    'correctness_authority': 'audience_written_assertion_plus_process_markers'}
+        self.write(directory / 'execution_contract.json', contract)
+        data = viewer.read_run(self.run)
+        self.assertEqual(['detectType'], data['api_manifest'])
+        self.assertEqual('native_comprehension_diagnostic', data['task_record']['protocol'])
+        attempt = data['attempts'][0]
+        self.assertEqual(snippet, attempt['snippet'])
+        self.assertEqual(complete, attempt['program'])
+        self.assertEqual(['val actual = RasterSchemaHelper.detectType(1)'], attempt['api_call_lines'])
+        self.assertEqual(contract, attempt['execution_contract'])
+
+    def test_python_demo_is_labelled_as_python_and_java_sql_programs_are_visible(self):
+        self.write(self.run / 'summary.json', {'library': 'demo', 'mode': 'scripted', 'api': 'double'})
+        self.assertEqual('Scripted replies + real Python demo', viewer.read_run(self.run)['label'])
+        self.write(self.run / 'summary.json', {'library': 'demo', 'mode': 'scripted', 'api': 'detectType'})
+        directory = self.attempt()
+        for name in ('ApiTest.java', 'query.sql'):
+            with self.subTest(filename=name):
+                program = directory / name
+                program.write_text('recorded program in ' + name)
+                self.assertEqual(program.read_text(), viewer.read_run(self.run)['attempts'][0]['program'])
+                program.unlink()
+
     def test_provider_denial_does_not_invent_response_execution_or_repairs(self):
         self.write(self.run / 'launch.json', {'api': 'detectType', 'mode': 'trace-live', 'model': 'gemini-test'})
         directory = self.attempt(provider='google')
@@ -99,7 +133,7 @@ class TraceViewTests(unittest.TestCase):
         self.assertFalse(data['complete'])
         self.assertEqual([0], [a['round'] for a in data['attempts']])
         attempt = data['attempts'][0]
-        for field in ('response', 'program', 'execution', 'stdout', 'stderr'):
+        for field in ('response', 'snippet', 'program', 'execution', 'stdout', 'stderr'):
             self.assertIsNone(attempt[field], field)
         self.assertEqual('403 PERMISSION_DENIED', attempt['provider_result']['error'])
         self.assertIsNone(data['summary']['score_with_infra'])
@@ -186,6 +220,14 @@ class TraceViewTests(unittest.TestCase):
         self.assertEqual(danger, saved)
         self.assertNotIn('<script>alert(', html)
         self.assertNotIn('__TRACE_DATA__', html)
+        for stage in ('API + task', 'Exact prompt', 'Returned code', 'Complete test',
+                      'Compile + run', 'Feedback + repair', 'Bank + treatments', 'Summary'):
+            self.assertIn(stage, html)
+        payload = self.payload(html)
+        development = payload['development']
+        self.assertIn('PLANNED', development['test_bank']['status'])
+        self.assertIn('IMPLEMENTED', development['aliases']['status'])
+        self.assertIn('schema 3', development['embedded_native_hints']['status'])
 
     def test_feedback_is_an_exact_prompt_difference_not_inferred_guidance(self):
         first = self.attempt(user='Original documentation\nWrite a test.')
