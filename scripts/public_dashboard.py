@@ -1,7 +1,7 @@
 """Generate the standalone AIDEAL dashboard from public counts, never from trial logs.
 
 From the repository root, run
-    python3 scripts/public_dashboard.py --evidence evidence --output DASHBOARD.html
+    python3 scripts/public_dashboard.py --evidence evidence --output public-dashboard.html
 The default output is public-dashboard.html to protect private dashboards.
 Only the fixed field names and validated counts below reach the HTML.
 """
@@ -341,4 +341,7 @@ if __name__ == '__main__':
     cli.add_argument('--evidence', type=Path, default=Path('evidence'))
     cli.add_argument('--output', type=Path, default=Path('public-dashboard.html'))
     args = cli.parse_args()
+    # A local study may already have a private dashboard at this path.
+    if args.output.resolve().name.casefold() == 'dashboard.html':
+        cli.error('DASHBOARD.html belongs to the private study. Choose public-dashboard.html.')
     args.output.write_text(render(args.evidence), encoding='utf-8')

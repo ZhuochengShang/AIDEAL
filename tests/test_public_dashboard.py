@@ -19,6 +19,7 @@ class PublicDashboardTest(unittest.TestCase):
         self.assertIn("1,705 original and 1,705 generated passes across 2,711 APIs", html)
         self.assertIn("getTileIDAtPixel", html)
         self.assertNotIn("GeoKeyEntry", html)
+        self.assertEqual(html, (EVIDENCE.parent/'docs/public-dashboard.html').read_text(encoding='utf-8'))
         self.assertEqual(html.count("<table>"), 13)
         self.assertEqual(html.count("No eligible exception"), 4)
         self.assertEqual(html.count("Not evaluated"), 4)

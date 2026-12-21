@@ -46,7 +46,7 @@ python3 scripts/discovery_metrics.py
 python3 scripts/public_dashboard.py --output public-dashboard.html
 ```
 
-Open `public-dashboard.html` in a browser. The [published HTML](DASHBOARD.html) is self-contained. For an update, rebuild it from reviewed exports in a clean checkout and publish those same bytes as `index.html` on `gh-pages`. Keep the local dashboard with prompts and execution logs private.
+Open `public-dashboard.html` in a browser. The [published HTML](docs/public-dashboard.html) is self-contained. For an update, rebuild it from reviewed exports in a clean checkout and publish those same bytes as `index.html` on `gh-pages`. Keep the local dashboard with prompts and execution logs private.
 
 ## Study code and protocols
 
