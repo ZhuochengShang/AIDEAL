@@ -194,3 +194,28 @@ def test_task_result_requires_complete_independent_evidence(tmp_path):
         with pytest.raises(ValueError):
             dash.build(folder,out)
     assert out.read_bytes() == previous
+
+
+def test_tslearn_preparation_never_counts_as_evaluation(tmp_path):
+    source = tmp_path/'status.json'
+    hint = {'validation': 'automatic_hint_validated_offline', 'checks': True,
+            'author_receipt': True, 'progress': {}}
+    comparison = {'targets': 354, 'cells': {'O': 293}}
+    record = {'at': '2026-12-21T11:00:00-08:00', 'hints': {'tslearn': hint},
+              'verified_comparisons': {'tslearn': comparison}}
+
+    def status():
+        source.write_text(json.dumps(record))
+        return dash.tracker_status(tmp_path/'review', override=source)
+
+    info = status()
+    assert info['tsPrepared'] and info['verified'] == 1 and not info['tsProgress']
+    hint['checks'] = False
+    with pytest.raises(ValueError, match='preparation'):
+        status()
+    hint.update(checks=True, validation='partial',
+                progress={'error_hints': {'selected': 354, 'resolved': 1, 'completed': False}})
+    assert not status()['tsPrepared'] and 'reviewed' not in status()['tsProgress']['H']
+    comparison['cells']['H'] = 0
+    with pytest.raises(ValueError, match='Inconsistent'):
+        status()

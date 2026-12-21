@@ -15,7 +15,7 @@ The December 20, 2026 snapshot contains 28,194 nonpassing native attempts in 46 
 | 4876 · SedonaDB · ST_Force2D | The generated assertion compared `POINT (1 2)` with `POINT(1 2)`. | A space broke the string comparison. The two displayed coordinates agree. R1 passed. |
 | 6689 · MDAnalysis · AlignTraj | The test expected shape `(98, 3)` and observed `(98,)`. | The shape assumption failed. R1 passed. The message alone cannot establish the API contract. |
 | 810 · RDPro Scala · ExplodedTile.isEmpty | The check used `assert(false, ...)` because the program reported insufficient documentation. | The program deliberately failed without verifying the behavior. The trial still failed at R2. |
-| 3 · RDPro Java · GeoKeyEntry.compareTo | The test expected a negative comparison and got zero. | The mismatch persisted through R2. Inspect the two keys and method contract before assigning fault. |
+| 621, 1290–1292 · RDPro Scala · ITile.pixels | The generated README used `tile.pixels()`. Scala treats `tile.pixels` as an iterator. Adding `()` tried to call the iterator as a function. | The first repair removed `()` but called a missing method. The second brought `()` back. With the original documentation the program passed after one repair. |
 
 A bare `AssertionError` gives no actual value. Of 2,144 such messages, 2,134 have a check expression. Ten lack both. A total of 25 assertion attempts lack a recovered check expression. The sheet records one diagnostic line when available, its source, and any shortening. For 368 nonpasses it uses the saved catalogue excerpt. Full stack traces and programs stay on the lab host. Keep these exports private. Diagnostic text can contain research material.
 

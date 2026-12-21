@@ -186,26 +186,39 @@ def tracker_status(review, lab=False, override=None):
     versions = sorted(review.glob('study-progress-????-??-??/STATUS.json'))
     memo = ROOT / '.local' / 'dashboard' / (study+'.json')
     def summary(record):
-        info = record.get('hints', {}).get('rdpro', {}).get('progress', {})
+        hints = record.get('hints', {})
         comparisons = record['verified_comparisons']
-        bank = comparisons.get('RDPro Scala', {})
-        progress = {}
-        for code, key in [('AH','alias_error_hints'), ('RAH','combined')]:
-            if key not in info:
-                continue
-            item = info[key]
-            n, done = item['selected'], item['resolved']
-            check(0 <= done <= n and n > 0, 'Invalid lab progress')
-            progress[code] = dict(selected=n, resolved=done, completed=item['completed'])
-            # A finished worker alone does not establish a reviewed score.
-            # Keep this raw lab total out of the screened per-API catalogue.
-            if code in bank.get('cells', {}):
-                passed = bank['cells'][code]
-                check(item['completed'] and done == n == bank['targets'] and 0 <= passed <= n,
-                      'Inconsistent RDPro Scala completion record')
-                progress[code]['reviewed'] = passed
+
+        def conditions(name, key, labels):
+            """Progress and preparation are separate from reviewed outcomes."""
+            bank = comparisons.get(name, {})
+            info = hints.get(key, {}).get('progress', {})
+            progress = {}
+            for code, folder in labels.items():
+                if folder not in info:
+                    continue
+                item = info[folder]
+                n, done = item['selected'], item['resolved']
+                check(0 <= done <= n and n > 0 and (not item['completed'] or done == n),
+                      f'Invalid {name} progress')
+                progress[code] = dict(selected=n, resolved=done, completed=item['completed'])
+                if code in bank.get('cells', {}):
+                    passed = bank['cells'][code]
+                    check(item['completed'] and done == n == bank['targets'] and 0 <= passed <= n,
+                          f'Inconsistent {name} completion record')
+                    progress[code]['reviewed'] = passed
+            return progress
+
+        scala = {'AH': 'alias_error_hints', 'RAH': 'combined'}
+        ts = hints.get('tslearn', {})
+        prepared = ts.get('validation') == 'automatic_hint_validated_offline'
+        if prepared:
+            check(ts.get('checks') is True and ts.get('author_receipt') is True
+                  and not ts.get('progress'), 'Inconsistent tslearn preparation record')
         return dict(at=record['at'], verified=sum(len(v['cells']) for v in comparisons.values()),
-                    progress=progress)
+                    progress=conditions('RDPro Scala', 'rdpro', scala), tsPrepared=prepared,
+                    tsProgress=conditions('tslearn', 'tslearn',
+                                          dict(scala, H='error_hints', RH='readme_error_hints')))
     choices = [summary(load(p)) for p in versions[-1:]]
     if memo.exists() and not override:
         choices.append(load(memo))

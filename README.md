@@ -1,5 +1,7 @@
 # AIDEAL
 
+**[Open the public dashboard](https://zhuochengshang.github.io/AIDEAL/)** · [Scala raster example](https://github.com/ZhuochengShang/AIDEAL/tree/main/evidence/rdpro-scala) · [tslearn validation](https://github.com/ZhuochengShang/AIDEAL/tree/main/evidence/tslearn)
+
 AIDEAL measures how well a coding agent uses a library and which changes help it succeed. It compares documentation, executable aliases and guidance embedded in error messages under a common evaluation protocol.
 
 [Start with the execution design](docs/EXECUTION_DESIGN.md) · [Experiment design](docs/AIDEAL_EXPERIMENT_DESIGN_EXPLAINED.md) · [Independent test banks](docs/INDEPENDENT_BANKS.md) · [Error review](docs/ERROR_REVIEW.md)

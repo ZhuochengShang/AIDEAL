@@ -318,22 +318,26 @@ function components(bs){
 }
 function tracker(bs){
  const t=D.tracker, dates=t.at?esc(t.at.replace('T',' ')):'No separate lab timestamp';
- const partial=(b,c)=>b.name==='RDPro Scala'&&!verified(b,c)&&t.progress?.[c]?.selected===b.n?t.progress[c]:null;
+ const partial=(b,c)=>{
+   const u=b.name==='tslearn'?t.tsProgress?.[c]:b.name==='RDPro Scala'?t.progress?.[c]:null;
+   return !verified(b,c)&&u?.selected===b.n?u:null;
+ };
  const state=(b,c)=>{
    const u=partial(b,c);
+   if(!u&&b.name==='tslearn'&&!verified(b,c)&&c.includes('H')&&t.tsPrepared)return 'Prepared';
    if(!u)return b.states[c];
    if(u.reviewed!=null)return 'Lab reviewed';
    return u.completed?'Awaiting audit':'In progress';
  };
  const data=bs.flatMap(b=>codes.map(c=>[b,c,state(b,c)])),closed=data.filter(x=>['Verified','Lab reviewed'].includes(x[2])).length;
- const open=data.filter(x=>['In progress','Queued','Awaiting audit'].includes(x[2])).length;
+ const open=data.filter(x=>['In progress','Queued','Awaiting audit','Prepared'].includes(x[2])).length;
  const waiting=data.length-closed-open;
  const matrix=[];
  csvRows=[['Bank','Condition','Status','Targets','Progress reported','Accepted','Percent','Gained vs Original','Lost vs Original']];
  for(const b of bs){
     const vals=codes.map(c=>pair([b],'O',c)),best=Math.max(...vals.map(v=>v.yes));
     const cols=vals.map((v,i)=>{
-       const c=codes[i],s=state(b,c),u=partial(b,c),active=['In progress','Queued','Lab reviewed','Awaiting audit'].includes(s);
+       const c=codes[i],s=state(b,c),u=partial(b,c),active=['In progress','Queued','Lab reviewed','Awaiting audit','Prepared'].includes(s);
        const msg=u&&!u.completed?n(u.resolved)+' / '+n(u.selected):s;
        csvRows.push([b.name,names[c],s,b.n,v.n||u?.resolved||'',v.n?v.yes:'',v.n?pct(v.yes,v.n):'',v.n?v.gain:'',v.n?v.loss:'']);
        if(!v.n)return `<span title="${esc(s)}" class="cell ${active?'open':'off'}">${active?esc(msg):'N/A'}</span>`;
@@ -348,12 +352,12 @@ function tracker(bs){
     return esc(b.name)+' · '+esc(names[c])+' · '+n(u.reviewed)+' / '+n(u.selected)+' passed by repair 2 ('+pct(u.reviewed,u.selected)+')';
  });
  const awaiting=latest.length?`<div class="note"><b>New lab results</b><br>${latest.join('<br>')}<br>These are recorded totals. The comparison and CSV keep the ${esc(D.snapshot)} per-API review until the new trials are audited.</div>`:'';
- return `<div class="kpis">${metric('Lab reviewed',closed+' / '+data.length,'Completed configurations')}${metric('Open',open,'In progress or queued')}${metric('Unavailable',waiting,'No validated automatic hint')}${metric('Catalogue trials',n(sum(bs.map(b=>b.n*Object.keys(b.usage).length))),'Includes repeated targets')}</div>`+
+ return `<div class="kpis">${metric('Lab reviewed',closed+' / '+data.length,'Completed configurations')}${metric('Open',open,'Prepared, running or awaiting audit')}${metric('Unavailable',waiting,'No validated automatic hint')}${metric('Catalogue trials',n(sum(bs.map(b=>b.n*Object.keys(b.usage).length))),'Includes repeated targets')}</div>`+
  awaiting+(D.links['Discovery pilot']?'<p>'+link('Discovery pilot')+' · 31 puzzles with independent output checks, separate from the native scores below.</p>':'')+
  (D.links['Controlled comparisons']?'<div class="note">'+link('Controlled comparisons')+' · Inspect the three follow-up experiments separately from these API counts.</div>':'')+
  card('Eight configurations by library',`${titleRound()} · Each cell gives acceptance and the number of passes over all selected targets. Green outlines mark the best available rate per row. Ties share the outline.`,
  table(['Bank','Original','Generated<br>README','Aliases','Hints','README<br>+ aliases','README<br>+ hints','Aliases<br>+ hints','All three'],matrix,'matrix')+
- `<div class="note">${notes||'All selected conditions have reviewed results.'} Amber cells show progress only. N/A means no qualifying run. Conditions without the generated README use the original documentation.</div><p>Lab observation · ${dates}. Scores use the ${esc(D.snapshot)} reviewed catalogue. ${link('Study tracker')}</p>`)
+ `<div class="note">${notes||'All selected conditions have reviewed results.'} Prepared means the automatic hint passed development tests and the four setups passed offline checks. No evaluation score is available yet. Amber cells show progress only. N/A means no qualifying run. Conditions without the generated README use the original documentation.</div><p>Lab observation · ${dates}. Scores use the ${esc(D.snapshot)} reviewed catalogue. ${link('Study tracker')}</p>`)
  +card('Refresh from the project folder','The HTML opens offline. Lab refresh requires the configured SSH connection. A newer progress count cannot overwrite a reviewed score.',
  `<pre>python3 scripts/dashboard.py --open
 python3 scripts/dashboard.py --lab --open</pre><p>First command rebuilds from local evidence. Second command also requests a read-only progress update. Neither command launches model calls.</p>`);
