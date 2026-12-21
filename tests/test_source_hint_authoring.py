@@ -11,7 +11,8 @@ from workflow.ablation import bind, digest, load, seal_record
 from workflow.source_hint_controls import (
     _open_proposal, validate_source_hint_controls, verify_source_hint_controls)
 from workflow.source_hint_authoring import (
-    _jvm_message_site, _python_message_site, _rust_message_site, _rust_site_for_message, _source_frames,
+    _jvm_message_site, _map_jvm, _python_message_site, _rust_message_site,
+    _rust_site_for_message, _source_frames,
     prepare_source_hint_authoring,
     prepare_source_hint_candidate, render_message_only_patch,
     run_source_hint_authoring_request, validate_authoring_response,
@@ -335,6 +336,61 @@ print(json.dumps(p))
         self.assertEqual(result["status"], "validated")
         validated = verify_source_hint_controls(result["validation"])
         self.assertEqual(validated["hints"][0]["evidence_id"], "native-one")
+
+    def test_jvm_lookup_uses_tracked_package_and_actual_method_line(self):
+        source = self.source_root / "src/main/java/pkg/Reader.java"
+        source.parent.mkdir(parents=True)
+        source.write_text('''package pkg;
+public class Reader {
+  public void reset() {
+  }
+
+  public int read(int i) {
+    if (i < 0)
+      throw new IllegalArgumentException("Bad index");
+    return i;
+  }
+}
+''')
+        (self.source_root / "Reader.java").write_text("package other;")
+        _run(self.source_root, "add", ".")
+        frame = _source_frames("    at pkg.Reader.read(Reader.java:8)\n")[0]
+        _, _, filename, line, owner = frame
+        resolved = _map_jvm(filename, owner, self.source_root)
+        self.assertEqual(resolved, source)
+        relative = resolved.relative_to(self.source_root).as_posix()
+        site = _jvm_message_site(resolved.read_text(), relative, line, owner)
+        self.assertEqual(site["function_id"], f"{relative}:6:read")
+        self.assertEqual(site["message_kind"], "jvm_literal")
+        with self.assertRaisesRegex(ValueError, "explicit throw"):
+            _jvm_message_site(resolved.read_text(), relative, 9, owner)
+
+    def test_jvm_lookup_rejects_untracked_mismatched_and_duplicate_sources(self):
+        source = self.source_root / "pkg/Parser.scala"
+        source.parent.mkdir()
+        source.write_text("package pkg\nobject Parser {}")
+        frame = ("Parser.scala", "pkg.Parser$.parse", self.source_root)
+        with self.assertRaises(ValueError):
+            _map_jvm(*frame)
+        _run(self.source_root, "add", ".")
+        self.assertEqual(_map_jvm(*frame), source)
+        for owner in ("pkg.Unrelated.parse", "other.Parser.parse"):
+            with self.assertRaises(ValueError):
+                _map_jvm("Parser.scala", owner, self.source_root)
+        duplicate = self.source_root / "second/pkg/Parser.scala"
+        duplicate.parent.mkdir(parents=True)
+        duplicate.write_text(source.read_text())
+        _run(self.source_root, "add", ".")
+        with self.assertRaisesRegex(ValueError, "ambiguous"):
+            _map_jvm(*frame)
+
+    def test_jvm_lookup_rejects_tracked_symlink(self):
+        source = self.source_root / "pkg/Reader.java"
+        source.parent.mkdir()
+        source.symlink_to(self.source)
+        _run(self.source_root, "add", ".")
+        with self.assertRaises(ValueError):
+            _map_jvm("Reader.java", "pkg.Reader.read", self.source_root)
 
     def test_scala_interpolation_has_single_span_message_proof(self):
         text = '''object Parser {

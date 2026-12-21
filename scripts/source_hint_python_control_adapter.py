@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import runpy
 import shutil
 import subprocess
 import sys
@@ -43,6 +44,62 @@ def tree_digest(root):
     return digest(rows)
 
 
+def last_frame(trace):
+    while trace is not None and trace.tb_next is not None:
+        trace = trace.tb_next
+    return trace
+
+
+def observe_trigger(control, report):
+    """Inspect the exception handled by the scaffold without editing the caller."""
+    sys.argv = [control]
+    sys.path[0] = str(Path(control).parent)
+    try:
+        runpy.run_path(control, run_name="__main__")
+    except SystemExit as stop:
+        # The pinned scaffold reports an exception and then raises SystemExit(1).
+        # Its context retains the original traceback, even though no traceback
+        # should be included in the model-visible diagnostic.
+        exc = stop.__context__
+        trace = last_frame(getattr(exc, "__traceback__", None))
+        exit_frame = last_frame(stop.__traceback__).tb_frame.f_code
+        origin = None
+        if (stop.code == 1 and trace is not None and exit_frame.co_filename == control
+                and exit_frame.co_name == "<module>"):
+            frame = trace.tb_frame
+            origin = {"file": frame.f_code.co_filename,
+                      "module_file": frame.f_globals.get("__file__"),
+                      "function": frame.f_code.co_name, "line": trace.tb_lineno,
+                      "type": type(exc).__name__, "message": str(exc)}
+        Path(report).write_text(json.dumps(origin))
+        raise
+
+
+def bound_trigger(site, request, source_root, package):
+    """Require an exact exception location in the pinned isolated source."""
+    if (not isinstance(site, dict) or set(site) != {"path", "function", "line"}
+            or not isinstance(site["path"], str)
+            or not isinstance(site["function"], str) or not site["function"].isidentifier()
+            or type(site["line"]) is not int or site["line"] < 1):
+        raise ValueError("Invalid Python trigger site")
+    relative = Path(site["path"])
+    if (relative.is_absolute() or ".." in relative.parts or relative.suffix != ".py"
+            or relative.parts[0] != package.name):
+        raise ValueError("Trigger site escaped the package")
+    baseline = (source_root / relative).resolve(strict=True)
+    target = package.joinpath(*relative.parts[1:]).resolve(strict=True)
+    if (not baseline.is_relative_to(source_root) or not target.is_relative_to(package)
+            or not any(Path(ref["path"]).resolve() == baseline
+                       for ref in request["source_bindings"])):
+        raise ValueError("Unbound trigger source")
+    binding = (request["source_overrides"].get(site["path"])
+               if request["variant"] == "candidate" else {"sha256": file_sha(baseline)})
+    if not binding or file_sha(target) != binding["sha256"]:
+        raise ValueError("Unexpected trigger source in isolated runtime")
+    return {"file": str(target), "module_file": str(target),
+            "function": site["function"], "line": site["line"]}
+
+
 def main():
     request = json.load(sys.stdin)
     if request.get("protocol") != "native_hint_development_v1" \
@@ -57,7 +114,7 @@ def main():
         "runtime_package_root", "runtime_tree_sha256", "package_name",
         "scaffold", "scaffold_marker", "timeout_s", "artifacts",
     }
-    if (set(context) != required or context["schema_version"] != 1
+    if (set(context) - {"trigger_site"} != required or context["schema_version"] != 1
             or context["language"] != "python"
             or not all(verify(ref) for ref in
                        [context["interpreter"], context["scaffold"],
@@ -126,23 +183,41 @@ def main():
     env.update(PYTHONDONTWRITEBYTECODE="1", OMP_NUM_THREADS="1",
                OPENBLAS_NUM_THREADS="1", NUMBA_NUM_THREADS="1",
                PYTHONHASHSEED="0")
+    command = [context["interpreter"]["path"], str(test_file)]
+    trigger = request["role"] == "trigger"
+    expected = None
+    if trigger and "trigger_site" in context:
+        expected = bound_trigger(context["trigger_site"], request, source_root, package)
+        report = Path.cwd() / "trigger_origin.json"
+        command = [command[0], str(Path(__file__).resolve()), "--observe-trigger",
+                   str(test_file), str(report)]
     try:
         child = subprocess.run(
-            [context["interpreter"]["path"], str(test_file)],
+            command,
             cwd=Path.cwd(), env=env, text=True, capture_output=True,
             timeout=context["timeout_s"])
         timed_out = False
     except subprocess.TimeoutExpired as exc:
+        def as_text(value):
+            return value.decode(errors="replace") if isinstance(value, bytes) else value or ""
         child = type("TimedOut", (), {
-            "returncode": 124, "stdout": exc.stdout or "", "stderr": exc.stderr or ""})()
+            "returncode": 124, "stdout": as_text(exc.stdout), "stderr": as_text(exc.stderr)})()
         timed_out = True
     error_type = error_message = ""
-    for line in (child.stderr + "\n" + child.stdout).splitlines():
-        if line.startswith("__AIDEAL_ERROR__"):
-            parsed = json.loads(line[len("__AIDEAL_ERROR__"):])
-            error_type, error_message = parsed["type"], parsed["message"]
-    reached = "__AIDEAL_REACHED__" in child.stdout
-    success = child.returncode == 0 and reached and not timed_out
+    errors = [line for line in (child.stderr + "\n" + child.stdout).splitlines()
+              if line.startswith("__AIDEAL_ERROR__")]
+    if len(errors) == 1:
+        parsed = json.loads(errors[0][len("__AIDEAL_ERROR__"):])
+        error_type, error_message = parsed["type"], parsed["message"]
+    success = (child.returncode == 0 and not timed_out and not errors
+               and "__AIDEAL_REACHED__" in child.stdout.splitlines())
+    # A trigger fails before the normal completion marker. A matching error
+    # string, an earlier exception or a caller-printed marker cannot prove reach.
+    reached = success and not trigger
+    if (expected and child.returncode == 1 and not timed_out and error_type
+            and report.is_file() and errors[0] in child.stderr.splitlines()):
+        reached = json.loads(report.read_text()) == dict(
+            expected, type=error_type, message=error_message)
     public = child.stderr + ("\n" if child.stderr and child.stdout else "") + child.stdout
     payload = {
         "request_sha256": digest(request),
@@ -154,8 +229,13 @@ def main():
         "timed_out": timed_out,
         "import_root": str(work),
     }
+    if trigger:
+        payload["verified_trigger_site"] = context["trigger_site"] if reached else None
     print(json.dumps(payload))
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:2] == ["--observe-trigger"]:
+        observe_trigger(*sys.argv[2:])
+    else:
+        main()

@@ -84,7 +84,7 @@ def _manifest(path):
         "failure_preview", "failure_ledger", "runtime_source_roots",
         "held_out_case_ids", "held_out_api_ids", "authoring",
     }
-    optional = {"registered_sql_origin"}
+    optional = {"registered_sql_origin", "array_evidence"}
     if (not isinstance(value, dict) or not required <= set(value)
             or set(value) - required - optional or value["schema_version"] != 1):
         raise ValueError("Expected source-hint authoring manifest schema_version 1")
@@ -269,7 +269,8 @@ def _jvm_declaration(text, relative, line, frame_owner):
     patterns = [
         re.compile(r"\bdef\s+" + re.escape(method)
                    + r"\b[^={;]*(?:=\s*)?\{", re.M),
-        re.compile(r"(?:^|[;{}])\s*(?:public|protected|private|static|final|synchronized|"
+        # Exclude the preceding member's delimiter and blank lines from the ID.
+        re.compile(r"(?:^|(?<=[;{}]))[ \t]*(?:public|protected|private|static|final|synchronized|"
                    r"abstract|native|default|[\w.$<>\[\],?]+\s+)+"
                    + re.escape(method) + r"\s*\([^;{}]*\)\s*(?:throws\s+[^{}]+)?\{", re.M),
     ]
@@ -559,19 +560,24 @@ def _map_python(path, root, mappings):
 
 def _map_jvm(filename, owner, root):
     """Map a JVM source filename using its package/owner suffix, without guessing."""
-    stem = filename.rsplit(".", 1)[0]
-    class_owner = owner.rsplit(".", 1)[0].replace("$", ".")
-    parts = class_owner.split(".")
-    # Drop nested class/object suffixes until the source stem matches.
-    while parts and parts[-1] != stem:
-        parts.pop()
-    suffix = "/".join(parts) + Path(filename).suffix if parts else filename
-    tracked = _git(root, "ls-files", "--", f"*{filename}").splitlines()
+    if not re.fullmatch(r"[\w$]+\.(?:java|scala)", filename):
+        raise ValueError("Invalid JVM source filename")
+    package, _, cls = owner.rsplit(".", 1)[0].rpartition(".")
+    stem = Path(filename).stem
+    if cls != stem and not cls.startswith(stem + "$"):
+        raise ValueError("JVM frame owner does not match the source filename")
+    suffix = package.replace(".", "/") + "/" + filename if package else filename
+    # _git uses --literal-pathspecs. Match package suffixes in the index
+    # ourselves, without interpreting any frame text as a Git pattern.
+    tracked = _git(root, "ls-files", "-z").split("\0")
     candidates = [root / item for item in tracked
                   if item == suffix or item.endswith("/" + suffix)]
     if len(candidates) != 1:
         raise ValueError("JVM frame source file is absent or ambiguous")
-    return candidates[0].resolve(strict=True)
+    source = candidates[0]
+    if source.resolve(strict=True) != source or not source.is_file():
+        raise ValueError("JVM source must be a regular file without symlinks")
+    return source
 
 
 def _map_rust(location, root):
@@ -868,13 +874,16 @@ def render_message_only_patch(source_text, relative, candidate, requirement_id, 
 
 def _case_for_prompt(case):
     """Remove filesystem/evidence references while retaining bounded public evidence."""
-    return {key: case[key] for key in (
+    public = {key: case[key] for key in (
         "case_id", "requested_target", "failing_function", "exception_site",
         "source_window", "source_window_start_line", "source_window_end_line",
         "diagnostic_excerpt", "diagnostic_excerpt_ranges", "diagnostic_sha256",
         "failed_program_excerpt", "failed_program_excerpt_range",
         "failed_program_sha256", "executed_program_sha256", "oracle_status",
         "message_edit_proof")}
+    if "array_contract" in case:
+        public["array_contract"] = case["array_contract"]
+    return public
 
 
 def _rust_template_matches(token, message):
@@ -1091,8 +1100,9 @@ def _build(manifest_path):
     """Build deterministic candidates and unsent requests entirely in memory."""
     manifest_path, manifest, root = _manifest(manifest_path)
     settings = manifest["authoring"]
-    system = PROMPT.read_text()
-    artifacts = [bind(manifest_path), bind(PROMPT), bind(Path(__file__))]
+    prompt = PROMPT.with_name("source_hint_array_authoring.md") if "array_evidence" in manifest else PROMPT
+    system = prompt.read_text()
+    artifacts = [bind(manifest_path), bind(prompt), bind(Path(__file__))]
     rejected, candidates, intake_summary = [], [], Counter()
     if manifest["failure_preview"] is not None:
         preview_path, preview, preview_paths = _preview(
@@ -1155,6 +1165,11 @@ def _build(manifest_path):
                     intake_summary[reason.split(":", 1)[0]] += 1
     if len({case["case_id"] for case in candidates}) != len(candidates):
         raise ValueError("Attributed development cases overlap")
+    if "array_evidence" in manifest:
+        from . import source_hint_arrays
+        artifacts.append(bind(source_hint_arrays.__file__))
+        artifacts.extend(source_hint_arrays.attach(
+            candidates, manifest["array_evidence"], manifest["source_revision"]))
     candidates.sort(key=lambda row: row["case_id"])
     batches, oversized = [], []
     pending = []
@@ -1219,7 +1234,7 @@ def prepare_source_hint_authoring(manifest_path, output):
     requests = built.pop("requests")
     with ownership(output):
         prompt_preview = {
-            "schema": REQUEST_SCHEMA, "system": PROMPT.read_text(),
+            "schema": REQUEST_SCHEMA, "system": requests[0]["system"] if requests else PROMPT.read_text(),
             "sent": False, "provider_calls": 0,
             "forbidden": ["new guard", "new check", "control-flow edit",
                           "changed exception class", "held-out task or oracle"],
@@ -1308,9 +1323,15 @@ def validate_authoring_response(request_path, response):
             continue
         required = {"case_id", "decision", "requirement_id", "violated_requirement",
                     "action", "source_quote", "corrected_program"}
+        case = cases[proposal["case_id"]]
+        if "array_contract" in case:
+            from .source_hint_arrays import render
+            if set(proposal) != (required - {"corrected_program"}) | {"argument_expression"}:
+                raise ValueError("Only the query argument may change")
+            proposal = {**proposal, "corrected_program": render(case, proposal)}
+            del proposal["argument_expression"]
         if decision != "propose" or set(proposal) != required:
             raise ValueError("Proposal may not contain a source patch, new guard, or invented check")
-        case = cases[proposal["case_id"]]
         if (not isinstance(proposal["violated_requirement"], str)
                 or not proposal["violated_requirement"].strip()
                 or not isinstance(proposal["source_quote"], str)
