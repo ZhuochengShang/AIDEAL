@@ -247,15 +247,69 @@ def attach_errors(folder, data):
                 check(sha256(path.read_bytes()).hexdigest() == receipt['csv_sha256'][path.name],
                       f'Error example file has changed: {path.name}')
                 links[key] = path
-        source = links['All error examples']
+        source = links.get('All error examples', ledger)
     # Decompress only on the errors tab. This keeps the overview quick offline.
     report = list(rows(source))
     check(len(report)==data['failures'], 'Error detail does not match the reviewed total')
     if report:
+        # A bare failure ledger records the original verdict only. A failed
+        # attempt remains in the log even if we later withhold its repair.
+        expected = {(r['Bank'], r['Code'], r['API'], f'R{i}'):r['Outcome by R2']
+                    for r in rows(folder/'Trials.csv') for i in range(3)
+                    if r[f'R{i}'] and r[f'R{i}'] != 'Passed'}
+        excluded = {(b['name'], c, a['name']) for b in data['banks']
+                    for a in b['apis'] for c in a['exclude']}
+        for r in report:
+            key = r['Bank'], r['Code'], r['API'], r['Round']
+            recorded = expected.pop(key, None)
+            check(recorded and r.get('Recorded by R2', r.get('Outcome by R2')) == recorded,
+                  'Duplicate or inconsistent failure record')
+            audited = 'Withheld in skip audit' if key[:3] in excluded else recorded
+            check(r.get('After skip audit', audited) == audited, 'Failure audit mismatch')
+            r.update({'Recorded by R2':recorded, 'After skip audit':audited})
+        check(not expected, 'Missing failed attempt')
         payload = [list(report[0])] + [list(r.values()) for r in report]
         blob = json.dumps(payload, ensure_ascii=False, separators=(',',':')).encode()
         data['errorsGz'] = base64.b64encode(gzip.compress(blob, compresslevel=4, mtime=0)).decode()
     return links
+
+
+def independent_tasks(summary, attempts):
+    """Reconstruct the first passing round for each of the three README versions."""
+    if not summary.is_file():
+        return []
+    tasks = list(rows(summary))
+    names = {t['Task'] for t in tasks}
+    check(tasks and len(names) == len(tasks) and all(name and name.strip() for name in names),
+          'Invalid or duplicate task')
+    check(attempts.is_file(), 'Missing independent attempts')
+    documents = {'Original':'Original', 'Generated':'Generated', 'Repaired':'Revised'}
+    rounds = ('Initial', 'Repair 1', 'Repair 2')
+    chains = {}
+    for row in rows(attempts):
+        key = row['case_id'], row['condition']
+        check(key[0] in names and key[1] in documents and row['round'] in ('R0','R1','R2'),
+              'Unknown independent attempt')
+        checks = [row[k] for k in ('execution_pass','oracle_pass','target_reached')]
+        passed = checks == ['1', '1', '1']
+        check(row['trial'] and set(checks) <= {'0','1'} and row['provider_status'] == row['checker_status'] == 'ok'
+              and row['verdict'] == ('pass' if passed else 'fail'), 'Unverified independent verdict')
+        chain = chains.setdefault(key, {})
+        i = int(row['round'][1])
+        check(i not in chain, 'Repeated independent round')
+        chain[i] = row
+    for t in tasks:
+        for name, column in documents.items():
+            chain = chains.get((t['Task'],name), {})
+            first = min((i for i,r in chain.items() if r['verdict']=='pass'), default=None)
+            end = 2 if first is None else first
+            check(set(chain)==set(range(end+1)) and len({r['trial'] for r in chain.values()})==1,
+                  'Missing or extra independent attempt')
+            check(t[column] == ('Failed' if first is None else rounds[first]),
+                  'Independent trial status mismatch')
+            if column == 'Revised':
+                t['Revised failure'] = chain[end]['category'] if first is None else ''
+    return tasks
 
 
 def build(folder, dest, lab=False, status=None):
@@ -264,15 +318,7 @@ def build(folder, dest, lab=False, status=None):
     data.update(snapshot=folder.name.removeprefix('failure-catalogue-'), tracker=tracker_status(review,lab,status))
     latest = sorted(review.glob('study-progress-????-??-??/PROGRESS.md'))
     replication = folder.parent/('results-'+data['snapshot'])/'rdpro-tasks.csv'
-    data['tasks'] = list(rows(replication)) if replication.is_file() else []
-    # Only use public diagnostic categories here, never reference answers.
-    tasks = folder/'task-bank/rdpro_attempts.csv'
-    if tasks.exists() and data['tasks']:
-        remaining = {r['case_id']: r['category'] for r in rows(tasks)
-                     if r['condition']=='Repaired' and r['round']=='R2' and r['verdict']!='pass'}
-        for t in data['tasks']:
-            t['Revised failure'] = remaining.get(t['Task'],'')
-            check(not t['Revised failure'] or t['Revised']=='Failed', 'Independent trial status mismatch')
+    data['tasks'] = independent_tasks(replication, folder/'task-bank/rdpro_attempts.csv')
     alias = review/'paper-results-2026-12-16/MDANALYSIS_ALIAS_EXPOSURE.json'
     example = folder.parent/'analysis/transform_RtoS.json'
     replay = folder.parent/'analysis/transform_RtoS_replay.json'

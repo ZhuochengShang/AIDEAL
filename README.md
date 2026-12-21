@@ -4,6 +4,17 @@ AIDEAL measures how well a coding agent uses a library and which changes help it
 
 [Start with the execution design](docs/EXECUTION_DESIGN.md) · [Experiment design](docs/AIDEAL_EXPERIMENT_DESIGN_EXPLAINED.md) · [Independent test banks](docs/INDEPENDENT_BANKS.md) · [Error review](docs/ERROR_REVIEW.md)
 
+## Reproduce the paper counts
+
+Run either command from the repository root with Python 3.10 or later. Both read public outcome summaries offline.
+
+```sh
+python3 scripts/native_metrics.py
+python3 scripts/discovery_metrics.py
+```
+
+The [native comparison](evidence/native-2026-12-21/README.md) covers 47 completed configurations. The [discovery pilot](evidence/discovery-31/README.md) checks 31 puzzles under four settings. The summaries support the reported counts. Replaying private test cases requires the study files and runtimes.
+
 ## Try a repair and resume it offline
 
 From the repository root, use Python 3.10 or later. This example uses scripted responses, a local checker and synthetic tasks. It makes no model requests.
@@ -18,10 +29,6 @@ python3 scripts/analyze_results.py --results .local/demo/results --output .local
 Open `.local/demo/analysis/index.html`. Compare the initial program, the checker feedback and the revised program under `.local/demo/results`. The [reproduction guide](docs/REPRODUCE.md) also describes the separate results package. Its measured trials are not part of this demo.
 
 For a guided review, open [AIDEAL step by step](notebooks/AIDEAL_step_by_step.ipynb) or the [RDPro walkthrough](notebooks/RDPro_stage_a_walkthrough_2026-11-25.ipynb). The published notebooks start offline. Optional study-specific cells require local evidence or runtimes.
-
-[Review native results for six libraries](evidence/native-2026-12-21/README.md) with recorded and screened counts.
-
-[Check the 31-puzzle discovery results](evidence/discovery-31/README.md) offline with `python3 scripts/discovery_metrics.py`. The report separates output matches from evidence of library use.
 
 ## Run AIDEAL in four stages
 

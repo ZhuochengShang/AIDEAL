@@ -1,5 +1,7 @@
 # Native comparison on December 21, 2026
 
+To check the published counts offline, run `python3 scripts/native_metrics.py` from the repository root using Python 3.10 or later. This reads five public CSV files. It requires no provider account. Replaying the individual programs requires the frozen runtime, test inputs and private execution logs.
+
 The lab verified 47 of 56 library and configuration pairs, covering 20,559 API trials. Each trial gives the agent an API and lets it propose a program and a check. These scores measure acceptance under that protocol. [Discovery puzzles](../discovery-31/) use independent output checks.
 
 | API set | Reviewed | Remaining |
@@ -16,3 +18,11 @@ The lab verified 47 of 56 library and configuration pairs, covering 20,559 API t
 RDPro Scala with aliases and hints passed 21 initially, 18 more after one repair and 11 more after two. Its 50 passes tie Original, with ten gains and ten losses. One of its 462 repairs received the embedded guidance. That program still failed. A single exposure cannot establish the effect of receiving guidance. Across 19 reviewed hint configurations, 16 of 9,722 repairs received a hint. The separate matched comparison used the first 15 deliveries.
 
 The four complete libraries have 1,363 screened passes under Original and 1,401 under all three resources. The difference of 38 includes 245 gains and 207 losses. These paired counts describe observed outcomes under a single trial per condition. They do not isolate a causal effect of each resource.
+
+## Why the 90% calculation has two answers
+
+Of the 2,098 screened APIs in four libraries, 1,889 must pass to reach 90%. The combined condition passes 1,401 and therefore needs 488 more passes. If we could select a successful configuration separately for each API after seeing all outcomes, 1,746 would pass. This leaves a gap of 143. The latter calculation assumes hindsight and cannot serve as a deployable strategy or a limit for other agents.
+
+[Overlap counts](overlap.csv) group APIs that have the same outcomes across all eight configurations. Each column records acceptance by the second repair, with 1 for a pass and 0 otherwise. The last column gives the number of APIs in the group. O denotes Original. R, A and H enable the generated README, aliases and hints, respectively. Concatenated letters enable multiple resources. Of these APIs, 986 passed under every configuration, 760 passed under some, and 352 passed under none.
+
+[Hint delivery](hints.csv) covers the 19 completed runs with hints across five API sets, before retrospective screening. A delivery means a repair request actually contained the embedded diagnostic. The four immediate successes do not by themselves establish that the hint caused the repair. The matched follow-up used 15 deliveries spanning 14 trials and seven APIs. In that comparison both versions solved two cases, each solved two further cases alone, and neither solved the remaining nine.

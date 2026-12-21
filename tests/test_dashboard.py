@@ -143,3 +143,54 @@ def test_lab_closeout_requires_verified_counts(tmp_path):
     bank['targets'] = 260
     with pytest.raises(ValueError, match='Inconsistent'):
         status()
+
+
+def test_failure_log_without_optional_examples_keeps_audit(tmp_path):
+    import base64
+    import gzip
+
+    folder = catalogue(tmp_path)
+    attempt = {'Bank':'Example', 'Code':'O', 'API':'py:api</script>',
+               'Round':'R0', 'Outcome by R2':'Passed R1'}
+    table(folder/'Failures.csv', [attempt])
+    out = tmp_path/'DASHBOARD.html'
+    data = dash.build(folder,out)
+    header, row = json.loads(gzip.decompress(base64.b64decode(data['errorsGz'])))
+    fields = dict(zip(header, row))
+    assert fields['Recorded by R2'] == 'Passed R1'
+    assert fields['After skip audit'] == 'Withheld in skip audit'
+    before = out.read_bytes()
+    for change in [{'After skip audit':'Passed R1'}, {'Round':'R1'}]:
+        table(folder/'Failures.csv', [dict(attempt, **change)])
+        with pytest.raises(ValueError):
+            dash.build(folder,out)
+        assert out.read_bytes() == before
+
+
+def test_task_result_requires_complete_independent_evidence(tmp_path):
+    folder = catalogue(tmp_path)
+    summary = folder.parent/'results-2026-01-01/rdpro-tasks.csv'
+    attempts = folder/'task-bank/rdpro_attempts.csv'
+    task = dict(Task='case1', Original='Initial', Generated='Initial', Revised='Repair 1')
+    attempt = dict(case_id='case1', trial='trial_01', round='R0', verdict='pass', execution_pass='1',
+                   oracle_pass='1', target_reached='1', provider_status='ok', checker_status='ok')
+    actual = [dict(attempt, condition=condition) for condition in ('Original','Generated')]
+    actual += [dict(attempt,condition='Repaired',verdict='fail',target_reached='0'),
+               dict(attempt,condition='Repaired',round='R1')]
+    table(summary,[task])
+    table(attempts,actual)
+    out = tmp_path/'DASHBOARD.html'
+    assert dash.build(folder,out)['tasks'][0]['Revised'] == 'Repair 1'
+    previous = out.read_bytes()
+    for invalid in [[dict(task,Revised='')], [dict(task,Revised='Initial')], [task,task]]:
+        table(summary,invalid)
+        with pytest.raises(ValueError):
+            dash.build(folder,out)
+    table(summary,[task])
+    for incomplete in [actual[:-1], actual[:2]+actual[3:], actual+actual[:1],
+                       actual[:-1]+[dict(actual[-1],target_reached='0')],
+                       actual[:-1]+[dict(actual[-1],provider_status='error')]]:
+        table(attempts,incomplete)
+        with pytest.raises(ValueError):
+            dash.build(folder,out)
+    assert out.read_bytes() == previous

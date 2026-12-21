@@ -411,7 +411,7 @@ async function loadErrors(bs,group){
      '<div class="btns"><button id="errBack" '+(!start?'disabled':'')+'>Previous</button><button id="errNext" '+(stop===count?'disabled':'')+'>Next</button></div></div>'+
      matches.slice(start,stop).map(r=>{
        const val=k=>esc(get(r,k)), expr=val('Check expression'),diagnostic=val('Diagnostic line')||val('Diagnostic excerpt');
-       const final=val(strict?'After skip audit':'Recorded by R2')||val('Outcome by R2');
+       const final=val(strict?'After skip audit':'Recorded by R2')||'Unverified';
        return '<article class="errorCase"><div class="row"><b>'+val('Bank')+' · '+val('Condition')+' · '+val('Round')+(val('Example')?' · #'+val('Example'):'')+'</b><span class="pill">'+val('Diagnostic group')+'</span></div>'+
          '<p><code>'+val('API')+'</code> &nbsp; '+val('Program location')+'</p>'+
          (expr?'<pre>'+expr+'</pre>':'')+'<div class="errorMsg"><code>'+diagnostic+'</code></div>'+
@@ -459,7 +459,7 @@ function repairs(bs){
  card('Which attempts succeeded?', 'The summary above pools Original and generated README only. Each bar below covers the full denominator of one configuration. Pale gray marks trials without an accepted program.',
  legend+table(['Configuration','Trials','Share of all trials','R0','R1','R2','By R2'],barrows)+
  `<div class="note"><b>Separate third repair.</b> ${n(details.thirdPass)} of ${n(details.third)} eligible, previously unsuccessful Original and generated programs passed the recorded R3 follow-up (${pct(details.thirdPass,details.third)}). Skips flagged later did not receive new retries. The main scores stop at R2.</div>`)+
- card('Where programs failed','These are recorded nonpassing attempts across all reviewed configurations in the selected banks. One trial can contribute up to three failures. The offline exclusions above do not create new execution records.',
+ card('Where programs failed','These counts cover failed attempts in the detailed catalogue for the selected libraries. A trial can contribute up to three failures. Later exclusions do not create additional attempts.',
  legend+table(['Diagnostic group','Relative frequency','R0','R1','R2','Total'],errrows)+`<p>${n(sum(errors.map(x=>sum(x[1]))))} failed or incomplete attempts. ${D.errorsGz?'Choose a category above to see its examples. ':''}${link('Failure catalogue')}</p>`)+
  errorPanel()+missingFiles(bs)+card('Resource use per trial','Recorded averages include all program attempts through R2. Elapsed time is summed over each trial and excludes queueing. The number of trials varies by configuration.',
  table(['Configuration','Model calls','Input tokens','Output tokens','Seconds'],usage));
@@ -549,6 +549,9 @@ function render(){
      ? 'Screened comparison of saved trials. The same '+n(total(D.banks)-total(banks))+' targets are set aside in every available condition, including passes.'
      : 'Historical bank. Diagnostics and exposure counts describe the original executions.';
    $('body').insertAdjacentHTML('afterbegin',`<div class="note" style="margin:0 0 15px">${label} ${link('Selection decisions')} · ${link('Setup receipts')}</div>`);
+ }
+ if(D.tracker.verified>D.cells&&['repair','exposure','contributions'].includes(page)){
+   $('body').insertAdjacentHTML('afterbegin',`<p class="note">This analysis covers the ${D.cells} configurations in the ${esc(D.snapshot)} catalogue. <a href="#tracker">Lab progress</a> includes ${D.tracker.verified} completed configurations. Later runs stay separate until their detailed logs are included.</p>`);
  }
  if($('cohort'))$('cohort').onchange=e=>{screened=!!+e.target.value;render()};
  if(page==='repair')loadErrors(bs,path==='assertions'?'Assertion':path==='missing'?'files':'all');
