@@ -6,7 +6,7 @@ Sections 1–4 use synthetic data and local execution. Sections 5–10 are templ
 
 ## Which command do I need?
 
-Choose a row to find a complete example. The source links open the implementation. See the [function map](CODE_REVIEW.md) for breakpoints, prompts and evidence files.
+Choose a row to find a complete example. The source links open the implementation. The [eight-session review plan](CODE_REVIEW.md) walks from any command into its functions. It includes a debugger exercise, prompts and evidence files.
 
 | Goal | Command or flag | Where to look in the code |
 |---|---|---|
@@ -186,7 +186,7 @@ cmp docs/public-dashboard.html .local/results.html
 A successful `cmp` prints nothing. Open `.local/results.html`. Look for 2,711 eligible APIs and 48 configurations. This dashboard is separate from the four-trial demo report.
 
 ### Find the callers and run quick tests
-Open `.local/code-map/CODE_MAP.html` and search for `run_unit`. Use the debugger to resolve the selected policy at runtime.
+Open `.local/code-map/CODE_MAP.html` and choose **Review by command**. Select session 2 for the repair loop. Add `--all-tracked` when building from Git to include supporting Python scripts and tests.
 
 ```sh
 python scripts/build_code_map.py --output-dir .local/code-map

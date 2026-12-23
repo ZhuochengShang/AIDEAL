@@ -1,6 +1,109 @@
 # Follow one trial through AIDEAL
 
-Use the [offline tutorial](../EXPERIMENT_GUIDE.md) before reading individual modules. Start with the grid task. It uses a scripted model so that you can follow two failed programs and a passing repair on any supported machine.
+## Start with a command
+
+**Goal for the first sitting** · Explain why the checker rejects two programs that both execute successfully. Read the six stops in session 1 and follow a single round in session 2. Leave the other commands for later.
+
+From the repository root, activate a Python 3.10+ environment with the [base dependencies](../requirements.txt). Generate the local map once, then reopen it at any time.
+
+```sh
+python scripts/build_code_map.py --output-dir .local/code-map
+open .local/code-map/CODE_MAP.html
+```
+
+On Linux, open the same HTML file in a browser. Select **Review by command**. The left menu leads through the sessions. The right menu jumps to any command in the [CLI guide](COMMANDS.md). The displayed `--help` command only describes the options. The input and output cards describe what happens when you actually run the command.
+
+1. **Read the command boundary.** Which arguments, files and settings does the command need? Which directory will it change?
+2. **Read one function.** The signature lists parameters and defaults. Use the first line to find where the caller supplied each argument. Select a return, yield, exception or possible write to highlight its source line. Select the line number to open VS Code. If the browser blocks that link, use Quick Open in VS Code and paste `workflow/evaluation_runner.py:106`.
+3. **Check one example.** Expand **Offline example** in sessions 1–2. Compare the three recorded requests, scripted responses and checker outputs. These are snapshots of the grid task. The generic function view shows possible expressions from the source. Other inputs can follow different paths.
+4. **Visit a helper only when needed.** Look under **Direct calls**. A policy chooses some functions at runtime. For example, `policy.request` uses `_ReadmePolicy.request` in the grid demo and `_ConditionPolicy.request` for a comparison of builds. Use the debugger to confirm which one ran.
+5. **Mark reviewed** once you can predict the next result and name one failure mode. Return via **Review by command** after following a helper. Checks are local to this browser when storage is available. Editing a module resets its check marks on the next rebuild.
+
+### Eight short sessions
+
+Allow about 20–30 minutes per session for the guided reading. These are study estimates. Reading every branch and test takes longer. Sessions 1–3 can use the same local demo. Sessions 4–8 are source reviews. They require no model calls.
+
+| Session | Start here | What you should be able to explain |
+|---|---|---|
+| 1. Prepare and freeze | `reproduce_demo.py` | How a task, two documents, answers and controls become an immutable trial plan |
+| 2. Follow a program | `run_unit` | How the prompt changes at R1 and R2, what the checker sees and why the loop stops |
+| 3. Resume and score | `run_study.py`, `analyze_results.py` | How the runner verifies past work, skips completed trials and counts the first pass once |
+| 4. Test one API | `trace_original_micro.py`, `comprehension` | Who chooses the example and writes the assertions on the native path |
+| 5. Read and write documentation | `api-surface`, `readme`, `notes-distill` | Which evidence the author receives and which text reaches the audience |
+| 6. Modify the library | `attach`, `preview-library`, `preview-native-hints` | What a proposal contains, which checks it needs and which files installation changes |
+| 7. Compare conditions | `freeze-independent-bank`, `run-conditions` | How fixed tasks and checks can be shared across multiple library builds |
+| 8. Revise the README | `deep-dive`, `fix-docs`, `freeze-d2` | Why revising the document requires separate development evidence and a fresh evaluation |
+
+### Read `run_unit` line by line
+
+[Start at the definition](../workflow/evaluation_runner.py#L88). A trial is **one condition × one task × one repetition**. Its rounds share that identity. For this example, the condition is `Original README`, the task is `synthetic_grid` and the repetition is `synthetic_01`.
+
+| Lines | Input or expression | What changes or comes back |
+|---|---|---|
+| 88–92 | `policy`, `arm`, `case`, `trial`, `directory`, `context`, `retry_provider` | The policy supplies frozen settings and checker functions. The selected README text is `context`. The repair allowance is 2. |
+| 95–101 | `row` starts with the trial identifiers. `previous` starts as `None`. | `range(repairs + 1)` allows round numbers 0, 1 and 2. A pass can end the loop early. |
+| 103–115 | `case`, `context` and `previous` | `request` contains the model input. `receipts` records extra context when enabled. A mismatched saved receipt stops the trial. |
+| 118–129 | `config`, `request` and this round’s folder | `response` contains the program. A provider retry stays within the round. Unusable output stops here. |
+| 132–138 | `code` | `process` contains execution evidence. `passed` is true, false or unresolved. Only a checked failure can lead to program repair. |
+| 141–147 | The checker flags and exact record paths | `_checked_result` changes `row`. A remaining repair gets only the last program and permitted feedback. |
+| 150–155 | Saved attempt evidence | Return one row with status, first passing round when applicable, resources and evidence. |
+| 69–75 in the **caller** | The returned row | `run_study` verifies it, saves `result.json`, then refreshes the summary. |
+
+For a short variable exercise, stop at line 143 and compare `row["first_attempt_pass"]` with `row.get("first_pass_round")`. They end as `False` and `2`. The trial eventually passed, although its first program failed.
+
+### Pause inside the real loop
+
+Open the project folder in VS Code. In its terminal run the following block. This uses the built-in Python debugger, so you can step through source without a launch configuration. The directory must be fresh to see the first trial again.
+
+```sh
+mkdir -p .local
+DEMO=$(mktemp -d "$PWD/.local/review.XXXXXX")
+echo "$DEMO"
+TARGET="$PWD/workflow/evaluation_runner.py"
+python -m pdb -c "break $TARGET:106" -c "break $TARGET:143" \
+  -c "break $TARGET:155" -c continue \
+  scripts/reproduce_demo.py --output "$DEMO" --pause-after-first
+```
+
+The debugger stops **before** the highlighted statement executes. Type each instruction at the `(Pdb)` prompt. In the graphical debugger you can set the same breakpoints, then use Step Over, Step Into and Continue.
+
+| Stop | What to type | What to look for |
+|---|---|---|
+| Line 106, before the prompt | `p (arm, case["id"], number, previous)` | At R0 expect `('Original README', 'synthetic_grid', 0, None)`. On repairs inspect the last program and feedback. |
+| Still on line 106 | `n` then `p request["prompt"]` | `n` executes the request builder. The public prompt now exists. Use `s` instead of `n` on another round to enter the builder. |
+| Continue to line 143 | `c` then `p (number, code, passed, row["status"])` | The checker has returned. Inspect `p process["payload"]` to distinguish execution, API use and the expected answer. |
+| R0 and R1 | `c` | Return to line 106. Which part of the input changed? |
+| After R2 at line 143 | `c` then `p (row["status"], row["first_pass_round"])` | At line 155 expect `('pass', 2)`. The caller still needs to verify and save the row. |
+| Finish | `c` then `q` after the program finishes | Exit the debugger when it offers to restart. The script has now paused after one complete trial. |
+
+Use `l` for nearby lines, `w` for callers and `r` to return from a helper. The provider and checker run in separate processes. Step over those launches and read their request and result files. The demo flag `--pause-after-first` pauses between trials. The debugger provides the pauses inside the trial.
+
+```sh
+T="$DEMO/results/Original README/synthetic_grid--synthetic_01"
+cat "$T/round_01/provider_001/request.json"
+cat "$T/round_01/provider_001/process.json"
+cat "$T/round_01/execution_001/process.json"
+cat "$T/result.json"
+python scripts/reproduce_demo.py --output "$DEMO"
+python scripts/analyze_results.py --results "$DEMO/results" --output "$DEMO/analysis"
+```
+
+Open `$DEMO/analysis/index.html` and compare the final report with the first trial. The full demo produces four trials and seven scripted responses.
+
+### How to review every function
+
+After the guided sessions, rebuild the map with the extra Python modules from a Git checkout. Keep the same browser and file path to retain checks on unchanged modules.
+
+```sh
+python scripts/build_code_map.py --all-tracked --output-dir .local/code-map
+```
+
+Reload the HTML file. In **Full function reference**, select **Unreviewed only** and filter by module. Start with `workflow.evaluation_runner`. Read its remaining helpers and the corresponding tests, then follow the next session. The expanded map includes tracked Python support scripts, studies, notebook helpers and tests. It excludes the local scratch file. It indexes named Python definitions. Inspect top-level statements, prompts, YAML, shell scripts, notebook cells and browser code directly in their files.
+
+For each function, write down **caller → arguments → branch taken → return value or changed state → downstream consumer**. For example, `_checked_result` returns `None` and updates `row` in place. The next statement in `run_unit` decides whether to stop. A return expression alone would miss that change.
+
+Keep generated maps local. They include source excerpts and local paths. Only build them from a checkout you trust. The static map cannot prove an input was used at runtime or that an apparently unused function is safe to remove.
+
 
 ![How the two fixed-task policies connect to the scheduler, repair loop and report](calls.svg)
 

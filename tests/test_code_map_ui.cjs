@@ -117,3 +117,20 @@ test('full reference searches helpers and explains stale removed-function links'
   go('#aideal.missing%3Aold_private_helper');
   assert.equal(e.detail.children[0].textContent, 'Function not found');
 });
+
+test('cli links, guide, program outputs and source lines are connected', () => {
+  const {elements: e, go} = app();
+  go('#review/2/1');
+  assert.match(e['review-source'].textContent, /return row/);
+  assert.match(e['review-source'].textContent, /tile_count\(width, tile\) \* tile_count/);
+  assert.match(e['session-count'].textContent, /Session 2/);
+  const link = walk(e['review-source']).find(n => n.href?.endsWith('evaluation_runner.py:155'));
+  assert.ok(link.href.startsWith('vscode://file/'));
+  go('#cli/readme');
+  assert.match(e['review-source'].textContent, /python -m aideal.cli readme --help/);
+  assert.match(e['review-source'].textContent, /find_or_create/);
+  go('#cli/run-conditions');
+  assert.match(e['review-source'].textContent, /_ConditionPolicy/);
+  go('#cli/run_study.py');
+  assert.match(e['review-source'].textContent, /python scripts\/run_study.py --help/);
+});

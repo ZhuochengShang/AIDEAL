@@ -9,16 +9,37 @@
 <body>
 <header>
   <p class="eyebrow">AIDEAL / Code review</p>
-  <h1>Start with the workflow.</h1>
-  <p>Read a few main entry points. Expand their helpers when you need more detail.</p>
+  <h1>Follow one command through AIDEAL.</h1>
+  <p>Start with a task. Inspect the inputs, returned values and saved files. Click a source line to open VS Code.</p>
 </header>
 <main>
-  <nav id="paths" class="path-tabs" aria-label="Choose a workflow"></nav>
   <div class="view-bar">
+    <a id="review-link" href="#review">Review by command</a>
     <a id="guide-link" href="#path-evaluation">Guided workflow</a>
     <a id="reference-link" href="#functions">Full function reference</a>
   </div>
+  <section id="review" class="hidden" aria-label="Command to source">
+    <div class="toolbar">
+      <label>Follow a review session<select id="session"></select></label>
+      <label>Or jump to a command<select id="command"></select></label>
+    </div>
+    <div class="review-grid">
+      <aside class="card">
+        <p class="label" id="session-count"></p>
+        <h2 id="session-name"></h2>
+        <p id="session-goal"></p>
+        <div id="stops"></div>
+        <div class="notice"><strong>Before you move on</strong><p id="self-check"></p></div>
+        <p class="minor" id="save-state"></p>
+      </aside>
+      <div class="review-pane">
+        <div id="step-nav"></div>
+        <article id="review-source" class="card detail"></article>
+      </div>
+    </div>
+  </section>
   <section id="guide" aria-label="Guided workflow">
+    <nav id="paths" class="path-tabs" aria-label="Choose a workflow"></nav>
     <div id="path-intro"></div>
     <ol id="entries" class="entries"></ol>
     <div id="other-tools"></div>
@@ -29,6 +50,7 @@
     <div class="toolbar">
       <label>Search functions or prompt keys<input id="query" type="search" placeholder="Try run_evaluation, readme_entry or a helper name"></label>
       <label>Module<select id="module"><option value="">All modules</option></select></label>
+      <label class="remaining"><input type="checkbox" id="pending"> Unreviewed only</label>
     </div>
     <p id="count" aria-live="polite"></p>
     <div class="explorer">

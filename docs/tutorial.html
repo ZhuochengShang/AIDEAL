@@ -407,7 +407,7 @@ python scripts/discovery_metrics.py
 python scripts/public_dashboard.py --output .local/results.html
 cmp docs/public-dashboard.html .local/results.html</pre></div>
 <p>A successful <code>cmp</code> prints nothing. Open <code>.local/results.html</code>. Look for 2,711 eligible APIs and 48 configurations. This dashboard is separate from the four-trial demo report.</p></div><div><h3>Find the callers and run quick tests</h3>
-<p>Open <code>.local/code-map/CODE_MAP.html</code> and search for <code>run_unit</code>. Use the debugger to resolve the selected policy at runtime.</p>
+<p>Open <code>.local/code-map/CODE_MAP.html</code> and choose <b>Review by command</b>. Session 2 traces the prompt and verdict for each repair.</p>
 <div class="cmd"><pre>python scripts/build_code_map.py --output-dir .local/code-map
 python -m unittest discover -s tests -p 'test_reproduce_demo.py'</pre></div>
 <h3>Check the full release</h3>
@@ -796,7 +796,7 @@ const entries=[["Controller", "attach", "python scripts/aideal attach [-h] --rep
 ["Historical names", "show-fix-hints", "python scripts/aideal show-fix-hints [-h] --hints HINTS --function FUNCTION --error-file ERROR_FILE", "python scripts/aideal show-fix-hints --help", "Compatibility diagnostic for legacy JSON hints. Native exception guidance reaches repair through execution feedback and is not retrieved with this command."],
 ["Historical names", "validate-source-hints", "python scripts/aideal validate-source-hints [-h] --proposal PROPOSAL --validation-plan VALIDATION_PLAN --output OUTPUT", "python scripts/aideal validate-source-hints --help", "Compatibility command. Validate source-comment guidance. New native-message proposals require validate-native-hints instead."],
 ["Study utilities", "analyze_results.py", "python -m scripts.analyze_results [-h] (--original ORIGINAL | --native NATIVE | --results RESULTS) [--study STUDY] [--output OUTPUT]", "python -m scripts.analyze_results --help", "Recompute results from saved evidence."],
-["Study utilities", "build_code_map.py", "python -m scripts.build_code_map [-h] [--root ROOT] [--source-root SOURCE_ROOT] [--output-dir OUTPUT_DIR]", "python -m scripts.build_code_map --help", "Build a local, searchable function map without importing or running AIDEAL."],
+["Study utilities", "build_code_map.py", "python -m scripts.build_code_map [-h] [--root ROOT] [--source-root SOURCE_ROOT] [--output-dir OUTPUT_DIR] [--all-tracked]", "python -m scripts.build_code_map --help", "Build a local, searchable function map without importing or running AIDEAL."],
 ["Study utilities", "build_reviewed_qualified_bank.py", "python -m scripts.build_reviewed_qualified_bank [-h] --base-bank BASE_BANK --review REVIEW --compile-receipt COMPILE_RECEIPT --proof-source PROOF_SOURCE --runtime-artifact RUNTIME_ARTIFACT --previous-manifest PREVIOUS_MANIFEST --output OUTPUT --expected-count EXPECTED_COUNT", "python -m scripts.build_reviewed_qualified_bank --help", "Build a qualified API bank from audited source and review evidence."],
 ["Study utilities", "check_extra_fixtures.py", "python -m scripts.check_extra_fixtures [-h] [--library {mdanalysis,mir_eval}] [--stage STAGE] study", "python -m scripts.check_extra_fixtures --help", "Validate additional inputs before freezing a new study."],
 ["Study utilities", "check_project.py", "python -m scripts.check_project [-h] [--root ROOT] --output OUTPUT [--tests]", "python -m scripts.check_project --help", "Check this checkout offline."],

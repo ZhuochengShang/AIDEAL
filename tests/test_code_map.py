@@ -138,6 +138,63 @@ def callback():
         self.assertEqual([], entries[1]['helper_ids'])
         self.assertIn('workflow.engine:callback', rows)
 
+    def test_contracts_distinguish_nested_exits_callbacks_and_mutations(self):
+        self.write('workflow/sample.py', '''def run(row: dict, n=0) -> bool:
+    def child():
+        return 9
+    row['n'] = n
+    if not n:
+        raise ValueError("missing")
+    return child() == n
+
+def stream():
+    yield 1
+    yield from range(2)
+
+def update(row):
+    row.update(status="pass")
+''')
+        _, rows = self.records()
+        run = rows['workflow.sample:run']
+        self.assertEqual(run['signature'], 'run(row: dict, n=0) -> bool')
+        self.assertEqual(run['sites'], [[7, 'workflow.sample:run.child']])
+        self.assertEqual(run['exits'], [[6, 'raise', "ValueError('missing')"], [7, 'return', 'child() == n']])
+        self.assertEqual(run['effects'], [[4, "row['n'] = n"]])
+        self.assertEqual(rows['workflow.sample:stream']['exits'],
+                         [[10, 'yield', '1'], [11, 'yield from', 'range(2)']])
+        self.assertFalse(rows['workflow.sample:update']['exits'])
+        self.assertEqual(rows['workflow.sample:update']['effects'], [[14, "row.update(status='pass')"]])
+
+    def test_complete_review_ignores_untracked_scripts_and_links(self):
+        import subprocess
+        self.write('scripts/example.py', 'def example():\n    return 1\n')
+        self.write('scripts/local.py', 'invalid private scratch text')
+        (self.root / 'scripts/redirect.py').symlink_to(self.root / 'scripts/local.py')
+        subprocess.run(['git', 'init', '-q'], cwd=self.root, check=True)
+        subprocess.run(['git', 'add', '--', 'scripts/example.py', 'scripts/redirect.py'],
+                       cwd=self.root, check=True)
+        data = code_map.build_map(self.root, all_tracked=True)
+        self.assertEqual(['scripts.example:example'], [r['id'] for r in data['functions']])
+
+    def test_dispatch_pointers_and_command_coverage(self):
+        import re
+        root = Path(__file__).resolve().parents[1]
+        commands = json.loads((root / 'docs/review_routes.json').read_text())['commands']
+        guide = (root / 'docs/COMMANDS.md').read_text().split('## Command index')[-1]
+        help_lines = re.findall(r'^\| `python (.+?) --help` \|', guide, re.MULTILINE)
+        names = {s.removeprefix('-m scripts.') + '.py' if s.startswith('-m scripts.')
+                 else s.split()[-1].removeprefix('scripts/') for s in help_lines}
+        self.assertEqual(names, set(commands))
+        for command, item in commands.items():
+            if 'dispatch' in item:
+                path, n = item['dispatch'].rsplit(':', 1)
+                lines = (root / path).read_text().splitlines()
+                # A final else branch can dispatch directly without a command literal.
+                entry = item['entry'].split(':')[1]
+                context = '\n'.join(lines[max(0, int(n) - 6):int(n)])
+                self.assertTrue(command in context or entry + '(' in lines[int(n)-1], command)
+
+
     def test_guided_path_rejects_broken_or_misleading_entry_points(self):
         data = {'functions': [{'id': 'workflow.engine:main', 'calls': []}],
                 'aliases': {}, 'pipeline': {'stages': [{'id': 'current'}]}}

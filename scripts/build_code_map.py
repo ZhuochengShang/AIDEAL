@@ -12,22 +12,39 @@ from collections import defaultdict
 import hashlib
 import json
 from pathlib import Path
+import subprocess
 
 
 SCOPES = (('workflow', 'workflow'), ('vendor/aideal_engine/src/aideal', 'aideal'),
           ('studies/historical', 'studies.historical'), ('studies/sedonadb', 'studies.sedonadb'))
 
 
-def source_files(root):
-    """Current Python controller, engine and bundled study adapters only."""
-    for directory, package in SCOPES:
-        for path in sorted((root / directory).glob('*.py')):
-            # This local credential scratch file is not application source.
-            # Exclude it before reading so offline guides never copy its contents.
-            if directory == 'workflow' and path.name == 'quickrun.py':
-                continue
-            module = package if path.stem == '__init__' else package + '.' + path.stem
-            yield path, module
+def source_files(root, routes, all_tracked):
+    """Add named tutorial scripts only. A full review opts into Git-tracked Python."""
+    files = {p for directory, _ in SCOPES for p in (root / directory).glob('*.py')}
+    entries = [c['entry'] for c in routes.get('commands', {}).values()]
+    entries.extend(key for session in routes.get('sessions', []) for key, _ in session['steps'])
+    for entry in entries:
+        module = entry.partition(':')[0]
+        if module.startswith('scripts.') and all(part.isidentifier() for part in module.split('.')):
+            files.add(root / (module.replace('.', '/') + '.py'))
+    if routes:
+        files.add(root / 'scripts/native_metrics.py')
+    if all_tracked:
+        # Read the index, never walk arbitrary local folders or experiment outputs.
+        names = subprocess.check_output(
+            ['git', '-C', str(root), 'ls-files', '-z', '--', 'scripts', 'tests', 'studies', 'notebooks'],
+            text=True)
+        files.update(root / name for name in names.split('\0') if name.endswith('.py'))
+    for path in sorted(files):
+        rel = path.relative_to(root)
+        # Never load the local scratch module, even if someone tracks it.
+        if rel.as_posix() == 'workflow/quickrun.py' or any(part.startswith('.') for part in rel.parts):
+            continue
+        if not path.is_file() or path.resolve() != path:
+            continue
+        name = rel.as_posix().removeprefix('vendor/aideal_engine/src/').removesuffix('.py')
+        yield path, name.removesuffix('/__init__').replace('/', '.')
 
 
 def imported_module(module, node, is_package):
@@ -51,6 +68,10 @@ class Definitions(ast.NodeVisitor):
     def definition(self, node, kind):
         scope = self.scope + (node.name,)
         key = '.'.join(scope)
+        # Conditional branches can define two implementations with the same name.
+        if key in self.nodes:
+            scope = self.scope + (f'{node.name}@{node.lineno}',)
+            key = '.'.join(scope)
         self.nodes[key] = (node, kind, self.scope)
         if kind == 'class':
             self.classes.add(scope)
@@ -91,9 +112,41 @@ class DirectCalls(ast.NodeVisitor):
     """A nested function's calls belong to that function, not its parent."""
     def __init__(self):
         self.calls = []
+        self.exits = []
+        self.effects = []
+
+    def visit_Return(self, node):
+        self.exits.append([node.lineno, 'return', ast.unparse(node.value) if node.value else 'None'])
+        self.generic_visit(node)
+
+    def visit_Yield(self, node):
+        self.exits.append([node.lineno, 'yield', ast.unparse(node.value) if node.value else 'None'])
+        self.generic_visit(node)
+
+    def visit_YieldFrom(self, node):
+        self.exits.append([node.lineno, 'yield from', ast.unparse(node.value)])
+        self.generic_visit(node)
+
+    def visit_Raise(self, node):
+        self.exits.append([node.lineno, 'raise', ast.unparse(node.exc) if node.exc else 're-raise'])
+        self.generic_visit(node)
+
+    def visit_Lambda(self, node):
+        # Lambda bodies run separately and may themselves be generators.
+        pass
+
+    def visit_Assign(self, node):
+        if any(isinstance(t, (ast.Subscript, ast.Attribute)) for t in node.targets):
+            self.effects.append([node.lineno, ast.unparse(node)])
+        self.generic_visit(node)
 
     def visit_Call(self, node):
         self.calls.append(node)
+        # These are review hints. A method name cannot establish actual disk I/O.
+        name = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, 'id', '')
+        if name in {'atomic_json', 'write_text', 'write_bytes', 'write', 'save', 'update',
+                    'append', 'extend', 'dump', 'print', 'mkdir', 'unlink', 'invoke', 'run'}:
+            self.effects.append([node.lineno, ast.unparse(node)])
         self.generic_visit(node)
 
     def visit_FunctionDef(self, node):
@@ -151,9 +204,12 @@ def resolve_call(name, parsed, scope, modules):
     return resolve_export(name, modules)
 
 
-def build_map(root):
+def build_map(root, all_tracked=False):
+    root = root.resolve()
+    registry = root / 'docs/review_routes.json'
+    routes = json.loads(registry.read_text()) if registry.is_file() else {}
     modules = {}
-    for path, module in source_files(root):
+    for path, module in source_files(root, routes, all_tracked):
         source = path.read_text(encoding='utf-8')
         parsed = Definitions(module, path, source)
         parsed.visit(ast.parse(source))
@@ -171,23 +227,30 @@ def build_map(root):
                 for statement in node.body:
                     visitor.visit(statement)
             calls, unresolved, prompts = set(), set(), set()
+            sites = []
             for call in visitor.calls:
                 expression = dotted(call.func)
                 target = resolve_call(expression, parsed, parent + (node.name,), modules) if expression else None
                 if target:
                     calls.add(target)
+                    sites.append([call.lineno, target])
                 else:
                     unresolved.add(ast.unparse(call.func))
                 if target == 'aideal.prompts:load' and len(call.args) > 1:
                     value = call.args[1]
                     if isinstance(value, ast.Constant) and isinstance(value.value, str):
                         prompts.add(value.value)
-            signature = node.name + ('(' + ast.unparse(node.args) + ')' if kind != 'class' else '')
+            signature = node.name
+            if kind != 'class':
+                signature += '(' + ast.unparse(node.args) + ')'
+                if node.returns:
+                    signature += ' -> ' + ast.unparse(node.returns)
             records.append({'id': module + ':' + name, 'module': module, 'name': name, 'kind': kind,
                             'path': parsed.path.relative_to(root).as_posix(), 'line': start,
                             'end_line': node.end_lineno, 'signature': signature,
                             'summary': (ast.get_docstring(node) or '').split('\n\n')[0],
-                            'calls': sorted(calls), 'called_by': [],
+                            'calls': sorted(calls), 'called_by': [], 'sites': sorted(sites),
+                            'exits': visitor.exits, 'effects': visitor.effects,
                             'unresolved_calls': sorted(unresolved), 'prompts': sorted(prompts),
                             'source': '\n'.join(parsed.source.splitlines()[start - 1:node.end_lineno])})
     by_id = {record['id']: record for record in records}
@@ -204,11 +267,18 @@ def build_map(root):
         record['called_by'].sort()
         record['aliases'] = sorted(alias for alias, target in aliases.items() if target == record['id'])
     pipeline = root / 'docs/pipeline_reference.json'
-    data = {'schema': 1, 'scope': [directory for directory, _ in SCOPES],
-            'limitations': 'Static Python names/imports only; unresolved calls include dynamic methods, callbacks and external libraries. A link does not prove execution. Tests and the separate rdpro_section_codegen demo are excluded.',
+    data = {'schema': 1, 'review': routes, 'scope': sorted({str(Path(m['path']).parent) for m in module_records}),
+            'limitations': 'Static source inspection only. Dynamic calls, callbacks, side effects and exceptional paths can be missing. Local scratch files are excluded. Use --all-tracked in a Git checkout to add supporting scripts, studies and Python tests.',
             'modules': module_records, 'functions': sorted(records, key=lambda row: row['id']),
             'aliases': dict(sorted(aliases.items())),
             'pipeline': json.loads(pipeline.read_text()) if pipeline.exists() else {}}
+    for command in routes.get('commands', {}).values():
+        if command['entry'] not in by_id:
+            raise ValueError(f"Missing command target: {command['entry']}")
+    for session in routes.get('sessions', []):
+        for key, _ in session['steps']:
+            if key not in by_id and key not in routes.get('commands', {}):
+                raise ValueError(f'Unknown review step: {key}')
     data['review_paths'] = review_paths(data)
     return data
 
@@ -285,7 +355,7 @@ def write_markdown(data, output, source_root):
     output.write_text('\n'.join(lines), encoding='utf-8')
 
 
-def generate(root, source_root=None, output_dir=None):
+def generate(root, source_root=None, output_dir=None, *, all_tracked=False):
     """Build the static map without importing project modules.
 
     ``output_dir`` lets verification write generated review artifacts outside
@@ -293,7 +363,7 @@ def generate(root, source_root=None, output_dir=None):
     ``<root>/docs``.
     """
     root = Path(root).resolve()
-    data = build_map(root)
+    data = build_map(root, all_tracked)
     data['source_root'] = str(Path(source_root or root).resolve())
     docs = Path(output_dir).resolve() if output_dir else root / 'docs'
     docs.mkdir(parents=True, exist_ok=True)
@@ -316,8 +386,10 @@ def main():
     parser.add_argument('--source-root', type=Path, help='Source links destination when generating from a staging copy')
     parser.add_argument('--output-dir', type=Path,
                         help='Write generated map files here instead of <root>/docs')
+    parser.add_argument('--all-tracked', action='store_true',
+                        help='Also include Git-tracked Python in scripts, tests, studies and notebooks')
     args = parser.parse_args()
-    data = generate(args.root, args.source_root, args.output_dir)
+    data = generate(args.root, args.source_root, args.output_dir, all_tracked=args.all_tracked)
     print(f"Indexed {len(data['functions'])} definitions in {len(data['modules'])} modules; no project code executed.")
 
 

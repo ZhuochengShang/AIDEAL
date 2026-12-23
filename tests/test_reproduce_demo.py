@@ -46,6 +46,8 @@ class ReproduceDemoTests(unittest.TestCase):
         row, = self.records()
         self.assertEqual(("puzzle", "False", "2"), (row["kind"], row["first_attempt_pass"], row["first_pass_round"]))
         unit = self.results / row["arm"] / (row["case_id"] + "--" + row["trial_id"])
+        guide = json.loads((SCRIPT.parents[1] / "docs/review_routes.json").read_text())["example"]
+        self.assertEqual(len(guide), 3)
         prior = feedback = None
         for n in range(3):
             attempt = unit / f"round_{n:02}"
@@ -57,6 +59,8 @@ class ReproduceDemoTests(unittest.TestCase):
                 self.assertIn(feedback, request["prompt"])
             prior = json.loads((attempt / "provider_001/process.json").read_text())["payload"]
             verdict = json.loads((attempt / "execution_001/process.json").read_text())["payload"]
+            # Keep the walkthrough grounded in the running, offline example.
+            self.assertEqual(guide[n], dict(request=request, response=prior, verdict=verdict))
             self.assertEqual(n == 2, verdict["oracle_pass"])
             self.assertTrue(verdict["target_reached"])
             feedback = verdict["public_feedback"]

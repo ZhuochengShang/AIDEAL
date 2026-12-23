@@ -25,7 +25,7 @@ Open `.local/demo/analysis/index.html`. For a 9 by 5 image, the first program tr
 | Goal | Start here |
 |---|---|
 | Step through the interactive native example | [Prompts, checks and repairs](EXPERIMENT_GUIDE.md#optional-interactive-trace-of-a-native-example) |
-| Follow one program from prompt to verdict | [Code walkthrough](docs/CODE_REVIEW.md) |
+| Follow a command into its functions | [Eight-session plan](docs/CODE_REVIEW.md) · [Pause inside the repair loop](docs/CODE_REVIEW.md#pause-inside-the-real-loop) |
 | Pause a run, resume it and inspect the files | [Offline tutorial](EXPERIMENT_GUIDE.md) |
 | Prepare your own library and checker | [Setup and controls](docs/EXECUTION_DESIGN.md) · [Study configuration](docs/REPRODUCE.md#5-supply-a-real-study) |
 | Compare the tested changes | [Experiment design](docs/AIDEAL_EXPERIMENT_DESIGN_EXPLAINED.md) · [Results by API](evidence/native-2026-12-22/six-trials.csv) |
