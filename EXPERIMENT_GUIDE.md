@@ -4,6 +4,10 @@
 
 This guide starts with two tiny tasks. The same controller can later freeze and run your own comparisons. For a complete map of the repository, open the [code walkthrough](docs/CODE_REVIEW.md). For paper results, go straight to [the completed six-library study](evidence/native-2026-12-22/).
 
+![From library setup through checked program repairs and a separate README revision](docs/workflow.svg)
+
+Open the [interactive tutorial](docs/tutorial.html) from a local checkout. Choose **Inspect repairs** to see the exact requests and checker results, or **Source map** to follow the function calls. The offline exercise starts with prepared documents and covers steps 3–6. Chapter 6 explains how a developer prepares resources for a real study.
+
 ## 1. Trace one task offline
 
 Use Python 3.10 or later on macOS or Linux. Start at the repository root. These commands need no Gemini key. The demo uses scripted programs and a real checker. It illustrates the evaluation loop. Its results are excluded from the paper.

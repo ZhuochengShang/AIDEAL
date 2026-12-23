@@ -4,6 +4,10 @@
 
 AIDEAL tests how well a coding agent can use a software library. It records the generated program, the diagnostic and each repair. Developers can compare the original library with generated documentation, executable aliases and guidance embedded in exception messages.
 
+[Workflow diagram](docs/workflow.svg) · [Function calls](docs/calls.svg) · [Interactive tutorial](docs/tutorial.html)
+
+Open `docs/tutorial.html` in a browser from a local checkout. Choose a numbered box to trace the program, its prompts and its results. The [text instructions](EXPERIMENT_GUIDE.md) also work directly on GitHub.
+
 ## Run a first experiment
 
 Use Python 3.10 or later on macOS or Linux. Start in the repository root. This example uses scripted responses, a real checker and no API key.
