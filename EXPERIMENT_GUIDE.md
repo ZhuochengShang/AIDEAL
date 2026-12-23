@@ -8,6 +8,8 @@ This guide starts with two tiny tasks. The same controller can later freeze and 
 
 Open the [interactive tutorial](docs/tutorial.html) from a local checkout. Choose **Inspect repairs** to see the exact requests and checker results, or **Source map** to follow the function calls. The offline exercise starts with prepared documents and covers steps 3–6. Chapter 6 explains how a developer prepares resources for a real study.
 
+For complete terminal examples, open the [command guide](docs/COMMANDS.md) or use the [interactive command finder](docs/tutorial.html#cli) locally. Sections 1–4 cover the offline exercises. Sections 5–10 show how to configure a library, validate changes, run comparisons and resume on a worker.
+
 ## 1. Trace one task offline
 
 Use Python 3.10 or later on macOS or Linux. Start at the repository root. These commands need no Gemini key. The demo uses scripted programs and a real checker. It illustrates the evaluation loop. Its results are excluded from the paper.

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AIDEAL · Workflow and offline tutorial</title>
+<title>AIDEAL · Workflow and command line</title>
 <style>
 :root{--ink:#142e48;--blue:#225994;--teal:#116b60;--paper:#fff;--muted:#455f75;--line:#d5e0e9;--ice:#f2f6fb;--orange:#994109}
 *{box-sizing:border-box}body{margin:0;background:#edf2f7;color:var(--ink);font:16px/1.46 system-ui,-apple-system,sans-serif}
@@ -69,14 +69,60 @@ main>section:last-child{break-after:auto}figure a{display:none}figure img{max-he
 a{color:#163e63;text-decoration:none}h1{font-size:29px}.lead{font-size:16px;margin-bottom:16px}
 }
 #map img{display:block;width:100%;height:auto}.map-wrap{overflow:auto}@media screen and (max-width:850px){#map img{min-width:980px}}
+
+/* The terminal guide keeps the recipes separate from command discovery. */
+nav{grid-template-columns:repeat(8,1fr)}
+#cli h1{font-size:28px}
+#cli .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:15px}
+#cli select,#cli input{appearance:auto;border:1px solid #abbed1;border-radius:7px;font:inherit;color:var(--ink);background:white;max-width:100%;padding:9px}
+#cli select{flex:1 1 250px}
+#cli .mode[aria-pressed=true]{background:#173958;color:white}
+#cli .lesson{border-top:1px solid var(--line);padding-top:18px}
+#cli .lesson h2{font-size:24px;letter-spacing:-.4px;margin:0 0 12px}
+#cli .lesson h3{font-size:17px;margin:8px 0}
+#cli .lesson p{font-size:15px;margin:6px 0 12px}
+#cli .lesson h3:first-child{margin-top:0}
+#cli .lesson .cols{gap:34px}
+#cli .lesson .tag{color:var(--teal);font-size:12px;letter-spacing:1.2px;font-weight:750}
+#cli .real .tag{color:var(--orange)}
+#cli pre{font-size:12.5px;line-height:1.47;padding:12px 14px}
+#cli .cmd{padding:0}
+#cli .cmd pre{padding-right:65px}
+#cli [hidden]{display:none}
+#cli .finder input{flex:3 1 350px}
+#cli .hit{border-top:1px solid var(--line);margin:0;padding:10px 0}
+#cli .hit summary{padding:4px 0;overflow-wrap:anywhere;font-size:16px}
+#cli .hit summary small{padding-left:9px;font-weight:400}
+#cli .hit>.use{background:#ebf1f6;color:var(--ink)}
+#cli .guideNote{font-size:14px;margin:0 0 16px;padding:10px 14px}
+@media screen and (max-width:1020px){nav{grid-template-columns:repeat(4,1fr)}nav a:first-child{grid-column:auto}}
+@media screen and (max-width:700px){nav{grid-template-columns:repeat(2,1fr)}#cli .lesson .cols{gap:13px}#cli .cmd pre{padding:39px 12px 12px}#cli .lesson h2{font-size:21px}}
+@media print{
+ #cli .screen,#cli .finder{display:none!important}
+ #cli #lessons[hidden]{display:block} #cli .lesson,#cli .lesson[hidden]{display:block;break-before:page;border:0;padding:0}
+ #cli #recipe1{break-before:auto}
+ #cli .lesson h2{font-size:26px;margin:2px 0 16px}
+ #cli .lesson h3{font-size:16px}
+ #cli .lesson p{font-size:14.5px;line-height:1.35}
+ #cli .cmd pre{font-size:12.4px;line-height:1.35;padding:11px 13px;margin:6px 0 12px}
+ #cli .lesson .cols{gap:28px}
+ #cli .lesson .tag{font-size:13px}
+ #cli .cmd{break-inside:avoid}
+ #cli .lesson h3{break-after:avoid}
+ #cli .index{break-before:page}
+ #cli .index table{margin-top:15px}
+ #cli .index td{padding:4px 6px;font-size:13px}
+}
+
+
 </style>
 </head>
 <body>
-<header><div><b>AIDEAL</b> &nbsp; / &nbsp; Offline tutorial</div><div class="controls"><a href="public-dashboard.html">Results</a><button id="print">Print guide</button></div></header>
+<header><div><b>AIDEAL</b> &nbsp; / &nbsp; Workflow tutorial</div><div class="controls"><a href="public-dashboard.html">Results</a><button id="print">Print guide</button></div></header>
 <nav aria-label="Chapters">
 <a href="#overview">1 &nbsp; Workflow</a><a href="#run">2 &nbsp; Run locally</a><a href="#trace">3 &nbsp; Inspect repairs</a>
 <a href="#map">4 &nbsp; Source map</a><a href="#code">5 &nbsp; VS Code</a><a href="#resources">6 &nbsp; Resources</a><a href="#compare">7 &nbsp; Results</a>
-</nav>
+<a href="#cli">8 &nbsp; CLI</a></nav>
 <main>
 <section id="overview">
 <figure>
@@ -102,7 +148,7 @@ a{color:#163e63;text-decoration:none}h1{font-size:29px}.lead{font-size:16px;marg
 <section id="run">
 <p class="k">02 &nbsp; / &nbsp; Offline exercise</p>
 <h1>Run one puzzle, then resume the study</h1>
-<p class="lead">Start in the AIDEAL repository root on macOS or Linux with Python 3.10 or later. Install the dependencies once. Both demos use scripted replies and real local checks. No model key is needed.</p>
+<p class="lead">Start in the AIDEAL repository root on macOS or Linux with Python 3.10 or later. Check <code>python3 --version</code>. Choose a Python 3.10+ interpreter before creating the environment. Both demos use scripted replies and real local checks. No model key is needed.</p>
 <div class="cols"><div>
 <h2>1. Prepare a fresh environment</h2>
 <div class="cmd"><pre>python3 -m venv .venv
@@ -248,6 +294,346 @@ Use tile_count for tiles along a line.
 </div></div>
 <p class="note">Explore the <a href="public-dashboard.html">results dashboard</a> or <a href="../evidence/native-2026-12-22/six-trials.csv">per-API outcomes</a>. Run <code>python scripts/native_metrics.py</code> to recalculate the public totals. Repeating the measured study requires the separate runtimes, inputs and model access.</p>
 </section>
+<section id="cli">
+<div class="screen"><p class="k">08 &nbsp; / &nbsp; Terminal reference</p><h1>Which command should I run?</h1>
+<div class="bar"><button type="button" aria-pressed="true" class="mode">Recipes</button><button type="button" aria-pressed="false" class="mode">Find a command</button>
+<select aria-label="Command recipe" id="recipe"><option value="recipe1">1. Start offline and run one puzzle</option><option value="recipe2">2. Read every round and resume</option><option value="recipe3">3. Inspect an API and its branches</option><option value="recipe4">4. Preview an alias and read the results</option><option value="recipe5">5. Prepare a real library and compare documents</option><option value="recipe6">6. Create and check an alias</option><option value="recipe7">7. Embed a hint and validate the task bank</option><option value="recipe8">8. Freeze conditions and evaluate D2 separately</option><option value="recipe9">9. Review development failures and run puzzles</option><option value="recipe10">10. Run on a worker and handle interruptions</option></select></div>
+<p class="note guideNote" id="guideNote"></p>
+<div class="finder" hidden>
+<p class="lead">Search by name or option. Expand a row for the accepted arguments. The dark block copies a help request only. Use the recipes to run a study.</p>
+<div class="bar"><input type="search" id="query" placeholder="Try readme, hint, --max-units or --resume" aria-label="Search command names and flags"><select aria-label="Command group" id="group"><option value="">All interfaces</option><option>Controller</option><option>Native engine</option><option>Historical names</option><option>Study utilities</option></select></div>
+<p class="minor">Run from the repository root with Python 3.10+. For the native engine first run <code>export PYTHONPATH="$PWD/vendor/aideal_engine/src"</code>. The utilities cover selected study scripts. Configuration can enable model-assisted API selection. Historical names are for earlier records only.</p>
+<p class="k" id="matchCount" aria-live="polite" style="margin:15px 0"></p><div id="matches"></div>
+</div></div>
+<div id="lessons"><article class="lesson demo" id="recipe1">
+<p class="tag">AIDEAL &nbsp; / &nbsp; COMMAND LINE &nbsp; / &nbsp; OFFLINE</p>
+<h2>1. Start offline and run one puzzle</h2><div class="cols"><div><h3>Set up the terminal</h3>
+<p>In VS Code open Terminal → New Terminal in the folder containing <code>scripts/</code> and <code>workflow/</code>. Check <code>python3 --version</code>. If it is older than 3.10, use a newer interpreter in the first line or activate a suitable Conda environment. Install once. In later terminals, repeat only the activation line.</p>
+<div class="cmd"><pre>python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pip check</pre></div>
+<h3>See both interfaces</h3>
+<p>The controller manages a study. The native engine discovers and evaluates APIs. The export makes the bundled engine importable in this terminal. Repeat the export in new terminals.</p>
+<div class="cmd"><pre>export PYTHONPATH="$PWD/vendor/aideal_engine/src"
+python scripts/aideal status
+python scripts/aideal --help
+python -m aideal.cli --help</pre></div></div><div><h3>Pause after one trial</h3>
+<p>The demo prepares two tasks and two documents. It runs valid, wrong-answer and missing-API controls before requesting any scripted program.</p>
+<div class="cmd"><pre>python scripts/reproduce_demo.py --output .local/demo \
+  --pause-after-first</pre></div>
+<p>Expect <code>R0 fail -&gt; R1 fail -&gt; R2 pass</code>. The first complete trial ends after two repairs. A fresh run creates <code>inputs/study.json</code>, <code>freeze/frozen.json</code>, <code>partial.json</code> and <code>results/</code> under <code>.local/demo</code>.</p>
+<h3>Find the exact inputs</h3>
+<p>The synthetic answer file stays with the checker. The audience request contains the public task and its permitted document.</p>
+<div class="cmd"><pre>cat .local/demo/inputs/bank.json
+cat .local/demo/inputs/synthetic_grid.json
+cat .local/demo/inputs/original.md
+cat .local/demo/inputs/generated.md</pre></div></div></div></article>
+<article class="lesson demo" id="recipe2">
+<p class="tag">AIDEAL &nbsp; / &nbsp; COMMAND LINE &nbsp; / &nbsp; OFFLINE</p>
+<h2>2. Read every round and resume</h2><div class="cols"><div><h3>Inspect the prompt, code and verdict</h3>
+<p>Use the same terminal after section 1. Each round stores the request, the model process record and the checker process record in separate files.</p>
+<div class="cmd"><pre>T=".local/demo/results/Original README/synthetic_grid--synthetic_01"
+for R in round_00 round_01 round_02
+do
+  echo "$R"
+  cat "$T/$R/provider_001/request.json"
+  cat "$T/$R/provider_001/process.json"
+  cat "$T/$R/execution_001/process.json"
+done
+cat "$T/result.json"</pre></div>
+<p><code>execution_pass</code> indicates execution succeeded. <code>target_reached</code> records a required API call. <code>oracle_pass</code> checks the answer. In R0 and R1 the first two are true and the answer is wrong. R2 satisfies all three.</p></div><div><h3>Resume the demo and open its report</h3>
+<p>Keep the same output folder. Repeating the demo after completion reuses saved responses.</p>
+<div class="cmd"><pre>python scripts/reproduce_demo.py --output .local/demo
+python scripts/analyze_results.py \
+  --results .local/demo/results \
+  --output .local/demo/analysis
+cat .local/demo/analysis/rounds.csv
+find .local/demo/results -path '*/provider_*/process.json' | wc -l</pre></div>
+<p>Expect four trials and seven responses. Open <code>.local/demo/analysis/index.html</code> in a browser. On macOS use the command below.</p>
+<div class="cmd"><pre>open .local/demo/analysis/index.html</pre></div>
+<h3>Try the general launcher</h3>
+<p>Use a second root. The first command validates and freezes. The next runs one trial and returns exit 3 for the planned pause. The last resumes the schedule.</p>
+<div class="cmd"><pre>python scripts/run_study.py --config .local/demo/inputs/study.json --output .local/study
+python scripts/run_study.py --resume --output .local/study \
+  --execute --max-units 1 || test "$?" = 3
+python scripts/run_study.py --resume --output .local/study --execute</pre></div></div></div></article>
+<article class="lesson demo" id="recipe3">
+<p class="tag">AIDEAL &nbsp; / &nbsp; COMMAND LINE &nbsp; / &nbsp; LOCAL GIT  ·  SYNTHETIC LIBRARY ONLY</p>
+<h2>3. Inspect an API and its branches</h2><div class="cols"><div><h3>Trace a native program</h3>
+<p>Run once in a fresh directory. If you already used chapter 7, keep its completed native demo and skip this command. Add <code>--pause</code> on a fresh run to stop before requests and checks.</p>
+<div class="cmd"><pre>python scripts/trace_original_micro.py --library demo \
+  --output .local/native-demo</pre></div>
+<p>Open <code>.local/native-demo/TRACE.html</code>. The assertion changes from 5 to 7 to 6. The real function <code>double(3)</code> always returns 6.</p>
+<h3>Discover the API and read its errors</h3>
+<p>These commands read the demo’s configuration. Expect one public name, <code>double</code>.</p>
+<div class="cmd"><pre>export PYTHONPATH="$PWD/vendor/aideal_engine/src"
+CFG="$PWD/.local/native-demo/configs/aideal.yaml"
+python -m aideal.cli --config "$CFG" profile
+python -m aideal.cli --config "$CFG" api-surface --json
+python -m aideal.cli --config "$CFG" log-prompt
+cat .local/native-demo/summary.json</pre></div></div><div><h3>Create isolated local branches</h3>
+<p>Requires Git. This creates a temporary repository containing only the example inside <code>.local</code>. Use an ordinary terminal without Git overrides. Keep the printed lab directory. The copied scaffold still refers to the original demo files. These branches illustrate setup only.</p>
+<div class="cmd"><pre>LAB=$(mktemp -d "$PWD/.local/branches.XXXXXX") &amp;&amp;
+echo "$LAB" &amp;&amp;
+LIB="$LAB/library" &amp;&amp; STUDY="$LAB/study" &amp;&amp;
+mkdir "$LIB" &amp;&amp;
+cp -R .local/native-demo/library .local/native-demo/configs "$LIB/" &amp;&amp;
+cp .local/native-demo/scaffold.py "$LIB/" &amp;&amp;
+git init -q "$LIB" &amp;&amp;
+git -C "$LIB" add library configs scaffold.py &amp;&amp;
+git -C "$LIB" -c user.name="AIDEAL Demo" \
+  -c user.email=demo@example.invalid commit -qm "Synthetic baseline" &amp;&amp;
+python scripts/aideal attach --repo "$LIB" \
+  --config "$LIB/configs/aideal.yaml" --output "$STUDY"</pre></div>
+<h3>Inspect the five branches</h3>
+<p>All start at the same commit. Each has its own folder. They contain draft scaffolds. No treatment has been evaluated.</p>
+<div class="cmd"><pre>python scripts/aideal versions --study "$STUDY"
+git --git-dir="$STUDY/repository.git" worktree list</pre></div></div></div></article>
+<article class="lesson demo" id="recipe4">
+<p class="tag">AIDEAL &nbsp; / &nbsp; COMMAND LINE &nbsp; / &nbsp; OFFLINE</p>
+<h2>4. Preview an alias and read the results</h2><div class="cols"><div><h3>Inspect what the author would receive</h3>
+<p>Continue in the terminal from section 3. The template names a new file. The preview writes context and calls no model. Expect <code>llm_calls</code> to equal zero.</p>
+<div class="cmd"><pre>python scripts/aideal preview-library \
+  --study "$STUDY" --api double \
+  --alias-path-template 'library/aliases_{batch}.py' \
+  --output "$LAB/preview"
+cat "$LAB/preview/batch-0001/preview.json"</pre></div>
+<p><code>manifest.json</code> identifies the complete preview. A preview contains no newly generated alias. Section 6 explains how to create one in a real development study.</p>
+<h3>Recalculate published comparisons</h3>
+<p>The scripts use the bundled exports. They consume no tokens. Compare native acceptance and independently checked tasks separately.</p>
+<div class="cmd"><pre>python scripts/native_metrics.py
+python scripts/discovery_metrics.py
+python scripts/public_dashboard.py --output .local/results.html
+cmp docs/public-dashboard.html .local/results.html</pre></div>
+<p>A successful <code>cmp</code> prints nothing. Open <code>.local/results.html</code>. Look for 2,711 eligible APIs and 48 configurations. This dashboard is separate from the four-trial demo report.</p></div><div><h3>Find the callers and run quick tests</h3>
+<p>Open <code>.local/code-map/CODE_MAP.html</code> and search for <code>run_unit</code>. Use the debugger to resolve the selected policy at runtime.</p>
+<div class="cmd"><pre>python scripts/build_code_map.py --output-dir .local/code-map
+python -m unittest discover -s tests -p 'test_reproduce_demo.py'</pre></div>
+<h3>Check the full release</h3>
+<p>Use a clean checkout, a fresh output directory, Git, Node.js and a JDK. Review skips in the logs. Private checks require separate material.</p>
+<div class="cmd"><pre>python -m pip install -r requirements-tests.txt
+python scripts/check_project.py --tests --output .local/verification</pre></div>
+<p>The report is <code>.local/verification/checks.json</code>. The <a href="../CONTRIBUTING.md">contributor guide</a> covers optional provider tests.</p></div></div></article>
+<article class="lesson real" id="recipe5">
+<p class="tag">AIDEAL &nbsp; / &nbsp; COMMAND LINE &nbsp; / &nbsp; CONFIGURED STUDY  ·  REVIEW INPUTS BEFORE RUNNING</p>
+<h2>5. Prepare a real library and compare documents</h2><div class="cols"><div><h3>Set paths and check the runtime</h3>
+<p>From here on, replace the example paths with reviewed inputs on the execution host. Use separate project roots for the two trials, each with matching source, data, model and execution settings. Bind both to the same reviewed API list. Check external tools and positive and negative controls first.</p>
+<div class="cmd"><pre>export PYTHONPATH="$PWD/vendor/aideal_engine/src"
+D0CFG=/path/to/original/configs/aideal.yaml
+D1CFG=/path/to/generated/configs/aideal.yaml
+MANIFEST=/path/to/selected-apis.json
+API=exact_selected_api
+python -m aideal.cli --config "$D0CFG" profile
+python -m aideal.cli --config "$D0CFG" api-surface --json
+python -m aideal.cli --config "$D0CFG" api-tests --api "$API"</pre></div>
+<p>Use a static inventory to avoid model-assisted selection. Verify that the scaffold matches the target language. The engine can default to a Scala frame. Native model runs need the provider packages in <code>requirements-native.txt</code> and a compatible library environment. See <a href="EXECUTION_DESIGN.md">setup and controls</a>.</p>
+<h3>Author D1 · model call</h3>
+<p>Use a dedicated authoring configuration for the selected API set. Zero means all configured entries. Use <code>--limit 1</code> only in a separate pilot. Check that D1 includes the API before continuing.</p>
+<div class="cmd"><pre>python -m aideal.cli --config "$D1CFG" readme --generate --limit 0</pre></div>
+<p>Default output is <code>docs/LLM_readme.md</code> in the configured project. For an interrupted generation, repeat with <code>--resume</code> and unchanged inputs. A plain <code>readme</code> command can create a skeleton.</p></div><div><h3>Evaluate the same API · model calls</h3>
+<p>The audience writes its own program and assertions. Choose a unique API identifier. Use <code>--max-fix-rounds 0</code> for R0 alone, or 2 for up to two repairs. Choose the setting before starting either arm.</p>
+<div class="cmd"><pre>python -m aideal.cli --config "$D0CFG" comprehension \
+  --execute --doc original --doc-scope relevant \
+  --manifest "$MANIFEST" --api "$API" \
+  --max-fix-rounds 2 --show-code</pre></div>
+<div class="cmd"><pre>python -m aideal.cli --config "$D1CFG" comprehension \
+  --execute --doc aideal --doc-scope relevant \
+  --manifest "$MANIFEST" --api "$API" \
+  --max-fix-rounds 2 --show-code</pre></div>
+<p>Inspect <code>.aideal_exec/comprehension_progress.jsonl</code> and <code>run_&lt;api-key&gt;/attempt_0001/</code> under the configured work directory. Resume the same command with <code>--resume</code>. Omitting <code>--execute</code> can still call a model.</p>
+<h3>Prepare multiple libraries</h3>
+<p>A host-specific catalog supplies absolute paths. Review the <a href="ORIGINAL_MICRO_RUN.md">Original</a> and <a href="README_GENERATION_RUN.md">D1</a> requirements first. These two prepare commands need real inputs. Replacing <code>--prepare</code> with <code>--run</code> permits spending.</p>
+<div class="cmd"><pre>CATALOG=/path/to/reviewed-libraries.yaml
+python scripts/run_original_micro.py --catalog "$CATALOG" \
+  --repairs 2 --output .local/original --prepare
+python scripts/run_readme_generation.py --catalog "$CATALOG" \
+  --scope manifest --output .local/author --prepare</pre></div></div></div></article>
+<article class="lesson real" id="recipe6">
+<p class="tag">AIDEAL &nbsp; / &nbsp; COMMAND LINE &nbsp; / &nbsp; CONFIGURED STUDY  ·  REVIEW INPUTS BEFORE RUNNING</p>
+<h2>6. Create and check an alias</h2><div class="cols"><div><h3>Attach a clean checkout</h3>
+<p>This example uses Python. Change the module path and extension for your library. The YAML source paths must resolve inside the clean Git repository. Use a fresh output outside it. Keep the original checkout unchanged.</p>
+<div class="cmd"><pre>REPO=/path/to/clean-library
+OUT="$PWD/.local/library-development"
+STUDY="$OUT/study"
+API=exact_selected_api
+MODEL=/path/to/alias-author.yaml
+D1=/path/to/validated/LLM_readme.md
+ALIAS_PLAN=/path/to/alias-control-plan.json
+mkdir -p "$OUT"
+python scripts/aideal attach --repo "$REPO" \
+  --config "$REPO/configs/aideal.yaml" --output "$STUDY"</pre></div>
+<h3>Review the author input</h3>
+<p>The output contains source evidence. Check the exact API and remove private material before allowing model use. Each batch needs a distinct new source file.</p>
+<div class="cmd"><pre>python scripts/aideal preview-library --study "$STUDY" \
+  --api "$API" --alias-path-template 'src/aliases_{batch}.py' \
+  --output "$OUT/preview"
+cat "$OUT/preview/batch-0001/preview.json"</pre></div></div><div><h3>Request a proposal · model call</h3>
+<p>Use an author adapter configured for aliases. The batch limit bounds work per invocation. It is not a spending limit. Stop if no alias is proposed.</p>
+<div class="cmd"><pre>python scripts/aideal propose-library \
+  --preview "$OUT/preview/manifest.json" \
+  --model-config "$MODEL" --max-batches 1 \
+  --output "$OUT/proposals"</pre></div>
+<h3>Validate before installation</h3>
+<p>Prepare a <a href="../tests/test_alias_validation_runner.py">library-specific plan</a> for the batch artifact. Check <code>RECEIPT.json</code> for acceptance. A successful proposal alone cannot establish that the wrapper forwards correctly.</p>
+<div class="cmd"><pre>python -m scripts.run_alias_validation_plan \
+  --plan "$ALIAS_PLAN" --output "$OUT/alias-checks"
+cat "$OUT/alias-checks/RECEIPT.json"</pre></div>
+<h3>Bundle and install · local commits</h3>
+<p>For several batches repeat <code>--proposal</code> for every accepted batch. Review the complete bundle before installation. Installation writes local commits on treatment branches. Rebuild and retest those branches.</p>
+<div class="cmd"><pre>python scripts/aideal bundle-proposals \
+  --proposal "$OUT/proposals/batch-0001/proposal.json" \
+  --readme "$D1" --output "$OUT/bundle"</pre></div>
+<div class="cmd"><pre>python scripts/aideal install-treatments --study "$STUDY" \
+  --proposal "$OUT/bundle/proposal.json"
+python scripts/aideal versions --study "$STUDY"</pre></div></div></div></article>
+<article class="lesson real" id="recipe7">
+<p class="tag">AIDEAL &nbsp; / &nbsp; COMMAND LINE &nbsp; / &nbsp; CONFIGURED STUDY  ·  REVIEW INPUTS BEFORE RUNNING</p>
+<h2>7. Embed a hint and validate the task bank</h2><div class="cols"><div><h3>Review failures from development only</h3>
+<p>Continue with <code>OUT</code> and <code>STUDY</code> from section 6. The development manifest must bind the source and failures observed with Original at R0. Held-out evaluation failures are excluded.</p>
+<div class="cmd"><pre>DEV_R0=/path/to/development-failures.json
+H_MODEL=/path/to/hint-author.yaml
+H_PLAN=/path/to/hint-control-plan.json
+python scripts/aideal preview-native-hints \
+  --manifest "$DEV_R0" --output "$OUT/h-preview"
+cat "$OUT/h-preview/preview.json"</pre></div>
+<h3>Propose guidance · model call</h3>
+<p>Stop if the output says <code>no_supported_runtime_hints</code>. Keep the existing failure condition and exception type.</p>
+<div class="cmd"><pre>python scripts/aideal propose-native-hints \
+  --preview "$OUT/h-preview/preview.json" \
+  --model-config "$H_MODEL" --output "$OUT/h-proposal"</pre></div>
+<h3>Validate and review</h3>
+<p>Compare triggering, corrected, valid and unrelated cases on both builds. Read the JSON verdict even if the command exits successfully.</p>
+<div class="cmd"><pre>python scripts/aideal validate-native-hints \
+  --proposal "$OUT/h-proposal/prepared/proposal.json" \
+  --validation-plan "$H_PLAN" --output "$OUT/h-checks"
+cat "$OUT/h-checks/validation.json"</pre></div></div><div><h3>Install · writes uncommitted source</h3>
+<p>Only after <code>validated</code>, apply to clean matching copies. Inspect both diffs, review the receipt and commit and rebuild on each branch before freezing. The library emits guidance only when the corresponding exception fires.</p>
+<div class="cmd"><pre>for ARM in "Error hints only" "Combined"
+do
+  python scripts/aideal install-native-hints \
+    --validation "$OUT/h-checks/validation.json" \
+    --target "$STUDY/$ARM/source" || break
+  git -C "$STUDY/$ARM/source" diff
+done</pre></div>
+<h3>Validate an independent bank</h3>
+<p>Supply a trusted checker and <a href="INDEPENDENT_BANKS.md">separate public and private inputs</a>. Run controls twice. A reviewer must approve the exact two receipts in order before the freeze.</p>
+<div class="cmd"><pre>BANK=/path/to/bank-manifest.json
+REVIEW=/path/to/review.json
+for N in 1 2
+do
+  python scripts/aideal validate-independent-bank \
+    --manifest "$BANK" --output "$OUT/check-$N" || break
+done</pre></div>
+<div class="cmd"><pre>python scripts/aideal freeze-independent-bank --manifest "$BANK" \
+  --validation "$OUT/check-1/VALIDATION.json" \
+  --validation "$OUT/check-2/VALIDATION.json" \
+  --review "$REVIEW" --output "$OUT/bank"
+python scripts/aideal verify-independent-bank \
+  --frozen "$OUT/bank/frozen.json"</pre></div></div></div></article>
+<article class="lesson real" id="recipe8">
+<p class="tag">AIDEAL &nbsp; / &nbsp; COMMAND LINE &nbsp; / &nbsp; CONFIGURED STUDY  ·  REVIEW INPUTS BEFORE RUNNING</p>
+<h2>8. Freeze conditions and evaluate D2 separately</h2><div class="cols"><div><h3>Configure the eight conditions</h3>
+<p>Use the same <code>OUT</code> as section 6. Supply a full <a href="../tests/test_eight_arm_conditions.py">condition configuration</a> with <code>schema_version: 3</code>, <code>design: eight_arm</code>, matched tasks, four pinned library builds, two documents and validated adapters. The five branch folders alone do not define these eight conditions.</p>
+<div class="cmd"><pre>CONDITIONS=/path/to/condition-study.yaml
+python scripts/aideal freeze-conditions \
+  --config "$CONDITIONS" --output "$OUT/freeze"</pre></div>
+<h3>Run one trial · model calls</h3>
+<p>This launches one Original trial and its permitted repairs. Check <code>report.json</code>, <code>REPORT.md</code> and the attempt files before continuing.</p>
+<div class="cmd"><pre>python scripts/aideal run-conditions \
+  --study "$OUT/freeze/frozen.json" --output "$OUT/results" \
+  --condition original --max-units 1</pre></div>
+<h3>Resume all conditions · model calls</h3>
+<p>Use the same freeze and output. Removing the limits permits all remaining trials. A provider retry stays within a round. A checked program failure can advance to the next repair.</p>
+<div class="cmd"><pre>python scripts/aideal run-conditions \
+  --study "$OUT/freeze/frozen.json" --output "$OUT/results"</pre></div></div><div><h3>Review memory and diagnose a failure</h3>
+<p>Use a separate development copy. Distillation updates its notes. Context-only mode previews the evidence. Full diagnosis can call the model. See <a href="../scripts/revision_followup/README.md">revision rules</a> before editing entries.</p>
+<div class="cmd"><pre>DEV_CFG=/path/to/development/configs/aideal.yaml
+python -m aideal.cli --config "$DEV_CFG" notes-distill
+python -m aideal.cli --config "$DEV_CFG" notes-prompt
+python -m aideal.cli --config "$DEV_CFG" deep-dive \
+  --api "$API" --context-only</pre></div>
+<h3>Freeze existing D2 evidence</h3>
+<p>The <a href="D2_DEVELOPMENT.md">D2 contract</a> requires validated revisions and disjoint tasks. These commands verify existing work. They do not generate the revised document.</p>
+<div class="cmd"><pre>D2_CONTRACT=/path/to/validated-contract.json
+python scripts/aideal freeze-d2 --contract "$D2_CONTRACT" \
+  --output "$OUT/d2"
+python scripts/aideal verify-d2 --frozen "$OUT/d2/frozen.json"</pre></div>
+<h3>Test fresh programs · model calls</h3>
+<p>Use a new <code>readme_evaluation</code> configuration with <code>design: d2_followup</code>, the frozen D2 receipt and held-out bank. Set <code>common.max_snippet_fixes</code> to 0 for first attempts only.</p>
+<div class="cmd"><pre>D2_CFG=/path/to/d2-evaluation.yaml
+python scripts/aideal freeze-evaluation --config "$D2_CFG" \
+  --output "$OUT/d2-study"</pre></div>
+<div class="cmd"><pre>python scripts/aideal run-evaluation \
+  --study "$OUT/d2-study/frozen.json" --output "$OUT/d2-results"</pre></div></div></div></article>
+<article class="lesson real" id="recipe9">
+<p class="tag">AIDEAL &nbsp; / &nbsp; COMMAND LINE &nbsp; / &nbsp; CONFIGURED STUDY  ·  REVIEW INPUTS BEFORE RUNNING</p>
+<h2>9. Review development failures and run puzzles</h2><div class="cols"><div><h3>Read the failure history</h3>
+<p>Point <code>DEV_CFG</code> at an isolated development project. Check the report against the exact failed program before revising any guidance. The native tools use configured log paths. Avoid pasting private log contents into shared files.</p>
+<div class="cmd"><pre>python -m aideal.cli --config "$DEV_CFG" log-prompt
+python -m aideal.cli --config "$DEV_CFG" notes-prompt
+python -m aideal.cli --config "$DEV_CFG" fix-docs --help</pre></div>
+<h3>Preview a README edit</h3>
+<p>Supply the native development results JSON and the matching API manifest. The target preview is separate from any revision of the measurement inputs.</p>
+<div class="cmd"><pre>DEV_JSON=/path/to/development-results.json
+python -m aideal.cli --config "$DEV_CFG" fix-docs \
+  --from-results "$DEV_JSON" --manifest "$MANIFEST" \
+  --doc aideal --doc-scope relevant --max-apis 1 --dry-run</pre></div>
+<h3>Diagnose and repair · model calls and edits</h3>
+<p>Run only on a disposable development copy. This native editing command can rewrite entries and execute code. The six-library revision study adds separate validation and evidence requirements. A successful local edit alone does not qualify as a frozen D2.</p>
+<div class="cmd"><pre>python -m aideal.cli --config "$DEV_CFG" fix-docs \
+  --from-results "$DEV_JSON" --manifest "$MANIFEST" \
+  --doc aideal --doc-scope relevant --deep-dive-first \
+  --max-apis 1 --retry-rounds 0 --report "$OUT/docfix.json"</pre></div></div><div><h3>Plan native puzzles</h3>
+<p>Use a bank compatible with the configured native app runner. This integration plan differs from the independent-bank receipt in section 7. Review the resulting plan before execution.</p>
+<div class="cmd"><pre>PUZZLES=/path/to/puzzle-bank.json
+DATA=/path/to/sample-data
+python -m aideal.cli --config "$D0CFG" puzzle-plan \
+  --bank "$PUZZLES" --sample-data "$DATA" \
+  --mode discovery --out "$OUT/puzzle-plan.json"</pre></div>
+<h3>Execute the plan · possible model calls</h3>
+<p>The app runner must already be installed and configured. Keep memory off for isolated comparisons. Even a puzzle dry run starts the configured runner.</p>
+<div class="cmd"><pre>python -m aideal.cli --config "$D0CFG" puzzle \
+  --plan "$OUT/puzzle-plan.json" --doc original --memory off</pre></div></div></div></article>
+<article class="lesson real" id="recipe10">
+<p class="tag">AIDEAL &nbsp; / &nbsp; COMMAND LINE &nbsp; / &nbsp; CONFIGURED STUDY  ·  REVIEW INPUTS BEFORE RUNNING</p>
+<h2>10. Run on a worker and handle interruptions</h2><div class="cols"><div><h3>Choose one execution host</h3>
+<p>Local execution is enough for the tutorials. For a long study, sign in to your worker, enter its checkout and activate its environment. Supply paths for that host. Use a compute allocation if the cluster requires it. Do not move a frozen local trial to a different host.</p>
+<div class="cmd"><pre>ssh your-worker</pre></div>
+<p>In the worker terminal, use its own path.</p>
+<div class="cmd"><pre>cd /path/to/AIDEAL_workflow
+. .venv/bin/activate
+python --version
+git rev-parse HEAD
+python scripts/aideal status</pre></div>
+<h3>Freeze and inspect a new study</h3>
+<p>Use a trusted shared-runner configuration. This example runs the configured controls. Check the frozen inputs before allowing model access. Each output needs a single writer.</p>
+<div class="cmd"><pre>python scripts/run_study.py --config /path/to/study.yaml \
+  --output .local/worker-study</pre></div>
+<h3>Start one unit · possible model calls</h3>
+<p>This command permits one complete trial including repairs. Exit 3 means the schedule is partial. Inspect the trial and <code>analysis/index.html</code> before continuing.</p>
+<div class="cmd"><pre>python scripts/run_study.py --resume --output .local/worker-study \
+  --execute --max-units 1</pre></div></div><div><h3>Continue in a persistent terminal</h3>
+<p>Use this option only where <code>tmux</code> is available and allowed. This can run all remaining model calls. Verify the approved scope and budget first. A limit on trials is not a monetary cap.</p>
+<div class="cmd"><pre>tmux new-session -d -s aideal-study \
+  '.venv/bin/python scripts/run_study.py --resume --output .local/worker-study --execute &gt;&gt; .local/worker-study/run.log 2&gt;&amp;1'
+tmux list-sessions
+tail -f .local/worker-study/run.log</pre></div>
+<p>Ctrl+C leaves the log viewer. Check the session and latest report before restarting. The research cluster controllers have their own pinned launch records. These examples target only <code>run_study.py</code>.</p>
+<h3>Diagnose a stopped study</h3>
+<p>Exit 0 means success for the requested action, including a freeze alone. For 2, inspect the inputs, provider or checker. For 3, resume unchanged. For 4, inspect unresolved generations. A failed program is a measured outcome.</p>
+<h3>Retry a provider · possible charges</h3>
+<p>Only for a confirmed pending request after fixing the service and confirming the previous process has stopped. The option increases the transport retry allowance. It does not fix incorrect programs or add a repair round.</p>
+<div class="cmd"><pre>python scripts/run_study.py --resume --output .local/worker-study \
+  --execute --retry-provider --max-units 1</pre></div></div></div></article></div>
+<div class="print index">
+<p class="k">AIDEAL &nbsp; / &nbsp; Command index</p>
+<h1>Find the options for a command</h1>
+<p>From the repository root, run the help form below with a name from its group. First activate Python and export the engine path as shown in section 1. The browser tutorial includes a searchable index of the same commands.</p>
+<h3>Controller · 27</h3><p class="mono">python scripts/aideal COMMAND --help</p><p>attach &nbsp;·&nbsp; bundle-proposals &nbsp;·&nbsp; compare-duplicates &nbsp;·&nbsp; freeze-conditions &nbsp;·&nbsp; freeze-d2 &nbsp;·&nbsp; freeze-evaluation &nbsp;·&nbsp; freeze-independent-bank &nbsp;·&nbsp; install-native-hints &nbsp;·&nbsp; install-refactor &nbsp;·&nbsp; install-treatments &nbsp;·&nbsp; prepare-native-hints &nbsp;·&nbsp; prepare-study &nbsp;·&nbsp; preview-library &nbsp;·&nbsp; preview-native-hints &nbsp;·&nbsp; propose-library &nbsp;·&nbsp; propose-native-hints &nbsp;·&nbsp; run-conditions &nbsp;·&nbsp; run-evaluation &nbsp;·&nbsp; scan-duplicates &nbsp;·&nbsp; serve &nbsp;·&nbsp; status &nbsp;·&nbsp; validate-independent-bank &nbsp;·&nbsp; validate-native-hints &nbsp;·&nbsp; verify &nbsp;·&nbsp; verify-d2 &nbsp;·&nbsp; verify-independent-bank &nbsp;·&nbsp; versions</p>
+<h3>Native engine · 36</h3><p class="mono">python -m aideal.cli COMMAND --help</p><p>alias-add &nbsp;·&nbsp; alias-overlap &nbsp;·&nbsp; alias-report &nbsp;·&nbsp; alias-suggest &nbsp;·&nbsp; all &nbsp;·&nbsp; api-surface &nbsp;·&nbsp; api-tests &nbsp;·&nbsp; augment &nbsp;·&nbsp; catalogue &nbsp;·&nbsp; completeness &nbsp;·&nbsp; comprehension &nbsp;·&nbsp; dedup &nbsp;·&nbsp; deep-dive &nbsp;·&nbsp; fix-docs &nbsp;·&nbsp; fix-report &nbsp;·&nbsp; form &nbsp;·&nbsp; grounding &nbsp;·&nbsp; init &nbsp;·&nbsp; intended &nbsp;·&nbsp; intent &nbsp;·&nbsp; intent-compare &nbsp;·&nbsp; log-add &nbsp;·&nbsp; log-prompt &nbsp;·&nbsp; manifest &nbsp;·&nbsp; notes-add &nbsp;·&nbsp; notes-distill &nbsp;·&nbsp; notes-prompt &nbsp;·&nbsp; organize &nbsp;·&nbsp; prepare-docs &nbsp;·&nbsp; profile &nbsp;·&nbsp; puzzle &nbsp;·&nbsp; puzzle-plan &nbsp;·&nbsp; readme &nbsp;·&nbsp; scaffold &nbsp;·&nbsp; surface-audit &nbsp;·&nbsp; tasks</p>
+<h3>Study utilities · 29</h3><p class="mono">python -m scripts.NAME --help   (run_study uses python scripts/run_study.py --help)</p><p>analyze_results &nbsp;·&nbsp; build_code_map &nbsp;·&nbsp; build_reviewed_qualified_bank &nbsp;·&nbsp; check_extra_fixtures &nbsp;·&nbsp; check_project &nbsp;·&nbsp; collect_attempt_logs &nbsp;·&nbsp; discovery_metrics &nbsp;·&nbsp; export_error_examples &nbsp;·&nbsp; inspect_workflow &nbsp;·&nbsp; install_generated_readme &nbsp;·&nbsp; make_cluster_queue &nbsp;·&nbsp; native_metrics &nbsp;·&nbsp; preflight_cluster_libraries &nbsp;·&nbsp; prepare_cluster_inputs &nbsp;·&nbsp; prepare_source_hint_authoring &nbsp;·&nbsp; preview_repair_feedback &nbsp;·&nbsp; public_dashboard &nbsp;·&nbsp; report_experiment_costs &nbsp;·&nbsp; reproduce_demo &nbsp;·&nbsp; run_alias_validation_plan &nbsp;·&nbsp; run_cluster_experiment &nbsp;·&nbsp; run_original_micro &nbsp;·&nbsp; run_readme_generation &nbsp;·&nbsp; run_source_hint_authoring &nbsp;·&nbsp; run_source_hint_controls &nbsp;·&nbsp; run_study &nbsp;·&nbsp; trace_original_micro &nbsp;·&nbsp; trace_view &nbsp;·&nbsp; verify_source_snapshots</p>
+<h3>Historical names · 7</h3><p class="mono">Earlier names for existing studies only</p><p>install-source-hints &nbsp;·&nbsp; preview-improvements &nbsp;·&nbsp; preview-source-hints &nbsp;·&nbsp; propose-improvements &nbsp;·&nbsp; propose-source-hints &nbsp;·&nbsp; show-fix-hints &nbsp;·&nbsp; validate-source-hints</p></div></section>
 </main>
 <footer><p id="instruction">Choose a numbered box or use the chapter buttons.</p><div class="controls"><span id="progress"></span><a id="back" href="#overview">Back</a><a id="next" href="#run">Next →</a></div></footer>
 <script>
@@ -268,7 +654,8 @@ const tips = [
   'Read from the entry points to the scheduler. The orange arrow repeats only the trial loop.',
   'Source links open the repository files. Use the line numbers in VS Code.',
   'The author edits library resources. The audience edits its own program.',
-  'Read the synthetic exercise and measured study separately.'
+  'Read the synthetic exercise and measured study separately.',
+  'Run each recipe from the AIDEAL root. Copying a command never runs it.'
 ];
 function showChapter() {
   const i = Math.max(0, chapters.findIndex(a => a.hash === location.hash));
@@ -320,7 +707,7 @@ examples.forEach((item,n)=>{
   });
 });
 list('[data-round]').forEach(b=>b.onclick=()=>showRound(+b.dataset.round));
-list('.cmd').forEach(block=>{
+function addCopy(block){
   const btn=document.createElement('button');
   btn.className='copy';
   btn.textContent='Copy';
@@ -334,7 +721,169 @@ list('.cmd').forEach(block=>{
     }
     setTimeout(()=>btn.textContent='Copy',1800);
   };
-});
+}
+list('.cmd').forEach(addCopy);
+
+// Each lookup copies only a help command. Recipes below are explicit and separate.
+const entries=[["Controller", "attach", "python scripts/aideal attach [-h] --repo REPO --config CONFIG --output OUTPUT", "python scripts/aideal attach --help", "Clone a clean local library into five isolated Git branches."],
+["Controller", "bundle-proposals", "python scripts/aideal bundle-proposals [-h] --proposal PROPOSALS [--include-legacy-hints] [--readme README] --output OUTPUT", "python scripts/aideal bundle-proposals --help", "Assemble reviewed proposal files into a complete treatment bundle."],
+["Controller", "compare-duplicates", "python scripts/aideal compare-duplicates [-h] --before BEFORE --after AFTER --output OUTPUT", "python scripts/aideal compare-duplicates --help", "Compare compatible before and after reports."],
+["Controller", "freeze-conditions", "python scripts/aideal freeze-conditions [-h] --config CONFIG --output OUTPUT", "python scripts/aideal freeze-conditions --help", "Run controls and freeze a comparison of library builds."],
+["Controller", "freeze-d2", "python scripts/aideal freeze-d2 [-h] --contract CONTRACT --output OUTPUT", "python scripts/aideal freeze-d2 --help", "Bind an existing revised README to its validation evidence and test split."],
+["Controller", "freeze-evaluation", "python scripts/aideal freeze-evaluation [-h] --config CONFIG --output OUTPUT", "python scripts/aideal freeze-evaluation --help", "Validate controls and freeze a comparison of README versions."],
+["Controller", "freeze-independent-bank", "python scripts/aideal freeze-independent-bank [-h] --manifest MANIFEST --validation VALIDATION --review REVIEW --output OUTPUT", "python scripts/aideal freeze-independent-bank --help", "Bind two independent control receipts and human review to the bank."],
+["Controller", "install-native-hints", "python scripts/aideal install-native-hints [-h] --validation VALIDATION --target TARGET", "python scripts/aideal install-native-hints --help", "Write validated exception messages to a separate clean checkout. Review the uncommitted changes."],
+["Controller", "install-refactor", "python scripts/aideal install-refactor [-h] --study STUDY --proposal PROPOSAL", "python scripts/aideal install-refactor --help", "Commit reviewed source replacements in a separate worktree."],
+["Controller", "install-treatments", "python scripts/aideal install-treatments [-h] --study STUDY --proposal PROPOSAL", "python scripts/aideal install-treatments --help", "Write local commits on the isolated treatment branches."],
+["Controller", "prepare-native-hints", "python scripts/aideal prepare-native-hints [-h] --source-root SOURCE_ROOT --spec SPEC --output OUTPUT", "python scripts/aideal prepare-native-hints --help", "Prepare edits from an existing specification without installation."],
+["Controller", "prepare-study", "python scripts/aideal prepare-study [-h] --config CONFIG --output OUTPUT", "python scripts/aideal prepare-study --help", "Generate draft study records from a trusted YAML file without cloning."],
+["Controller", "preview-library", "python scripts/aideal preview-library [-h] --study STUDY --output OUTPUT [--alias-path-template ALIAS_PATH_TEMPLATE] [--api APIS] [--development-errors DEVELOPMENT_ERRORS] [--batch-size BATCH_SIZE] [--max-context-characters MAX_CONTEXT_CHARACTERS] [--max-catalog-characters MAX_CATALOG_CHARACTERS] [--max-error-characters MAX_ERROR_CHARACTERS] [--max-batches MAX_BATCHES]", "python scripts/aideal preview-library --help", "Inspect API batches and source context for alias proposals."],
+["Controller", "preview-native-hints", "python scripts/aideal preview-native-hints [-h] --manifest MANIFEST --output OUTPUT", "python scripts/aideal preview-native-hints --help", "Collect original R0 development failures before asking an author for a hint."],
+["Controller", "propose-library", "python scripts/aideal propose-library [-h] --preview PREVIEW --model-config MODEL_CONFIG --output OUTPUT [--max-batches MAX_BATCHES]", "python scripts/aideal propose-library --help", "Ask the author model for a batch of proposals. Can incur charges."],
+["Controller", "propose-native-hints", "python scripts/aideal propose-native-hints [-h] --preview PREVIEW --model-config MODEL_CONFIG --output OUTPUT", "python scripts/aideal propose-native-hints --help", "Ask the author model for exception guidance. Can incur charges."],
+["Controller", "run-conditions", "python scripts/aideal run-conditions [-h] --study STUDY --output OUTPUT [--condition {original,readme_only,alias_only,error_hints_only,readme_alias,readme_error_hints,alias_error_hints,combined,refactor_only}] [--max-units MAX_UNITS] [--retry-provider]", "python scripts/aideal run-conditions --help", "Run or resume fixed tasks on selected builds. Can incur model charges."],
+["Controller", "run-evaluation", "python scripts/aideal run-evaluation [-h] --study STUDY --output OUTPUT [--condition {Original README,Generated README,Repaired README}] [--max-units MAX_UNITS] [--retry-provider]", "python scripts/aideal run-evaluation --help", "Run or resume fixed tasks with frozen documents. Can incur model charges."],
+["Controller", "scan-duplicates", "python scripts/aideal scan-duplicates [-h] --repo REPO [--source-glob SOURCE_GLOBS] --output OUTPUT", "python scripts/aideal scan-duplicates --help", "Find duplicate candidates in the attached library."],
+["Controller", "serve", "python scripts/aideal serve [-h]", "python scripts/aideal serve --help", "Start the optional MCP server. Requires requirements-mcp.txt."],
+["Controller", "status", "python scripts/aideal status [-h] [--study STUDY]", "python scripts/aideal status --help", "Inspect the controller or an existing study."],
+["Controller", "validate-independent-bank", "python scripts/aideal validate-independent-bank [-h] --manifest MANIFEST --output OUTPUT", "python scripts/aideal validate-independent-bank --help", "Check the reference, wrong output and API bypass."],
+["Controller", "validate-native-hints", "python scripts/aideal validate-native-hints [-h] --proposal PROPOSAL --validation-plan VALIDATION_PLAN --output OUTPUT", "python scripts/aideal validate-native-hints --help", "Run four paired controls with and without the proposed hint."],
+["Controller", "verify", "python scripts/aideal verify [-h] [--archive ARCHIVE]", "python scripts/aideal verify --help", "Check a supplied study archive against its file manifest."],
+["Controller", "verify-d2", "python scripts/aideal verify-d2 [-h] --frozen FROZEN", "python scripts/aideal verify-d2 --help", "Recheck all artifacts behind a D2 receipt."],
+["Controller", "verify-independent-bank", "python scripts/aideal verify-independent-bank [-h] --frozen FROZEN", "python scripts/aideal verify-independent-bank --help", "Recheck a frozen test bank and its inputs."],
+["Controller", "versions", "python scripts/aideal versions [-h] --study STUDY", "python scripts/aideal versions --help", "List the study’s Git branches, revisions and paths."],
+["Native engine", "alias-add", "python -m aideal.cli --config \"$CFG\" alias-add [-h] alias canonical", "python -m aideal.cli alias-add --help", "Mark an alias as added in the registry. Source installation is separate."],
+["Native engine", "alias-overlap", "python -m aideal.cli --config \"$CFG\" alias-overlap [-h] model_a model_b", "python -m aideal.cli alias-overlap --help", "Compare the alias suggestions for two models."],
+["Native engine", "alias-report", "python -m aideal.cli --config \"$CFG\" alias-report [-h]", "python -m aideal.cli alias-report --help", "Summarize the native alias registry."],
+["Native engine", "alias-suggest", "python -m aideal.cli --config \"$CFG\" alias-suggest [-h]", "python -m aideal.cli alias-suggest --help", "Find possible aliases in the error log. Use propose-library for executable proposals."],
+["Native engine", "all", "python -m aideal.cli --config \"$CFG\" all [-h] [--static-only] [--dry-run]", "python -m aideal.cli all --help", "Run the configured native checks. May include model calls."],
+["Native engine", "api-surface", "python -m aideal.cli --config \"$CFG\" api-surface [-h] [--json] [--include-nonpublic]", "python -m aideal.cli api-surface --help", "Inventory callable API definitions, ownership and visibility."],
+["Native engine", "api-tests", "python -m aideal.cli --config \"$CFG\" api-tests [-h] [--api API]", "python -m aideal.cli api-tests --help", "Locate examples in the library’s tests."],
+["Native engine", "augment", "python -m aideal.cli --config \"$CFG\" augment [-h] [--dry-run] [--only-missing]", "python -m aideal.cli augment --help", "Incorporate recorded failures and guidance into the documentation."],
+["Native engine", "catalogue", "python -m aideal.cli --config \"$CFG\" catalogue [-h]", "python -m aideal.cli catalogue --help", "Write a class index and per-class documents."],
+["Native engine", "completeness", "python -m aideal.cli --config \"$CFG\" completeness [-h]", "python -m aideal.cli completeness --help", "Compare document coverage with the selected API set."],
+["Native engine", "comprehension", "python -m aideal.cli --config \"$CFG\" comprehension [-h] [--sample SAMPLE] [--api API] [--doc {aideal,original,agents,original+aideal}] [--full-doc {on,off}] [--doc-scope {full,relevant,entry}] [--manifest MANIFEST] [--execute] [--show-code] [--class-context {on,off}] [--rerun-failed] [--max-fix-rounds MAX_FIX_ROUNDS] [--role ROLE=MODEL] [--resume] [--timeout TIMEOUT_S]", "python -m aideal.cli comprehension --help", "Evaluate native API examples at R0 with optional R1 and R2 repairs. Can incur charges."],
+["Native engine", "dedup", "python -m aideal.cli --config \"$CFG\" dedup [-h] [--out OUT] [--full]", "python -m aideal.cli dedup --help", "Inspect overloads, forwarding wrappers and duplicate candidates."],
+["Native engine", "deep-dive", "python -m aideal.cli --config \"$CFG\" deep-dive [-h] --api API [--out OUT] [--context-only] [--role ROLE=MODEL]", "python -m aideal.cli deep-dive --help", "Inspect source and failure history. Full diagnosis can incur charges."],
+["Native engine", "fix-docs", "python -m aideal.cli --config \"$CFG\" fix-docs [-h] [--api API] [--from-results FROM_RESULTS] [--max-apis MAX_APIS] [--retry-rounds RETRY_ROUNDS] [--doc-rounds DOC_ROUNDS] [--doc {aideal,original,original+aideal}] [--full-doc {on,off}] [--doc-scope {full,relevant,entry}] [--manifest MANIFEST] [--create-missing] [--doc-stuck DOC_STUCK] [--timeout TIMEOUT_S] [--report REPORT] [--deep-dive-first] [--deep-dive-out DEEP_DIVE_OUT] [--role ROLE=MODEL] [--dry-run]", "python -m aideal.cli fix-docs --help", "Revise development examples and run checks. Can edit documentation and incur charges."],
+["Native engine", "fix-report", "python -m aideal.cli --config \"$CFG\" fix-report [-h] --run RUN [--baseline BASELINE] [--out OUT] [--top-clusters TOP_CLUSTERS] [--max-api-detail MAX_API_DETAIL]", "python -m aideal.cli fix-report --help", "Summarize failures and recoveries from a saved run."],
+["Native engine", "form", "python -m aideal.cli --config \"$CFG\" form [-h]", "python -m aideal.cli form --help", "Check the generated document’s structure."],
+["Native engine", "grounding", "python -m aideal.cli --config \"$CFG\" grounding [-h] [--annotate]", "python -m aideal.cli grounding --help", "Check evidence behind README entries. Annotation can change the document."],
+["Native engine", "init", "python -m aideal.cli --config \"$CFG\" init [-h]", "python -m aideal.cli init --help", "Prepare a starter configuration or initialize a project profile."],
+["Native engine", "intended", "python -m aideal.cli --config \"$CFG\" intended [-h]", "python -m aideal.cli intended --help", "Select likely intended APIs, potentially using a model for ambiguous cases."],
+["Native engine", "intent", "python -m aideal.cli --config \"$CFG\" intent [-h] [--all]", "python -m aideal.cli intent --help", "Review evidence for selecting user-facing APIs."],
+["Native engine", "intent-compare", "python -m aideal.cli --config \"$CFG\" intent-compare [-h] [--names]", "python -m aideal.cli intent-compare --help", "Compare selection with and without a model signal. May call a model."],
+["Native engine", "log-add", "python -m aideal.cli --config \"$CFG\" log-add [-h] [--run-id RUN_ID] [--step STEP] [--language LANGUAGE] [--task TASK] [--function FUNCTION] [--error ERROR] [--root-cause ROOT_CAUSE] [--suggested-fix-code SUGGESTED_FIX_CODE] [--status STATUS]", "python -m aideal.cli log-add --help", "Append a failure or repair record."],
+["Native engine", "log-prompt", "python -m aideal.cli --config \"$CFG\" log-prompt [-h]", "python -m aideal.cli log-prompt --help", "View the failure history as prompt text."],
+["Native engine", "manifest", "python -m aideal.cli --config \"$CFG\" manifest [-h] [--set {shared,surface}] [--coverage-out COVERAGE_OUT] [--out OUT]", "python -m aideal.cli manifest --help", "Write original and generated API coverage and a selected name list."],
+["Native engine", "notes-add", "python -m aideal.cli --config \"$CFG\" notes-add [-h] --issue ISSUE --fix FIX [--pattern PATTERN]", "python -m aideal.cli notes-add --help", "Save a development note."],
+["Native engine", "notes-distill", "python -m aideal.cli --config \"$CFG\" notes-distill [-h]", "python -m aideal.cli notes-distill --help", "Group repeated failures into development memory."],
+["Native engine", "notes-prompt", "python -m aideal.cli --config \"$CFG\" notes-prompt [-h]", "python -m aideal.cli notes-prompt --help", "Display distilled notes as prompt text."],
+["Native engine", "organize", "python -m aideal.cli --config \"$CFG\" organize [-h] [--index]", "python -m aideal.cli organize --help", "Group entries by class and optionally write an index."],
+["Native engine", "prepare-docs", "python -m aideal.cli --config \"$CFG\" prepare-docs [-h]", "python -m aideal.cli prepare-docs --help", "Capture the configured original documentation."],
+["Native engine", "profile", "python -m aideal.cli --config \"$CFG\" profile [-h]", "python -m aideal.cli profile --help", "Check required project information and missing fields."],
+["Native engine", "puzzle", "python -m aideal.cli --config \"$CFG\" puzzle [-h] [--dry-run] [--doc {aideal,original,original+aideal}] [--api-doc API_DOC] [--bank BANK] [--sample-data SAMPLE_DATA] [--plan PLAN] [--plan-out PLAN_OUT] [--mode {composition,discovery}] [--case CASE] [--sample SAMPLE] [--seed SEED] [--tag TAG] [--memory {on,off}] [--role ROLE=MODEL]", "python -m aideal.cli puzzle --help", "Execute the configured integration runner. Can incur charges."],
+["Native engine", "puzzle-plan", "python -m aideal.cli --config \"$CFG\" puzzle-plan [-h] [--bank BANK] [--sample-data SAMPLE_DATA] [--mode {composition,discovery}] [--case CASE] [--sample SAMPLE] [--seed SEED] [--out OUT]", "python -m aideal.cli puzzle-plan --help", "Record a fixed composition or discovery puzzle plan."],
+["Native engine", "readme", "python -m aideal.cli --config \"$CFG\" readme [-h] [--generate] [--limit LIMIT] [--force] [--resume] [--role ROLE=MODEL]", "python -m aideal.cli readme --help", "Create a README skeleton or request D1 entries with --generate. Generation can incur charges."],
+["Native engine", "scaffold", "python -m aideal.cli --config \"$CFG\" scaffold [-h] [--generate] [--out OUT]", "python -m aideal.cli scaffold --help", "Preview a program template. Check the language and frame before writing it."],
+["Native engine", "surface-audit", "python -m aideal.cli --config \"$CFG\" surface-audit [-h] [--out OUT]", "python -m aideal.cli surface-audit --help", "Cross-check catalog entries against current source visibility."],
+["Native engine", "tasks", "python -m aideal.cli --config \"$CFG\" tasks [-h] [--generate N]", "python -m aideal.cli tasks --help", "Load tasks or request new tasks from the author model."],
+["Historical names", "install-source-hints", "python scripts/aideal install-source-hints [-h] --validation VALIDATION --targets TARGETS --output OUTPUT", "python scripts/aideal install-source-hints --help", "Compatibility command. Install validated source comments for schema 2 studies. New native-message validations use install-native-hints."],
+["Historical names", "preview-improvements", "python scripts/aideal preview-improvements [-h] --study STUDY --output OUTPUT [--alias-path ALIAS_PATH] [--api APIS] [--development-errors DEVELOPMENT_ERRORS] [--max-apis MAX_APIS] [--max-context-characters MAX_CONTEXT_CHARACTERS]", "python scripts/aideal preview-improvements --help", "Compatibility command for a single preview. Use preview-library for new proposals. Select a small API scope with --api to produce one batch."],
+["Historical names", "preview-source-hints", "python scripts/aideal preview-source-hints [-h] --manifest MANIFEST --output OUTPUT", "python scripts/aideal preview-source-hints --help", "Compatibility command. Collect Original R0 failures. Use preview-native-hints for new native-message studies."],
+["Historical names", "propose-improvements", "python scripts/aideal propose-improvements [-h] --preview PREVIEW --model-config MODEL_CONFIG --output OUTPUT [--readme README]", "python scripts/aideal propose-improvements --help", "Compatibility command for saved single-preview artifacts. Use propose-library for new library preview manifests, then bundle-proposals."],
+["Historical names", "propose-source-hints", "python scripts/aideal propose-source-hints [-h] --preview PREVIEW --model-config MODEL_CONFIG --output OUTPUT", "python scripts/aideal propose-source-hints --help", "Compatibility command. Propose source-comment guidance for schema 2 studies. Use propose-native-hints for new native-message studies."],
+["Historical names", "show-fix-hints", "python scripts/aideal show-fix-hints [-h] --hints HINTS --function FUNCTION --error-file ERROR_FILE", "python scripts/aideal show-fix-hints --help", "Compatibility diagnostic for legacy JSON hints. Native exception guidance reaches repair through execution feedback and is not retrieved with this command."],
+["Historical names", "validate-source-hints", "python scripts/aideal validate-source-hints [-h] --proposal PROPOSAL --validation-plan VALIDATION_PLAN --output OUTPUT", "python scripts/aideal validate-source-hints --help", "Compatibility command. Validate source-comment guidance. New native-message proposals require validate-native-hints instead."],
+["Study utilities", "analyze_results.py", "python -m scripts.analyze_results [-h] (--original ORIGINAL | --native NATIVE | --results RESULTS) [--study STUDY] [--output OUTPUT]", "python -m scripts.analyze_results --help", "Recompute results from saved evidence."],
+["Study utilities", "build_code_map.py", "python -m scripts.build_code_map [-h] [--root ROOT] [--source-root SOURCE_ROOT] [--output-dir OUTPUT_DIR]", "python -m scripts.build_code_map --help", "Build a local, searchable function map without importing or running AIDEAL."],
+["Study utilities", "build_reviewed_qualified_bank.py", "python -m scripts.build_reviewed_qualified_bank [-h] --base-bank BASE_BANK --review REVIEW --compile-receipt COMPILE_RECEIPT --proof-source PROOF_SOURCE --runtime-artifact RUNTIME_ARTIFACT --previous-manifest PREVIOUS_MANIFEST --output OUTPUT --expected-count EXPECTED_COUNT", "python -m scripts.build_reviewed_qualified_bank --help", "Build a qualified API bank from audited source and review evidence."],
+["Study utilities", "check_extra_fixtures.py", "python -m scripts.check_extra_fixtures [-h] [--library {mdanalysis,mir_eval}] [--stage STAGE] study", "python -m scripts.check_extra_fixtures --help", "Validate additional inputs before freezing a new study."],
+["Study utilities", "check_project.py", "python -m scripts.check_project [-h] [--root ROOT] --output OUTPUT [--tests]", "python -m scripts.check_project --help", "Check this checkout offline."],
+["Study utilities", "collect_attempt_logs.py", "python -m scripts.collect_attempt_logs [-h] --study-root STUDY_ROOT [--lab] failures", "python -m scripts.collect_attempt_logs --help", "Export a diagnostic excerpt and the failing check per saved native failure."],
+["Study utilities", "discovery_metrics.py", "python -m scripts.discovery_metrics [-h] [csv]", "python -m scripts.discovery_metrics --help", "Recompute the 31-puzzle comparison from public flags without running models."],
+["Study utilities", "export_error_examples.py", "python -m scripts.export_error_examples [-h] [--output OUTPUT] catalogue logs", "python -m scripts.export_error_examples --help", "Join a reviewed native failure catalogue to the matching read-only lab logs."],
+["Study utilities", "inspect_workflow.py", "python -m scripts.inspect_workflow [-h] --study STUDY [--repo REPO] [--app APP]", "python -m scripts.inspect_workflow --help", "Read-only native-run audit."],
+["Study utilities", "install_generated_readme.py", "python -m scripts.install_generated_readme [-h] --manifest MANIFEST --receipt RECEIPT [--run-command ...]", "python -m scripts.install_generated_readme --help", "Update eligible Git branch references with an authored README."],
+["Study utilities", "make_cluster_queue.py", "python -m scripts.make_cluster_queue [-h] --root ROOT --release RELEASE --python PYTHON --catalog CATALOG --output OUTPUT [--install-directory INSTALL_DIRECTORY] [--libraries LIBRARIES [LIBRARIES ...]] [--model MODEL]", "python -m scripts.make_cluster_queue --help", "Write an explicit all-library queue."],
+["Study utilities", "native_metrics.py", "python -m scripts.native_metrics [-h] [--archive] [folder]", "python -m scripts.native_metrics --help", "Check the public Study 1 results offline."],
+["Study utilities", "preflight_cluster_libraries.py", "python -m scripts.preflight_cluster_libraries [-h] --toolkit TOOLKIT --catalog CATALOG --output OUTPUT [--libraries {rdpro,mdanalysis,tslearn,mir_eval,thumbnailator} [{rdpro,mdanalysis,tslearn,mir_eval,thumbnailator} ...]] [--cases {pass,assertion_failure,witness_omitted} [{pass,assertion_failure,witness_omitted} ...]]", "python -m scripts.preflight_cluster_libraries --help", "Offline native runtime controls: real scaffolds/execution, scripted responses."],
+["Study utilities", "prepare_cluster_inputs.py", "python -m scripts.prepare_cluster_inputs [-h] --toolkit TOOLKIT [--catalog CATALOG] [--output OUTPUT] --remote-study REMOTE_STUDY [--model MODEL] [--runtime-json RUNTIME_JSON] [--export] [--resume-export]", "python -m scripts.prepare_cluster_inputs --help", "Inventory and export pinned native R0 inputs."],
+["Study utilities", "prepare_source_hint_authoring.py", "python -m scripts.prepare_source_hint_authoring [-h] (--manifest MANIFEST | --verify VERIFY) [--output OUTPUT]", "python -m scripts.prepare_source_hint_authoring --help", "Prepare or verify a source-hint authoring request."],
+["Study utilities", "preview_repair_feedback.py", "python -m scripts.preview_repair_feedback [-h] pilot", "python -m scripts.preview_repair_feedback --help", "Preview concise JVM repair messages on a frozen discovery pilot."],
+["Study utilities", "public_dashboard.py", "python -m scripts.public_dashboard [-h] [--evidence EVIDENCE] [--output OUTPUT]", "python -m scripts.public_dashboard --help", "Generate the standalone AIDEAL dashboard from public counts, never from trial logs."],
+["Study utilities", "report_experiment_costs.py", "python -m scripts.report_experiment_costs [-h] [--r0-root R0_ROOT] [--readme-root README_ROOT] [--plan PLAN] [--scenario SCENARIO] --output-json OUTPUT_JSON --output-md OUTPUT_MD", "python -m scripts.report_experiment_costs --help", "Summarize saved Gemini receipts and label projections without reading secrets."],
+["Study utilities", "reproduce_demo.py", "python -m scripts.reproduce_demo [-h] [--output OUTPUT] [--pause-after-first]", "python -m scripts.reproduce_demo --help", "Pause and resume a scripted R0, R1 and R2 puzzle with real checks."],
+["Study utilities", "run_alias_validation_plan.py", "python -m scripts.run_alias_validation_plan [-h] --plan PLAN --output OUTPUT", "python -m scripts.run_alias_validation_plan --help", "Run one hash-bound alias validation plan in a fresh isolated workspace."],
+["Study utilities", "run_cluster_experiment.py", "python -m scripts.run_cluster_experiment [-h] --plan PLAN --key-file KEY_FILE [--workers WORKERS]", "python -m scripts.run_cluster_experiment --help", "Launch a prepared cluster queue with a key file. Can incur model charges."],
+["Study utilities", "run_original_micro.py", "python -m scripts.run_original_micro [-h] [--catalog CATALOG] --output OUTPUT [--model MODEL] [--libraries LIBRARIES [LIBRARIES ...]] [--sample SAMPLE] [--repairs {0,1,2}] [--scan | --prepare | --run]", "python -m scripts.run_original_micro --help", "Scan, prepare or run the Original native API batch. --run can incur charges."],
+["Study utilities", "run_readme_generation.py", "python -m scripts.run_readme_generation [-h] [--catalog CATALOG] --output OUTPUT [--libraries LIBRARIES [LIBRARIES ...]] [--model MODEL] [--reuse-from REUSE_FROM] [--scope {surface,manifest}] [--sample SAMPLE] [--prepare | --run]", "python -m scripts.run_readme_generation --help", "Prepare or author D1 across a library catalog. --run can incur charges."],
+["Study utilities", "run_source_hint_authoring.py", "python -m scripts.run_source_hint_authoring [-h] (--send | --prepare-candidate) --readiness READINESS [--request REQUEST] [--provider-command PROVIDER_COMMAND [PROVIDER_COMMAND ...]] [--authoring-result AUTHORING_RESULT] --output OUTPUT [--timeout-seconds TIMEOUT_SECONDS]", "python -m scripts.run_source_hint_authoring --help", "Prepare one candidate or send a reviewed request. Sending can incur model charges."],
+["Study utilities", "run_source_hint_controls.py", "python -m scripts.run_source_hint_controls [-h] (--run | --verify VERIFY) [--proposal PROPOSAL] [--plan PLAN] [--output OUTPUT]", "python -m scripts.run_source_hint_controls --help", "Run or verify four paired controls for a source-hint candidate."],
+["Study utilities", "run_study.py", "python scripts/run_study.py [-h] (--config CONFIG | --resume) --output OUTPUT [--execute] [--max-units MAX_UNITS] [--retry-provider]", "python scripts/run_study.py --help", "Freeze, pause and resume a portable study. --execute permits model use."],
+["Study utilities", "trace_original_micro.py", "python -m scripts.trace_original_micro [-h] [--library {demo,rdpro}] [--api API] [--catalog CATALOG] [--live] [--model MODEL] [--output OUTPUT] [--repairs {0,1,2}] [--fail] [--pause]", "python -m scripts.trace_original_micro --help", "Inspect native prompts and assertions. Only --live can use Gemini."],
+["Study utilities", "trace_view.py", "python -m scripts.trace_view [-h] --run RUN [--output OUTPUT]", "python -m scripts.trace_view --help", "Build a local evidence viewer."],
+["Study utilities", "verify_source_snapshots.py", "python -m scripts.verify_source_snapshots [-h] --study STUDY --expected-trees EXPECTED_TREES [--libraries LIBRARIES [LIBRARIES ...]] [--sedona-archive SEDONA_ARCHIVE] [--apply]", "python -m scripts.verify_source_snapshots --help", "Audit exact upstream snapshot trees."]];
+const recipe=select('#recipe');
+const modes=list('#cli .mode');
+const finder=select('#cli .finder');
+function renderRecipe(){
+  list('#cli .lesson').forEach(el=>el.hidden=el.id!==recipe.value);
+  const number=+recipe.value.slice(6);
+  put('#guideNote',number<5
+    ? 'Sections 1–4 form one offline sequence. Use the same terminal. Section 3 creates a local demo repository.'
+    : 'Templates for configured studies. Replace paths first. Review model access, Git changes and execution permissions before running.');
+  select('#guideNote').classList.toggle('warn',number>=5);
+}
+function findCommands(){
+  const words=select('#query').value.toLowerCase().trim().split(/\s+/);
+  const group=select('#group').value;
+  const index=select('#matches');
+  index.replaceChildren();
+  for(const [category,name,usage,command,reason] of entries){
+    if(group && category!==group)continue;
+    const content=[name,category,usage,command,reason].join(' ').toLowerCase().replaceAll('_','-');
+    if(!words.every(w=>content.includes(w.replaceAll('_','-'))))continue;
+    const detail=document.createElement('details');
+    detail.className='hit';
+    const summary=document.createElement('summary');
+    summary.textContent=name;
+    const kind=document.createElement('small');
+    kind.textContent=category;
+    summary.append(kind);
+    const description=document.createElement('p');
+    description.className='minor';
+    description.textContent=reason;
+    const example=document.createElement('pre');
+    example.className='use';
+    example.textContent=usage;
+    const block=document.createElement('div');
+    block.className='cmd';
+    const help=document.createElement('pre');
+    help.textContent=command;
+    block.append(help);
+    addCopy(block);
+    detail.append(summary,description,example,block);
+    index.append(detail);
+  }
+  put('#matchCount',index.children.length+' of '+entries.length+' entries');
+}
+function chooseMode(search){
+  modes.forEach((el,i)=>el.setAttribute('aria-pressed',String(i===Number(search))));
+  finder.hidden=!search;
+  recipe.hidden=search;
+  select('#guideNote').hidden=search;
+  select('#lessons').hidden=search;
+  if(search){findCommands();select('#query').focus()}
+}
+modes[0].onclick=()=>chooseMode(false);
+modes[1].onclick=()=>chooseMode(true);
+select('#query').oninput=findCommands;
+select('#group').onchange=findCommands;
+recipe.onchange=renderRecipe;
+renderRecipe();
+
+
 select('#print').onclick=()=>window.print();
 window.addEventListener('hashchange',showChapter);
 showRound(0);showChapter();document.body.classList.add('js');
