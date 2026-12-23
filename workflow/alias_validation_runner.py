@@ -12,6 +12,7 @@ import time
 from typing import Any
 
 from .alias_salvage import RECEIPT_SCHEMA, _canonical_bytes, _file_binding, _read_json, _verify_binding
+from .execution import checker_environment
 
 
 PLAN_SCHEMA = "aideal.alias-executable-validation-plan/v1"
@@ -57,9 +58,8 @@ def run_validation_plan(plan_path: Path, output: Path) -> dict[str, Any]:
     if plan.get("schema") != PLAN_SCHEMA:
         raise ValueError("Unsupported alias validation plan schema")
     proposal_path = _verify_binding(plan.get("proposal"), base=plan_path.parent)
-    selected_path = _verify_binding(plan.get("selected_manifest"), base=plan_path.parent)
-    ledger_path = _verify_binding(plan.get("ledger"), base=plan_path.parent)
-    source_path = _verify_binding(plan.get("source_artifact"), base=plan_path.parent)
+    for field in ("selected_manifest", "ledger", "source_artifact"):
+        _verify_binding(plan.get(field), base=plan_path.parent)
     proposal = _read_json(proposal_path)
     alias_binding = (proposal.get("artifacts") or {}).get("alias")
     if (not isinstance(alias_binding, dict)
@@ -135,7 +135,7 @@ def run_validation_plan(plan_path: Path, output: Path) -> dict[str, Any]:
             cwd.mkdir(parents=True, exist_ok=True)
             started = time.monotonic()
             process = subprocess.run(argv, cwd=cwd, text=True, capture_output=True,
-                                     timeout=timeout, shell=False)
+                                     timeout=timeout, shell=False, env=checker_environment())
             elapsed = time.monotonic() - started
             passed = (process.returncode == 0
                       and (not spec["marker"] or spec["marker"] in process.stdout))

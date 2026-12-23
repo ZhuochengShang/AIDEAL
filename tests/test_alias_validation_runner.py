@@ -1,6 +1,5 @@
 import hashlib
 import json
-from pathlib import Path
 import sys
 
 from workflow.alias_validation_runner import COMMAND_CHECKS, PLAN_SCHEMA, run_validation_plan

@@ -1,5 +1,4 @@
 """Offline source-origin contracts; fixture text is parsed, never imported."""
-from copy import deepcopy
 import hashlib
 from pathlib import Path
 import sys

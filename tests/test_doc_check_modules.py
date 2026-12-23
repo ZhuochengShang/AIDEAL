@@ -351,6 +351,7 @@ class DocCheckModuleTests(unittest.TestCase):
                 self.cfg, [ApiEntry('f', '', '', 'Return input.')], 0, 42, 'original',
                 show_code=True, max_fix_rounds=2)
         self.assertEqual(3, model.call_count)
+        self.assertEqual(3, execute.call_count)
         self.assertIn('Use `f` as the exact test label', model.call_args_list[0].args[-1])
         self.assertIn('skipped or unverifiable', model.call_args_list[1].args[-1])
         self.assertEqual(2, report['metrics']['f']['pass_round'])

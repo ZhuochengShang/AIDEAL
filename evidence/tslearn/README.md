@@ -19,6 +19,6 @@ The independent check computed the two closest training series with Euclidean di
 
 The first neighbor for each query depended on the data assumption. Appending zeros returned indices **7, 1, 5, 1**. Repeating the final value returned **7, 0, 6, 3**. Zero padding makes the input executable. A developer still needs to decide whether zeros represent the missing observations. This proposal alone supplies no estimate of an improvement in task success.
 
-The frozen evaluation scores remain unchanged. A validated exception message does not count as an evaluated configuration. The four hint configurations require separate trials under original and generated documentation, each with and without aliases.
+## Subsequent evaluation
 
-The offline launcher verified both isolated runtime copies and all four configurations on the same 354 targets each. This covered 1,416 planned trials with zero audience calls and zero measured outcomes.
+The offline checks above preceded the [December 22 evaluation](../native-2026-12-22/). All four settings with hints completed 354 trials each. Screening removed the same two internal helpers from every tslearn condition. Among 352 eligible APIs, hints alone passed on 281, README plus hints on 289, aliases plus hints on 282 and all three resources on 281. Original passed on 292. Offering a hint does not guarantee that a trial triggers the exception.

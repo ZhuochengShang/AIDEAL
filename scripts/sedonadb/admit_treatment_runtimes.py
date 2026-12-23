@@ -17,7 +17,7 @@ import shutil
 import subprocess
 import time
 
-from workflow.ablation import digest, load, verify_artifact
+from workflow.ablation import digest, load
 from workflow.source_hint_controls import verify_source_hint_controls
 from scripts.sedonadb.build_treatment_runtimes import bind, sha, tree_digest
 from scripts.sedonadb.python_entrypoint import (

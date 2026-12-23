@@ -17,10 +17,9 @@ import json
 import os
 from pathlib import Path
 import subprocess
-import sys
 import time
 
-from workflow.ablation import bind, bytes_sha256, digest, load, seal_record, verify_artifact
+from workflow.ablation import bind, bytes_sha256, seal_record
 from workflow.execution import atomic_json, ownership
 from workflow.source_hint_authoring import prepare_source_hint_candidate
 from workflow.source_hint_controls import _open_proposal, validate_source_hint_controls

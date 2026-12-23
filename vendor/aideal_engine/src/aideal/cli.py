@@ -477,7 +477,6 @@ def _run(argv: list[str] | None = None) -> int:
         from .readme_agent import surface_audit
         out = surface_audit(cfg)
         if args.out:
-            from pathlib import Path as _P
             _p = (cfg.root / args.out).resolve()
             _p.parent.mkdir(parents=True, exist_ok=True)
             _p.write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")

@@ -43,6 +43,26 @@ class SharedEvaluationTests(unittest.TestCase):
                 with patch.object(old, function) as replacement:
                     self.assertIs(replacement, getattr(current, function))
 
+    def test_model_keeps_credentials_but_controls_and_checkers_never_receive_them(self):
+        credentials = {'GOOGLE_API_KEY': 'fake', 'GEMINI_API_KEY': 'fake',
+                       'GOOGLE_APPLICATION_CREDENTIALS': 'fake', 'OPENAI_API_KEY': 'fake',
+                       'SYNTHETIC_API_TOKEN': 'fake', 'SYNTHETIC_ACCESS_TOKEN': 'fake',
+                       'SYNTHETIC_SECRET_ACCESS_KEY': 'fake'}
+        for mode in ('readme', 'condition'):
+            with self.subTest(mode=mode), redirect_stdout(io.StringIO()), \
+                    patch.dict(os.environ, credentials, AIDEAL_TEST_RUNTIME='kept'):
+                fixture, _, run, arm = self.fixture(mode)
+                # Check inside the child processes so this covers both controls and trials.
+                for script, expected in ((fixture.model, 'fake'), (fixture.adapter, None)):
+                    script.write_text("import os\nassert os.getenv('AIDEAL_TEST_RUNTIME') == 'kept'\n"
+                                      f"assert all(os.getenv(k) == {expected!r} for k in {list(credentials)!r})\n"
+                                      + script.read_text())
+                study = fixture.freeze()
+                output = fixture.root / 'run'
+                run(study, output, condition=arm, max_units=1)
+                self.assertIn(load(next(output.glob('*/*/result.json')))['status'], ('pass', 'fail'))
+                self.assertEqual('fake', os.environ['GEMINI_API_KEY'])
+
     def test_changed_shared_runner_rejects_both_protocols_before_commands(self):
         for mode in ('readme', 'condition'):
             with self.subTest(mode=mode), redirect_stdout(io.StringIO()):
@@ -79,6 +99,32 @@ print(json.dumps(result))
                 self.assertIn('controller', result['message'].lower())
                 self.assertEqual(0, result['calls'])
                 self.assertFalse(result['output_exists'])
+
+    def test_interrupted_attempts_require_their_original_identity_and_context(self):
+        for mode in ('readme', 'condition'):
+            with self.subTest(mode=mode), redirect_stdout(io.StringIO()):
+                fixture, module, run, arm = self.fixture(mode)
+                study = fixture.freeze()
+                output = fixture.root / 'run'
+                run(study, output, condition=arm, max_units=1)
+                # Emulate a stop before result.json, with the first response saved.
+                result = next(output.glob('*/*/result.json'))
+                result.unlink()
+                identity = output / 'identity.json'
+                original = identity.read_bytes()
+                identity.unlink()
+                with patch.object(module, '_request_solution') as provider:
+                    with self.assertRaisesRegex(ValueError, 'lack identity.json'):
+                        run(study, output, condition=arm)
+                    self.assertFalse(identity.exists())
+                    identity.write_bytes(original)
+                    receipt = result.parent / ('documentation_exposure.json' if mode == 'readme'
+                                               else 'round_00/context_exposure.json')
+                    receipt.write_text('{}')
+                    with self.assertRaisesRegex(ValueError, 'differs from the frozen prompt'):
+                        run(study, output, condition=arm)
+                    self.assertEqual('{}', receipt.read_text())
+                    provider.assert_not_called()
 
     def test_output_review_hold_blocks_both_protocols_before_provider_or_output(self):
         for mode in ('readme', 'condition'):

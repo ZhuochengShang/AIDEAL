@@ -1,6 +1,6 @@
 # SedonaDB SQL evaluation
 
-The [published comparison](../../evidence/native-2026-12-21/) covers **217
+The [published comparison](../../evidence/native-2026-12-22/) covers **217
 SQL targets across eight configurations**. Python runs the generated checks
 against SedonaDB's SQL interface. Rust implements the engine. The registry,
 documentation inventory and selected targets count different things.

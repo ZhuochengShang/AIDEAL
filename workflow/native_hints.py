@@ -361,7 +361,8 @@ def validate_native_hints(proposal_path, plan_path, output):
     with ownership(output):
         for hint, role, variant, request in requests:
             directory = output / hint['evidence_id'] / role / variant
-            process = invoke(plan['adapter']['command'], request, directory, plan['adapter']['timeout_s'])
+            process = invoke(plan['adapter']['command'], request, directory,
+                             plan['adapter']['timeout_s'], checker=True)
             payloads[(hint['evidence_id'], role, variant)] = _payload(process, request)
             record = {'case_id': hint['evidence_id'], 'role': role, 'variant': variant,
                       'request': bind(directory / 'request.json'), 'process': bind(directory / 'process.json')}

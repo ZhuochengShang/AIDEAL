@@ -24,7 +24,7 @@ import xml.etree.ElementTree as ET
 
 
 SCOPES = ('workflow', 'vendor/aideal_engine/src/aideal', 'scripts', 'tests',
-          'studies/sedonadb', 'studies/historical')
+          'studies', 'notebooks')
 
 
 def check(root, output, tests=False):
@@ -52,6 +52,13 @@ def check(root, output, tests=False):
     for key in list(environment):
         if key in git_overrides or re.fullmatch(r'GIT_CONFIG_(?:KEY|VALUE)_\d+', key):
             environment.pop(key, None)
+    # Synthetic Git repositories should work on a clean computer with no global
+    # author name, signing keys or hooks. Never write to the user's Git settings.
+    git_config = output / 'fixture.gitconfig'
+    git_config.write_text('[user]\n    name = AIDEAL tests\n    email = tests@example.invalid\n',
+                          encoding='utf-8')
+    environment.update(GIT_CONFIG_GLOBAL=str(git_config), GIT_CONFIG_NOSYSTEM='1',
+                       GIT_TERMINAL_PROMPT='0', PYTEST_DISABLE_PLUGIN_AUTOLOAD='1')
     records = []
 
     def run(name, command, timeout=60, extra_env=None):
@@ -70,8 +77,8 @@ def check(root, output, tests=False):
         record = {'name': name, 'status': status, 'returncode': code,
                   'seconds': round(time.monotonic() - started, 3),
                   'command': command, 'log': log.name}
-        if name == 'python_tests':
-            receipt = output / 'python-tests.xml'
+        if name.endswith('_tests') and name != 'code_map_tests':
+            receipt = output / (name.replace('_', '-') + '.xml')
             record.update(tests_run=None, tests_skipped=None, tests_failed=None, tests_errors=None)
             if receipt.is_file():
                 try:
@@ -87,6 +94,8 @@ def check(root, output, tests=False):
                 record['status'] = 'error'
         records.append(record)
         print(name + ': ' + record['status'], flush=True)
+        if record['status'] != 'pass':
+            print('  See ' + str(log), flush=True)
 
     files = sorted({p for scope in SCOPES for p in (root / scope).rglob('*.py')
                     if '__pycache__' not in p.parts})
@@ -114,8 +123,16 @@ def check(root, output, tests=False):
     if tests:
         # Pytest discovers both function tests and unittest classes. A JUnit
         # receipt keeps failures, skipped checks and setup errors distinct.
-        run('python_tests', [sys.executable, '-m', 'pytest', '-q', '-p', 'no:cacheprovider',
-                             'tests', '--junitxml=' + str(output / 'python-tests.xml')], 1800)
+        # Run study-specific suites separately. Some study modules have the same
+        # names, and a prior import must never change which code another suite tests.
+        suites = [('python_tests', 'tests'), ('followup_tests', 'studies/followups'),
+                  ('revision_tests', 'scripts/revision_followup')]
+        for name, directory in suites:
+            if directory != 'tests' and not (root / directory).is_dir():
+                continue
+            receipt = output / (name.replace('_', '-') + '.xml')
+            run(name, [sys.executable, '-m', 'pytest', '-q', '-rs', '--tb=short',
+                       '-p', 'no:cacheprovider', directory, '--junitxml=' + str(receipt)], 1800)
         node = shutil.which('node')
         if node:
             code_map_dir = output / 'code_map'

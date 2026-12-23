@@ -1,6 +1,5 @@
 """Analyze separately exported third repairs and RDPro independent task results."""
 import argparse
-import sys
 from collections import Counter, defaultdict
 from itertools import combinations
 from pathlib import Path

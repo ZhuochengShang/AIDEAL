@@ -340,7 +340,8 @@ class NativeR0EvidenceTests(unittest.TestCase):
         self.assertEqual(0,call.call_count);self.assertEqual(0,outcome['llm_calls'])
 
     def test_resumed_checkpoint_keeps_prior_provider_failure_and_prior_run_id(self):
-        old = self.add_attempt('python:lib.f',provider='error'); self.save()
+        self.add_attempt('python:lib.f', provider='error')
+        self.save()
         checkpoint=self.run/'execution/comprehension_progress.jsonl'
         old_lines=checkpoint.read_text()
         # Native resume may replace the result metric while preserving the old

@@ -16,15 +16,19 @@ layers separate removes most of the apparent complexity.
 
 We evaluate one interface per library. RDPro uses the Scala raster API. The public results retain the earlier scope in the [prior release](https://github.com/ZhuochengShang/AIDEAL/tree/3c84f41df82f365e8741c3a5d7e955046b07d6d5).
 
-| Bank | Selected APIs |
-|---|---:|
-| RDPro Scala | 261 |
-| Thumbnailator | 221 |
-| SedonaDB | 217 |
-| mir_eval | 178 |
-| MDAnalysis | 1,514 |
-| tslearn | 354 |
-| Total | 2,745 |
+| Interface | Scheduled | Eligible in every condition |
+|---|---:|---:|
+| RDPro Scala | 261 | 261 |
+| Thumbnailator Java | 221 | 221 |
+| SedonaDB SQL | 217 | 217 |
+| mir_eval Python | 178 | 178 |
+| MDAnalysis Python | 1,514 | 1,482 |
+| tslearn Python | 354 | 352 |
+| **Total** | **2,745** | **2,711** |
+
+We applied the same eligibility screen to every condition. The 34 exclusions
+remove 272 scheduled trials. An eligible program that fails to verify its result
+stays in the denominator and earns no credit.
 
 ## 2. Use unambiguous names
 
@@ -58,17 +62,18 @@ This is a two by two by two factorial design over three independent factors.
 2. Aliases are absent or present.
 3. Embedded hints are absent or present.
 
-Six libraries and eight configurations give 48 planned comparisons and
-21,960 potential trials across 2,745 selected APIs. The [December 21 snapshot](../evidence/native-2026-12-21/)
-covers 43 verified comparisons and 20,283 trials. The five remaining
-comparisons have no score.
+The [completed study](../evidence/native-2026-12-22/) covers six libraries and
+eight configurations. We scheduled 21,960 trials and report the same 2,711
+eligible APIs under all eight conditions, for 21,688 trials. Each trial can
+contain up to three programs. The earlier [partial snapshot](../evidence/native-2026-12-21/)
+remains available for comparison.
 
 ## 3. What one experiment cell means
 
 One cell fixes both a library bank and one resource configuration.
 
 For example, the cell `MDAnalysis, D1 plus Alias` contains all 1,514 selected
-MDAnalysis APIs. A cell becomes complete only after every selected API reaches
+MDAnalysis APIs. Its reported score uses the 1,482 eligible APIs. A cell becomes complete only after every selected API reaches
 a terminal outcome and the completion receipt contains no unresolved provider
 or infrastructure outcome.
 
@@ -152,7 +157,7 @@ configuration starts fresh programs. SedonaDB treatment development used
 earlier failures from this same API set, so the comparison measures adaptation
 to these APIs. It does not establish performance on unseen tasks.
 
-The correct order is:
+The SQL adapter follows this order.
 
 ```text
 SQL API -> exact Rust registration/error site -> propose treatment
@@ -212,6 +217,12 @@ The [RDPro Scala replication](../evidence/rdpro-scala/) evaluated 20 tasks
 with independent checks. The agent passed 9 using the original documentation,
 9 using D1 and 13 using D2. These 20 tasks do not measure the entire 261-API
 inventory.
+
+The [expanded revision workflow](../scripts/revision_followup/README.md)
+develops examples across all 2,711 eligible APIs. It evaluates D1 and D2 with
+fresh first attempts and reports the 78 fixed tasks separately. The source
+release includes offline tests of this workflow. The 20-task result above
+belongs to the earlier RDPro study.
 
 ## 9. Native acceptance and independent tasks are different studies
 

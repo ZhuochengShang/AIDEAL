@@ -3,7 +3,6 @@ from contextlib import ExitStack
 import json
 import os
 from pathlib import Path
-import re
 import shlex
 import shutil
 import subprocess
@@ -124,6 +123,7 @@ class NativeExecutionContractTests(unittest.TestCase):
                         stack.enter_context(patch('aideal.readme_agent.public_api_details', return_value=[]))
                         result = _comprehension_execute(cfg, [ApiEntry(x, '', '', 'Use the function.') for x in ['f', 'g']],
                                                         0, 42, 'original', show_code=True, max_fix_rounds=1)
+                    self.assertEqual(provider.call_count, len(snippets))
                     self.assertEqual(result['score'], 1)
                     self.assertEqual(result['metrics']['f']['pass_round'], 1)
                     self.assertEqual(result['metrics']['g']['pass_round'], 0)

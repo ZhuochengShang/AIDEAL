@@ -19,7 +19,7 @@ def digest(path):
 def inspect_runtime(fixtures=None):
     from sedona_runtime import TrackedContext, initialize_sedona, native_runtime_identity
     sedonadb = initialize_sedona()
-    import sedonadb._lib
+    from sedonadb import _lib
     sd = sedonadb.connect()
     scalar = sorted(n for n in set(sd._impl.list_scalar_udfs())
                     if n.startswith(("st_", "rs_", "s2_", "sd_")))
@@ -86,7 +86,7 @@ def inspect_runtime(fixtures=None):
             packages[name] = None
     return {"package_versions": packages, "python": sys.version,
             "executable": str(Path(sys.executable).resolve()),
-            "extension": digest(sedonadb._lib.__file__),
+            "extension": digest(_lib.__file__),
             "native_dependencies": native_runtime_identity(),
             "features": sedonadb.__features__, "scalar_names": scalar,
             "aggregate_names": aggregate, "operator_smokes": checks,

@@ -1,19 +1,28 @@
 # Reproducing AIDEAL experiments
 
-Step 1 requires a separately exported study package with `SCOPE.json`, `data/` and `reports/`. In a source checkout, start at Step 2 for the demo or use `python3 scripts/native_metrics.py` for the published summaries.
+Start at the root of a Git checkout with Python 3.10 or later on macOS or Linux. Follow the [first-run instructions](../EXPERIMENT_GUIDE.md) to create a virtual environment. Keep the project and interpreter in the same locations until the study finishes.
 
-Run commands in the extracted `AIDEAL` directory. The examples use a macOS or Linux terminal, Python 3.10 or later, and a writable local working directory. Use the same directory in a VS Code terminal. Keep the working directory and interpreter in place until a run ends.
-
-| If you want to… | Start with | Access needed |
+| Goal | Start with | Required inputs |
 |---|---|---|
-| See the results immediately | Open `reports/native/index.html` | A browser |
-| Recalculate the measured results | Step 1 | Python, no account |
+| Inspect the public results | Open `docs/public-dashboard.html` locally | Browser |
+| Recompute the paired results | Step 1 | Public evidence in this checkout |
 | Watch a program fail, repair and resume | Steps 2 and 3 | Python and PyYAML |
-| Run your own library study | Steps 4 and 5 | Trusted project configuration, build, checker and model adapter |
+| Run your own library study | Steps 4 and 5 | Trusted configuration, build, checker and model adapter |
 
-**Scope.** Read `SCOPE.json` for the exact number of completed configurations and follow-ups in this copy. The package provides the measured attempt tables, a working small example, the evaluator and the reporting scripts. It excludes credentials, private answer files, lab runtimes and raw provider logs. Recomputing a table from saved observations is reproducible offline. Regenerating every original model response requires additional inputs and can yield different results.
+## 1. Verify results offline
 
-## 1. Verify the package and rebuild the figures
+```sh
+python3 scripts/native_metrics.py
+python3 scripts/discovery_metrics.py
+python3 scripts/public_dashboard.py --output .local/results.html
+```
+
+These commands use the reviewed exports. They do not regenerate programs. [Review the trial outcomes](../evidence/native-2026-12-22/) to check the denominator and first passing round for each API. Full execution replay requires the private inputs, runtime and original model records.
+
+<details>
+<summary>Optional separate package with recorded attempts</summary>
+
+Only follow this section inside an exported package containing `SCOPE.json`, `data/` and `reports/`. Check `SCOPE.json` for trial coverage. A source checkout uses the commands above.
 
 ```sh
 python3 -B scripts/verify_bundle.py
@@ -40,6 +49,8 @@ No output means the two files agree. The checksum command detects changes agains
 
 The same command also rebuilds `third/index.html` and `rdpro/index.html` when their data files are included. An absent follow-up has no reported score. To rebuild only the main comparison, use `python3 -B scripts/analyze_results.py --native data --output .local/main`.
 
+</details>
+
 ## 2. Run an offline experiment
 
 Create an isolated environment once. On later visits activate it again.
@@ -53,7 +64,7 @@ python -B scripts/reproduce_demo.py --output .local/demo --pause-after-first
 
 The demo supplies scripted answers to the shared evaluation loop. It makes no model calls. The checker evaluates a restricted arithmetic expression on three inputs and verifies the requested API invocation. Before generation, each of two tasks must accept correct code and reject both an incorrect answer and a correct answer that bypasses the API.
 
-The first task asks how many tiles cover an image. A 9 by 5 image with 4 by 4 tiles needs three columns and two rows, or six tiles. The first program divides total area by tile area. The first repair adds the two counts. The second repair multiplies them. The expected trace is `R0 fail -> R1 fail -> R2 pass`. The pause occurs after this entire task.
+The first task asks how many tiles cover an image. A 9 by 5 image with 4 by 4 tiles needs three columns and two rows, or six tiles. The first program passes the area to a function that expects a length, so it rounds up 45 divided by 4 and returns 12. The first repair adds the two counts and returns 5. The second repair multiplies them and returns 6. The expected trace is `R0 fail -> R1 fail -> R2 pass`. The pause occurs after this entire task.
 
 ```sh
 T=".local/demo/results/Original README/synthetic_grid--synthetic_01"
@@ -172,16 +183,16 @@ In a fresh `d2_followup` configuration, add the D2 freeze path, exact original, 
 
 ## Source versions and study scope
 
-The main comparison uses 2,745 API targets. The links identify the project repositories. A branch tip can move. To repeat a measured run, use its recorded source revision, runtime, API manifest, documents and treatment artifacts. The launch fingerprints in this package identify the evidence used for analysis. They are not Git commit IDs.
+After screening 2,745 scheduled targets, the main comparison uses 2,711 eligible APIs under every condition. The links identify the project repositories. A branch tip can move. To repeat a measured run, use its recorded source revision, runtime, API manifest, documents and treatment artifacts. The launch fingerprints in this package identify the evidence used for analysis. They are not Git commit IDs.
 
-| Source | Version | Interface | Targets |
-|---|---|---|---:|
-| [RDPro](https://github.com/ZhuochengShang/AIDEAL-RDPro) | 0.10.1 | Scala | 261 |
-| [SedonaDB](https://github.com/ZhuochengShang/AIDEAL-SedonaDB) | 0.5.0 | SQL | 217 |
-| [MDAnalysis](https://github.com/ZhuochengShang/AIDEAL-MDAnalysis) | 2.11.0 | Python | 1,514 |
-| [tslearn](https://github.com/ZhuochengShang/AIDEAL-tslearn) | 0.10.0 | Python | 354 |
-| [mir_eval](https://github.com/ZhuochengShang/AIDEAL-mir_eval) | 0.8.2 | Python | 178 |
-| [Thumbnailator](https://github.com/ZhuochengShang/AIDEAL-Thumbnailator) | 0.4.21 | Java | 221 |
+| Source | Version | Interface | Scheduled | Eligible |
+|---|---|---|---:|---:|
+| [RDPro](https://github.com/ZhuochengShang/AIDEAL-RDPro) | 0.10.1 | Scala | 261 | 261 |
+| [SedonaDB](https://github.com/ZhuochengShang/AIDEAL-SedonaDB) | 0.5.0 | SQL | 217 | 217 |
+| [MDAnalysis](https://github.com/ZhuochengShang/AIDEAL-MDAnalysis) | 2.11.0 | Python | 1,514 | 1,482 |
+| [tslearn](https://github.com/ZhuochengShang/AIDEAL-tslearn) | 0.10.0 | Python | 354 | 352 |
+| [mir_eval](https://github.com/ZhuochengShang/AIDEAL-mir_eval) | 0.8.2 | Python | 178 | 178 |
+| [Thumbnailator](https://github.com/ZhuochengShang/AIDEAL-Thumbnailator) | 0.4.21 | Java | 221 | 221 |
 
 The active RDPro study uses Scala. Thumbnailator uses Java. Keep native acceptance, independent microbenchmarks, puzzles, third repairs and documentation revisions in distinct tables. Different bank sizes mean that pooled and equally weighted results answer different questions.
 

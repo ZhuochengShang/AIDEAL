@@ -108,6 +108,15 @@ print(json.dumps({'code': 'correct' if 'TREATMENT_GOOD' in r['prompt'] else 'wro
         self.assertEqual(2, len(result['paired_comparisons']))
         self.assertFalse((self.root / 'pair-run/Repaired README').exists())
 
+    def test_checker_feedback_must_be_public_text_before_repair(self):
+        payload = dict(execution_pass=True, oracle_pass=False, target_reached=True)
+        for feedback in (None, {'private_expected': 'answer'}, 17):
+            with self.subTest(feedback=feedback):
+                result = {'status': 'ok', 'payload': dict(payload, public_feedback=feedback)}
+                self.assertIsNone(evaluation_setup.verified_outcome(result))
+        # Omission is supported. The runner supplies a fixed public message.
+        self.assertIs(evaluation_setup.verified_outcome({'status': 'ok', 'payload': payload}), False)
+
     def test_controls_reject_an_oracle_that_always_passes(self):
         self.adapter.write_text(self.adapter.read_text().replace("r['code']==expected", 'True'))
         with self.assertRaisesRegex(ValueError, 'Oracle controls failed'):

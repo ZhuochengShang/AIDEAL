@@ -28,7 +28,8 @@ class IncompleteEvaluationTests(unittest.TestCase):
 
     def test_all_generation_stops_never_execute_or_retry(self):
         variants = [('incomplete', {'code': 'correct', 'response_status': 'incomplete', 'incomplete_reason': 'max_output_tokens'}),
-                    ('empty', {'code': ''}), ('refusal', {'code': '', 'refusals': ['Cannot comply']}),
+                    ('empty', {'code': ''}), ('empty', {'code': '```python\n\n```', 'finish_reason': 'STOP'}),
+                    ('refusal', {'code': '', 'refusals': ['Cannot comply']}),
                     ('provider_failure', {'code': '', 'response_status': 'failed'})]
         for status, payload in variants:
             with self.subTest(status=status):

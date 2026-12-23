@@ -6,73 +6,19 @@ The default output is public-dashboard.html to protect private dashboards.
 Only the fixed field names and validated counts below reach the HTML.
 """
 import argparse
-import csv
 from pathlib import Path
 
-BANKS = ('RDPro Scala', 'SedonaDB', 'MDAnalysis', 'tslearn', 'mir_eval', 'Thumbnailator')
-FULL = ('SedonaDB', 'MDAnalysis', 'mir_eval', 'Thumbnailator')
-TOTAL = 'Four complete banks'
-LABEL = {'O': 'Original', 'R': 'Generated README', 'A': 'Aliases', 'H': 'Hints',
-         'RA': 'Generated + aliases', 'RH': 'Generated + hints', 'AH': 'Aliases + hints',
-         'RAH': 'Generated + aliases + hints'}
-ABSENT = {'tslearn': 'Prepared', 'RDPro Scala': 'In progress'}
-FIELDS = ('both', 'original_only', 'generated_only', 'neither')
+if __package__:
+    from .native_results import BANKS, LABEL, RELEASE, TOTAL, read_native, records
+else:
+    from native_results import BANKS, LABEL, RELEASE, TOTAL, read_native, records
+
 MODES = ('discovery', 'guided')
 
 
 def check(ok, message):
     if not ok:
         raise ValueError(message)
-
-
-def records(file, *keys):
-    rows = {}
-    with file.open(encoding='utf-8-sig', newline='') as f:
-        for row in csv.DictReader(f):
-            key = tuple(row[k] for k in keys)
-            check(key not in rows, f'Duplicate key in {file.name}')
-            rows[key] = row
-    return rows
-
-
-def native_records(file, *keys):
-    """Keep the six study interfaces when reading either version of the export."""
-    rows = records(file, *keys)
-    # Ignore only this retired interface. Other unknown names must fail the checks.
-    return {key: row for key, row in rows.items() if key[0] != 'RDPro Java'}
-
-
-def read_native(folder):
-    """Validate the December snapshot. Missing treatments never become zeros."""
-    rows = native_records(folder/'screened.csv', 'API set or subtotal', 'ID')
-    wanted = {(b, c) for b in (*BANKS, TOTAL) for c in LABEL
-              if b in (*FULL, TOTAL) or 'H' not in c or b == 'RDPro Scala' and c != 'RAH'}
-    check(rows.keys() == wanted, 'Unexpected set of completed conditions. Check the release date.')
-    n, passed = {}, {}
-    for (b, c), row in rows.items():
-        size = int(row['Screened APIs'])
-        first = tuple(int(row[k]) for k in ('R0', 'R1 first pass', 'R2 first pass'))
-        check(row['Condition'] == LABEL[c] and size == n.setdefault(b, size) and size > 0
-              and min(first) >= 0 and sum(first) == int(row['Screened passes by R2']) <= size,
-              f'Inconsistent screened counts for {b}, {c}')
-        passed[b, c] = first
-    check(n[TOTAL] == sum(n[b] for b in FULL), 'Incorrect four library subtotal')
-    for c in LABEL:
-        check(passed[TOTAL, c] == tuple(sum(passed[b, c][r] for b in FULL) for r in range(3)),
-              'Incorrect four library passes')
-    paired = native_records(folder/'coverage.csv', 'bank', 'match')
-    check(paired.keys() == {(b, m) for b in BANKS for m in ('yes', 'no')}, 'Incomplete API pair table')
-    wins = {}
-    for b in BANKS:
-        for match in ('yes', 'no'):
-            p = paired[b, match]
-            check(min(int(p[k]) for k in FIELDS) >= 0 and
-                  sum(int(p[k]) for k in FIELDS) == int(p['apis']), 'Incorrect coverage counts')
-        wins[b] = tuple(int(paired[b, 'yes'][k]) + int(paired[b, 'no'][k]) for k in FIELDS)
-        both, o, g, neither = wins[b]
-        check(sum(wins[b]) == n[b] and both + o == sum(passed[b, 'O'])
-              and both + g == sum(passed[b, 'R']), f'Incorrect pair totals for {b}')
-    return n, passed, wins
 
 
 def read_pilot(folder):
@@ -144,25 +90,28 @@ def comparison(n, passed, r):
 
 
 def condition_detail(b, n, passed):
+    """Highlight ties as well as outright leaders on the same screened API set."""
     rows = []
+    best = max(sum(passed[b, c]) for c in LABEL)
     for c, title in LABEL.items():
-        label = {'O':'Original only', 'A':'Original + aliases', 'H':'Original + hints',
-                 'AH':'Original + aliases + hints'}.get(c, title)
-        if (b, c) in passed:
-            x, y, z = passed[b, c]
-            rows.append([label, x, y, z, f'{x+y+z:,}', f'{(x+y+z)/n[b]:.1%}'])
-        else:
-            rows.append([label, '—', '—', '—', '—', ABSENT[b]])
-    title = 'Four libraries with all results' if b == TOTAL else b
-    reviewed = sum((b, c) in passed for c in LABEL)
-    progress = f'{reviewed} of {len(LABEL)} scored' if b != TOTAL else 'Matched comparison'
-    content = table(title, ['Resources', 'Initial', 'New at 1', 'New at 2', 'Total', 'Accepted'], rows)
-    return (f'<details><summary>{title} <small>{n[b]:,} APIs</small>'
+        x, y, z = passed[b, c]
+        count = x + y + z
+        rate = f'{count/n[b]:.1%}'
+        if count == best:
+            rate = f'<strong class="best">{rate}</strong>'
+        rows.append([title, f'{x:,}', f'{y:,}', f'{z:,}', f'{count:,}', rate])
+    progress = '8 of 8 scored' if b != TOTAL else 'Matched comparison'
+    content = table(b, ['Resources', 'Initial', 'New at 1', 'New at 2', 'Total', 'Accepted'], rows)
+    expanded = ' open' if b == TOTAL else ''
+    return (f'<details{expanded}><summary>{b} <small>{n[b]:,} APIs</small>'
             f'<span>{progress}</span></summary>{content}</details>')
 
 
 def render(evidence):
-    n, passed, wins = read_native(evidence/'native-2026-12-21')
+    native = read_native(evidence / RELEASE)
+    n = {**BANKS, TOTAL: sum(BANKS.values())}
+    passed, wins = native.first, native.compared
+    repairs, delivered, _ = native.hints
     pilot = read_pilot(evidence/'discovery-31')
     scala = read_replication(evidence/'rdpro-scala'/'tasks.csv')
     all_wins = tuple(map(sum, zip(*wins.values())))
@@ -175,10 +124,11 @@ def render(evidence):
                        f'+{len(on-off)} / −{len(off-on)}'])
     discovery = table('Corrected pilot by repair 2', ['Prompt', 'No aliases', 'Aliases', 'Gains / losses'], trials)
     rounds = ''.join(f'<div class="r{i}">{comparison(n, passed, i)}</div>' for i in range(3))
-    detail = ''.join(condition_detail(b, n, passed) for b in (*BANKS, TOTAL))
+    detail = ''.join(condition_detail(b, n, passed) for b in (TOTAL, *BANKS))
     count = sum(n[b] for b in BANKS)
     reviewed = sum((b, c) in passed for b in BANKS for c in LABEL)
     return PAGE.format(scala=scala, style=STYLE, rounds=rounds, detail=detail,
+                       repairs=repairs, delivered=delivered, persistent=native.persistent,
                        paired=paired, discovery=discovery, count=count, reviewed=reviewed,
                        planned=len(BANKS)*len(LABEL), both=all_wins[0], o=all_wins[1],
                        g=all_wins[2], none=all_wins[3])
@@ -208,6 +158,7 @@ h2 span{font-size:14px;color:var(--sea);vertical-align:middle;margin-right:12px}
 p,footer{color:var(--slate);font-size:15px}
 p+p{margin-top:10px}
 strong{color:var(--ink)}
+.best{color:var(--sea);background:var(--tint);padding:3px 6px;border-radius:4px}
 fieldset{margin:16px 0 0;min-width:0;padding:0;border:none}
 legend,caption,input{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 :focus-visible,input:focus-visible+label{outline:3px solid #ca7000;outline-offset:2px}
@@ -291,7 +242,7 @@ PAGE = """<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AIDEAL | Library readiness dashboard</title><style>{style}</style></head>
 <body><header><div>
-<div class="brand"><span class="logo">AIDEAL</span><time datetime="2026-12-21">Research snapshot · 21 December 2026</time></div>
+<div class="brand"><span class="logo">AIDEAL</span><time datetime="2026-12-22">Research snapshot · 22 December 2026</time></div>
 <h1>Library readiness for coding agents</h1>
 <p>Six libraries · {count:,} screened APIs · 31 discovery puzzles</p>
 <nav aria-label="Study sections"><a href="#docs">Documentation</a><a href="#resources">Configurations</a><a href="#scala">Scala example</a><a href="#pilot">Discovery</a></nav>
@@ -315,15 +266,15 @@ original documentation and {g:,} only with the generated README. Neither version
 credit from programs that report a skipped or unverifiable check.</p></details>
 </section>
 <section id="resources"><h2><span>02</span>What changes across the eight configurations?</h2>
-<p><strong>{reviewed} of {planned} configurations scored.</strong> Open a library to compare the original documentation
-and the generated README, each with four choices for aliases and error hints. The repair columns count new passes only.</p>
-<aside><strong>In progress</strong> · RDPro Scala with the generated README, aliases and hints.<br>
-<strong>Prepared</strong> · All four tslearn setups with hints passed offline checks. Evaluation has yet to begin.
-Dashes indicate missing scores.</aside>
+<p><strong>{reviewed} of {planned} configurations scored.</strong> README means generated documentation. Combined includes
+the generated README, aliases and hints. Other configurations keep the original documentation unless they name the README.</p>
+<p class="fine">The repair columns count new passes only. Bold percentages mark the highest acceptance rate in each table, including ties.</p>
 {detail}
-<p class="fine">The shared comparison includes SedonaDB, MDAnalysis, mir_eval and Thumbnailator.
-A configured hint can reach an agent only if the program triggers the corresponding exception.</p>
-<details><summary>tslearn · Why is the hint still a separate development result?</summary>
+<aside><strong>{persistent:,} APIs</strong> received no credit under any of the eight conditions.
+The agent writes its own checks here. The independent tasks below use fixed answers.</aside>
+<p class="fine">Hints appeared in {delivered:,} of {repairs:,} repair requests in the four hint conditions.
+The program must reach an exception that carries the hint. A compiler error can prevent that.</p>
+<details><summary>tslearn · Why can a validated hint still change the result?</summary>
 <p>Training series had 40 observations and queries had 32. The automatic correction appended eight zeros.
 All four checks passed on both versions. A separate distance check confirmed the computation on the padded data.
 Extending each series with its last observed value instead changed the closest neighbor for three of four queries.
@@ -365,6 +316,11 @@ if __name__ == '__main__':
     # A local study may already have a private dashboard at this path.
     if args.output.resolve().name.casefold() in {'dashboard.html', 'dashboard-archive.html'}:
         cli.error('DASHBOARD.html belongs to the private study. Choose public-dashboard.html.')
-    page = render(args.evidence)
+    if args.output.resolve().suffix.lower() not in {'.htm', '.html'}:
+        cli.error('Choose an HTML output file to keep the evidence files intact.')
+    try:
+        page = render(args.evidence)
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        cli.error(str(error))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(page, encoding='utf-8')

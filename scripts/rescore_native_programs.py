@@ -252,7 +252,7 @@ def run_program_case(source_result, api, destination, code_override=None, runtim
     write_once(physical / 'stdout.txt', out.encode())
     write_once(physical / 'stderr.txt', err.encode())
     merged = out + '\n' + err
-    success, failure = ex.get('success_marker', ''), ex.get('error_marker', '')
+    failure = ex.get('error_marker', '')
     check = ex.get('check_marker') or '__CHECK__'
     passed = native_check_passed(out, err, rc, api, ex)
     if violation:

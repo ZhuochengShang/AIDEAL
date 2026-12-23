@@ -1,7 +1,6 @@
 """Regression checks for cleanup, false success, and reusable adapter evidence."""
 import json
 import os
-from pathlib import Path
 import shlex
 import signal
 import subprocess

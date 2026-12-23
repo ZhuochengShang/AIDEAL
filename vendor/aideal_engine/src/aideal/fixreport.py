@@ -420,7 +420,7 @@ def render_markdown(run: dict, baseline: dict | None = None,
     # ---- clusters ----
     clusters = cluster_failures(run, top=top_clusters)
     if clusters:
-        L.append(f"## Failure clusters (one issue, many APIs)")
+        L.append("## Failure clusters (one issue, many APIs)")
         L.append("")
         L.append("_Current failures grouped by normalized error signature (identifiers "
                  "masked). Fixing the top cluster's root cause pays across all its APIs._")

@@ -1,0 +1,77 @@
+# README revision study
+
+This directory provides an **offline research reference** for the six-library revision study. You can test its decision rules, resume behavior, worker scheduling and scoring without a model or private data. For a complete runnable example from prompt to report, start with the [public walkthrough](../../EXPERIMENT_GUIDE.md).
+
+The candidate scheduler can start a library’s API comparison as soon as its revised document passes validation. The earlier measured release waits for all six libraries. Both keep independent evaluation behind a separate review of all six documents. Keep each release with its own inputs, execution records and budget ledger.
+
+## Try the offline checks
+
+From the repository root on macOS or Linux, use Python 3.10 or later with the [base requirements](../../requirements.txt).
+
+```sh
+python3 -B -m unittest discover -s scripts/revision_followup -p 'test_*.py'
+```
+
+The public suite uses temporary files, simulated responses and synthetic checker receipts. Two tests require the study owner's task bank and review artifacts. A fresh public checkout skips those two tests. No test needs an API key.
+
+To watch just the decision tests, use the following command. The verbose output names the rule each test checks.
+
+```sh
+python3 -B -m unittest discover -s scripts/revision_followup -p 'test_revision.py' -v
+```
+
+## How one API moves through the study
+
+```mermaid
+flowchart TD
+  D1[Generated README entry] --> A[Development program]
+  A --> B{Passes checks?}
+  B -->|Yes| K[Keep entry]
+  B -->|No| C{Repairs remaining?}
+  C -->|Yes| R[Repair the program with public feedback]
+  R --> B
+  C -->|No| F{Source supports a revision?}
+  F -->|No| K
+  F -->|Yes| V[Propose guidance and test three examples]
+  V -->|Rejected| K
+  V -->|Validated| U[Update the entry]
+  K --> D2[Assemble revised README in original API order]
+  U --> D2
+  D2 --> P[Compare D1 and D2 on fresh API examples]
+  D2 --> G[Verify all six documents and independent checks]
+  G --> T[Compare D1 and D2 on fixed tasks]
+```
+
+**Development.** The model writes one program (R0) and may repair that same program twice (R1 and R2). Each repair receives only its own preceding code and diagnostic alongside the original instructions. An unusable response stops the loop. Infrastructure failures require review. If three checked attempts fail and source evidence supports an edit, the author can propose new guidance and three examples. All three must run and pass, with at least two distinct observed values. The revised entry includes the first validated example.
+
+**Evaluation.** D1 is the generated document. D2 includes accepted edits. The study schedules two fresh first attempts per API and per independent task, one per document. Neither receives development code, prior answers or repairs. On the 2,711 APIs, the model chooses its example and check. On the 78 independent tasks, the worker supplies fixed inputs and expected outputs. Report these scores separately. Changes in outcomes on identical entries measure variation between runs.
+
+## Follow the implementation
+
+| Start here | What to inspect |
+|---|---|
+| [native.py](native.py) · [controls.py](controls.py) | Load the API list and README. Run one correct example and one deliberately wrong example per library. |
+| [revise.py](revise.py) · [grounding.py](grounding.py) | Read the development and author prompts, then follow `develop`, `author` and `revised_entry`. |
+| [worker_cache.py](worker_cache.py) · [isolated.py](isolated.py) | Recheck source and document identities for each attempt. Isolate the execution directory, allowed fixtures and output. |
+| [evaluate.py](evaluate.py) · [paired_preflight.py](paired_preflight.py) | Verify every edit and confirm that the selected README excerpt is the only change in a paired request. |
+| [holdout.py](holdout.py) · [independent.py](independent.py) | Screen for overlap. Verify the reference, wrong-output and missing-target controls. Grade trusted execution receipts. |
+| [continue_study.py](continue_study.py) · [meter.py](meter.py) | Coordinate up to three partitions of API pairs. Check exclusive ownership and shared spending reservations. |
+| [status.py](status.py) | Read completed development cases, frozen documents, API pairs, independent attempts and charges from a staged release. |
+
+## Reproduction boundary
+
+The public files omit the original inputs, hidden answers, model responses, pinned provider adapter, worker leases and executable runtimes. A Gemini key alone cannot run this study. The public [discovery protocol](../../studies/discovery_protocol/) supplies scoring for synthetic receipts. The measured task bank also requires the private discovery package. Fifteen JVM tasks reuse inputs from earlier puzzles with different goals. A compiled JVM call site alone cannot establish execution on every branch.
+
+The [runtime layout](runtime_layout.py) reads explicit absolute directories from a private `runtime.local.json`. The development manifest binds this file. Keep credentials outside it. A staged Linux copy needs the following dependencies.
+
+| Directory keys | Contents |
+|---|---|
+| `release`, `baseline`, `grounding` | Isolated study directory, pinned scheduler and renderer, source evidence by library |
+| `checker_source`, `review`, `jvm_kit` | Private checker package, reviewed tasks and compiled library kit |
+| `fixtures.<bank>` | One directory of declared inputs per library |
+| `jdk17`, `scala`, `classpath`, `jars` | Java and Scala toolchain, launcher, classpath manifest and Thumbnailator JAR |
+| `conda`, `launcher`, `sql`, `sql_venv`, `python_venv` | Interpreter and launcher environments, SQL runtime, SQL and Python library environments |
+
+The Linux executor also checks the pinned Bubblewrap binary and runtime dependencies. Missing controls, changed inputs and unresolved provider charges must be reconciled before continuing. To resume a prepared study, use its own controller and unchanged manifests. A saved program can be rechecked only when the request, response and settled ticket agree. Never substitute this candidate into an existing run.
+
+[Offline timing samples](offline_timings.csv) measure prompt preparation and isolated controls with zero provider calls. They do not measure paid end-to-end throughput.

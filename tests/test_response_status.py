@@ -4,7 +4,7 @@ from types import SimpleNamespace as NS
 import unittest
 
 from workflow.model_adapter import response_record as gemini_record
-from workflow.response_status import classify_record, solution_state
+from workflow.response_status import classify_record, solution_state, strip_code_fence
 
 
 class ResponseStateTests(unittest.TestCase):
@@ -24,6 +24,14 @@ class ResponseStateTests(unittest.TestCase):
     def test_legacy_empty_and_whitespace_are_not_executable(self):
         for code in ('', ' \n\t'):
             self.assert_state({'code': code}, 'empty', 'no_model_code')
+
+    def test_single_fence_is_unwrapped_before_checking_for_empty_code(self):
+        for code in ('```\n```', '```python\n  \n```', '```scala\r\n\r\n```'):
+            self.assert_state({'code': code, 'finish_reason': 'STOP'}, 'empty', 'no_model_code')
+        code = '```python\nprint(1)\n```'
+        self.assertEqual('print(1)', strip_code_fence(code))
+        multiple = code + '\n' + code
+        self.assertEqual(multiple, strip_code_fence(multiple))
 
     def test_openai_complete(self):
         self.assert_state({'code': 'print(1)', 'response_status': 'completed'},
@@ -69,6 +77,9 @@ class ResponseStateTests(unittest.TestCase):
 
     def test_provider_missing_completion_metadata_is_not_legacy(self):
         self.assert_state({'code': 'print(1)', 'completion_metadata_expected': True},
+                          'incomplete', 'missing_completion_metadata')
+        self.assert_state({'code': 'print(1)', 'completion_metadata_expected': True,
+                           'prompt_block_reason': 'BLOCKED_REASON_UNSPECIFIED'},
                           'incomplete', 'missing_completion_metadata')
 
     def test_preserves_partial_code_and_usage_does_not_trust_cached_state(self):

@@ -181,7 +181,6 @@ def _relevant_original_texts(cfg: AidealConfig, names: list[str], limit: int) ->
     # A ubiquitous constructor can otherwise fill the whole retrieval budget
     # with other APIs' examples before its own short contract is reached.
     from .api_registry import registered_sql_details
-    from pathlib import Path
     registered = registered_sql_details(cfg)
     if registered is not None:
         original_paths = {path.resolve() for path in cfg.original_readme_files}
@@ -284,7 +283,6 @@ def _comprehension_inventory(cfg: AidealConfig, doc_source: str,
         # BASELINE ARM: the repo's holistic agent guide (AGENTS.md) as the ONLY
         # context — the industry-standard single-file "how to work in this repo"
         # doc. Path from files.agents_doc (default AGENTS.md at project root).
-        from pathlib import Path
         rel = (cfg.raw.get("files", {}) or {}).get("agents_doc", "AGENTS.md")
         p = (cfg.root / rel)
         if not p.exists():
@@ -318,7 +316,7 @@ def _build_catalogue_context(cfg: AidealConfig):
     the SAME catalogue model `write_catalogue` renders, so the receiver line + the
     verified-sibling call pattern handed to the audience match the per-class files."""
     from .readme_agent import (_catalogue_model, _grounding_tiers, _exec_status_map,
-                               parse_readme, public_api_details)
+                               public_api_details)
     entries = _filled_entries(cfg)
     if not entries:
         return None

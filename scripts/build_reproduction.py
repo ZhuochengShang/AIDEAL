@@ -1,6 +1,5 @@
 """Build the portable study snapshot from public attempt tables and the evaluator."""
 import argparse
-import csv
 import hashlib
 import json
 import os

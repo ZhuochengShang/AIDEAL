@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 import yaml
 from aideal.config import load_config
-from workflow.ablation import bind,load
+from workflow.ablation import load
 from workflow.improvement_context import preview_improvements,_library_inputs,_qualified_library_definitions
 from workflow.improvement_context import _source_windows
 from workflow.improvement_batches import preview_library_improvements

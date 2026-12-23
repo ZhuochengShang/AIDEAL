@@ -1,6 +1,8 @@
 # AIDEAL experiment guide
 
-**[Results dashboard](https://zhuochengshang.github.io/AIDEAL/)** · [Design diagram](docs/AIDEAL_EXPERIMENT_DESIGN_EXPLAINED.md) · [Screening and scoring](evidence/native-2026-12-21/) · [Fixed tasks](docs/INDEPENDENT_BANKS.md)
+**[Results dashboard](https://zhuochengshang.github.io/AIDEAL/)** · [Design diagram](docs/AIDEAL_EXPERIMENT_DESIGN_EXPLAINED.md) · [Screening and scoring](evidence/native-2026-12-22/) · [Fixed tasks](docs/INDEPENDENT_BANKS.md)
+
+This guide starts with two tiny tasks. The same controller can later freeze and run your own comparisons. For a complete map of the repository, open the [code walkthrough](docs/CODE_REVIEW.md). For paper results, go straight to [the completed six-library study](evidence/native-2026-12-22/).
 
 ## 1. Trace one task offline
 
@@ -17,9 +19,9 @@ python -B scripts/reproduce_demo.py --output .local/demo --pause-after-first
 
 | Attempt | What the program tries | Checker |
 |---|---|---|
-| Initial (R0) | Divide image area by tile area | Fails on partial tiles |
-| First repair (R1) | Add the row and column counts | Fails |
-| Second repair (R2) | Multiply the two counts | Passes |
+| Initial (R0) | Treat 45 pixels as a length and round up 45 ÷ 4 | 12 tiles, fails |
+| First repair (R1) | Add 3 columns and 2 rows | 5 tiles, fails |
+| Second repair (R2) | Multiply 3 columns by 2 rows | 6 tiles, passes |
 
 The checker first runs a correct example, an incorrect example and a program that bypasses the required API. If these controls disagree with their expected outcomes, stop and check the setup. The pause occurs after the whole first task. To stop before each model request, set a breakpoint at `run_unit` in [the evaluation loop](workflow/evaluation_runner.py).
 
@@ -45,6 +47,16 @@ find .local/demo/results -path '*/provider_*/process.json' | wc -l
 
 Open `.local/demo/analysis/index.html`. The two tasks and two documents produce four trials and seven model responses. Repeating the demo command with the same output directory should leave seven responses. A changed task, prompt, model, evaluator or resource needs a separate run directory. Never reuse a previous success after changing its inputs.
 
+### Optional interactive trace of a native example
+
+The grid exercise uses an independent checker. To see the other evaluation path, run a tiny native Python example with scripted answers and real execution.
+
+```sh
+python scripts/trace_original_micro.py --library demo --output .local/native-demo
+```
+
+Open `.local/native-demo/TRACE.html`. Read the selected API, exact prompt, generated program, diagnostic and following repair. This example tests `double(3)`. The first two programs expect the wrong value. The second repair correctly expects 6. Add `--pause` with a fresh output directory to stop before each stage. Keep the HTML local because it includes full prompts, code and paths.
+
 ## 3. Follow the code
 
 | Step | Inspect | What to check |
@@ -64,9 +76,10 @@ For the library-specific native workflow, see the [native engine](vendor/aideal_
 ## 4. Read the results
 
 - **Original and generated README (D1).** We have 2,745 selected API targets. Screening excludes 34 targets with eligibility or setup issues and checks whether accepted programs ran a verifiable check. Compare the same 2,711 APIs under each document.
-- **Eight configurations.** Combine original or generated documentation with aliases off or on and hints off or on. Compare all eight only on the four complete libraries, covering 2,098 eligible APIs. Pending cells have no score. A validated hint is only useful if execution reaches it and the diagnostic is delivered.
+- **Eight configurations.** Combine original or generated documentation with aliases off or on and hints off or on. The [completed comparison](evidence/native-2026-12-22/Table-4-all-conditions.csv) contains 2,711 eligible APIs under all eight conditions. Its 21,688 trials cover all six libraries. A validated hint is only useful if execution reaches it and the diagnostic is delivered.
 - **Fixed tasks.** The [discovery protocol](studies/discovery_protocol/) shows how prompts and checkers are separated. The [31 discovery puzzles](evidence/discovery-31/) separately test whether naming an operation changes the effect of aliases. The [20 Scala tasks](evidence/rdpro-scala/) compare the original, generated and revised (D2) documentation. D2 is a new document. R2 is a repair of a program.
-- **Failures.** [Group by the first diagnostic](evidence/native-2026-12-21/failures_by_initial_error.csv). A program can change errors across attempts. The third repair was a separate follow-up.
+- **Revision.** The [expanded revision reference](scripts/revision_followup/README.md) separates development repairs from fresh evaluation. Compare the two documents at R0. Distinguish changed entries from unchanged text that may produce different programs on a second call.
+- **Failures before screening.** [Group by the first diagnostic](evidence/native-2026-12-21/failures_by_initial_error.csv). A program can change errors across attempts. The third repair was a separate follow-up. Do not divide these historical counts by the screened denominator.
 - **Round arithmetic.** Count a trial once, at its first pass. The cumulative numerator adds initial passes and new passes at each repair. Divide by all eligible trials. For the repair success rate, divide new passes by attempts in that round.
 
 ```sh

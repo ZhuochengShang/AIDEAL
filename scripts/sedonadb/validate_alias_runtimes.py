@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from argparse import ArgumentParser
-import hashlib
 import json
 import os
 from pathlib import Path

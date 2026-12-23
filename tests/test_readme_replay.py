@@ -2,7 +2,6 @@
 from copy import deepcopy
 import fcntl
 import json
-from pathlib import Path
 import unittest
 from unittest.mock import patch
 

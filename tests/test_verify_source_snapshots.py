@@ -1,7 +1,6 @@
 import hashlib
 import importlib.util
 from pathlib import Path
-import shutil
 import subprocess
 import tarfile
 import tempfile

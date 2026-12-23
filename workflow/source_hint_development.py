@@ -359,7 +359,7 @@ def validate_source_hint_development(proposal_path, plan_path, output):
                            'source_revision': proposal['baseline_revision'],
                            'checker_context_path': control['checker_context']['path']}
                 directory = output / evidence_id / role
-                process = invoke(command, request, directory, timeout)
+                process = invoke(command, request, directory, timeout, checker=True)
                 refs.extend(bind(directory / name) for name in ('request.json', 'process.json', 'stdout.txt', 'stderr.txt'))
                 payload, passed = _outcome(process)
                 if payload.get('request_sha256') != digest(request) or payload.get('source_revision') != proposal['baseline_revision']:

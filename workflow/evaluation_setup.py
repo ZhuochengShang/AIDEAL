@@ -254,6 +254,8 @@ def verified_outcome(process):
     keys = ('execution_pass', 'oracle_pass', 'target_reached')
     if process.get('cleanup_error') or process['status'] != 'ok' or not isinstance(p, dict) or any(type(p.get(k)) is not bool for k in keys):
         return None
+    if not isinstance(p.get('public_feedback', ''), str):
+        return None
     if p['oracle_pass'] and not p['execution_pass']:
         return None
     return all(p[k] for k in keys)
@@ -269,7 +271,7 @@ def _checked_execution(cfg, case, code, parent, *, prefix):
     # and return the folder together with its saved process result.
     directory = checked_attempt_directory(parent, prefix, verified_outcome)
     result = invoke(cfg['adapter']['command'], adapter_request(case, code), directory,
-                    cfg['common']['execution_timeout_s'])
+                    cfg['common']['execution_timeout_s'], checker=True)
     return directory, result
 
 

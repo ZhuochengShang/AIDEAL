@@ -3,6 +3,7 @@ from contextlib import redirect_stdout
 import io
 import json
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -185,6 +186,18 @@ class EvaluationRecoveryTests(unittest.TestCase):
             self.assertEqual(result, load(output / 'process.json'))
             self.assertIn('FileNotFoundError', (output / 'stderr.txt').read_text())
             self.assertEqual(result, invoke(command, request, output, 1))
+
+    def test_nonfinite_adapter_output_preserves_raw_bytes_and_retry_evidence(self):
+        with tempfile.TemporaryDirectory() as directory:
+            for number, value in enumerate(('NaN', 'Infinity', '1e999')):
+                with self.subTest(value=value):
+                    output = Path(directory) / str(number)
+                    raw = '{"code":"answer","score":' + value + '}'
+                    result = invoke([sys.executable, '-c', f'print({raw!r})'], {}, output, 5)
+                    self.assertEqual('adapter_error', result['status'])
+                    self.assertIsNone(result['payload'])
+                    self.assertEqual(raw + '\n', (output / 'stdout.txt').read_text())
+                    self.assertEqual(result, load(output / 'process.json'))
 
     def test_missing_provider_executable_stops_at_transport_budget_with_report(self):
         fixture = legacy_fixtures.EvaluationTests(methodName='runTest')

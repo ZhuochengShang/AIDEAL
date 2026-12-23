@@ -1,0 +1,87 @@
+name: Offline release checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install public dependencies
+        run: |
+          python -m pip install -r requirements.txt -r requirements-tests.txt
+          python -m pip check
+      - name: Check local documentation links and code pointers
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          import subprocess
+          from urllib.parse import unquote
+
+          for name in subprocess.check_output(["git", "ls-files", "*.md"], text=True).splitlines():
+              source = Path(name)
+              for target in re.findall(r"\]\(([^): \n]+)\)", source.read_text()):
+                  dest, _, anchor = target.partition("#")
+                  if not dest:
+                      continue
+                  path = source.parent / unquote(dest)
+                  if not path.exists():
+                      raise SystemExit(f"{name} links to a missing file {target}")
+                  if name == "docs/CODE_REVIEW.md" and re.fullmatch("L[0-9]+", anchor):
+                      lines = path.read_text().splitlines()
+                      index = int(anchor[1:]) - 1
+                      if not 0 <= index < len(lines) or not lines[index].lstrip().startswith("def "):
+                          raise SystemExit(f"Refresh the code walkthrough pointer {target}")
+          PY
+      - name: Recalculate the public scores
+        run: |
+          python scripts/native_metrics.py
+          python scripts/discovery_metrics.py
+          python scripts/public_dashboard.py --output .local/results.html
+          cmp docs/public-dashboard.html .local/results.html
+      - name: Test the advertised first run
+        run: |
+          python scripts/reproduce_demo.py --output .local/demo --pause-after-first
+          python scripts/reproduce_demo.py --output .local/demo
+          python scripts/analyze_results.py --results .local/demo/results --output .local/demo/analysis
+          test -s .local/demo/analysis/index.html
+          test "$(find .local/demo/results -path '*/provider_*/process.json' | wc -l)" -eq 7
+      - name: Check the controller, engine, research suites and code map
+        run: python scripts/check_project.py --tests --output .local/verification
+      - name: Test provider adapters with mocked responses
+        run: |
+          python -m pip install -r requirements-evaluation.txt -r requirements-openai.txt
+          python -m pip check
+          python -m pytest -q tests/test_gemini_flash_adapter.py tests/test_openai_*_adapter.py
+      - name: Summarize test receipts
+        if: always()
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = Path(".local/verification/checks.json")
+          if report.is_file():
+              for check in json.loads(report.read_text())["checks"]:
+                  print(check["name"], check["status"])
+                  if "tests_run" in check:
+                      print("cases", check["tests_run"], "skipped", check["tests_skipped"])
+                  if check["status"] != "pass" and "log" in check:
+                      print((report.parent / check["log"]).read_text()[-4000:])
+          PY

@@ -5,6 +5,10 @@ not an audience repair round. AIDEAL must freeze D2 before starting fresh
 held-out audience attempts, and the held-out task that will measure D2 must not
 be used to author or validate its own revision.
 
+For the six-library follow-up, see the [revision study reference](../scripts/revision_followup/README.md).
+It includes tests for selecting a revision and evaluating fresh programs.
+The instructions below describe the separate reusable freeze command.
+
 The offline D2 driver does not call a model or execute a library. It verifies
 already-recorded development and validation evidence, copies candidate D2
 documents into a new versioned directory, and binds every input by SHA-256.

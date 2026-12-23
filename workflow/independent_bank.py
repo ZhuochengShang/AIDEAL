@@ -366,7 +366,7 @@ def validate_independent_bank(manifest_path, output):
                 request = _control_request(candidate, public_case, private_case, role, program)
                 attempt = output / public_case['id'] / f'{number:02d}_{role}'
                 process = invoke(candidate['adapter']['command'], request, attempt,
-                                 candidate['adapter']['timeout_seconds'])
+                                 candidate['adapter']['timeout_seconds'], checker=True)
                 payload = _check_payload(process, public_case['id'], role,
                                          CONTROL_EXPECTATIONS[role])
                 results.append({'case_id': public_case['id'], 'control_role': role,

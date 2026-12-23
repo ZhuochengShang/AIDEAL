@@ -16,9 +16,11 @@ from .response_status import strip_code_fence
 
 
 def run_study(study, output, open_policy, condition=None, max_units=None, retry_provider=False):
-    """Validate all checkpoints, then resume a deterministic complete schedule."""
-    # Open the saved study and take ownership of its output directory.
-    # Schedule a unit for each condition, task, and trial, then return the report.
+    """Validate saved trials, then run the next units in the seeded schedule.
+
+    A unit is one condition, task and trial ID. Each unit owns all its attempts.
+    A paused study can use the same output directory and resume from disk.
+    """
     assert_review_released(Path(study).resolve().parent)
     if max_units is not None and (type(max_units) is not int or max_units < 1):
         raise ValueError('max_units must be a positive integer')
@@ -30,9 +32,15 @@ def run_study(study, output, open_policy, condition=None, max_units=None, retry_
     assert_review_released(output)
     with ownership(output):
         identity = output / 'identity.json'
-        if identity.exists() and load(identity).get('study_sha256') != frozen['study_sha256']:
-            raise ValueError('This run directory belongs to another frozen study')
-        api.atomic_json(identity, policy.identity)
+        # The identity must precede even the first provider call. A crash before
+        # result.json can leave responses that belong to a different study.
+        if identity.exists():
+            if load(identity) != policy.identity:
+                raise ValueError('This run directory belongs to another frozen study')
+        elif any(output.glob('*/*/round_*')) or any(output.glob('*/*/result.json')):
+            raise ValueError('Saved attempts lack identity.json. Restore the original or use a new output directory.')
+        else:
+            api.atomic_json(identity, policy.identity)
         rows = api._load_completed_rows(output)
         # Validate checkpoint rows and replay saved attempts before making new calls.
         summary = policy.report(frozen, list(rows.values()))
@@ -47,7 +55,9 @@ def run_study(study, output, open_policy, condition=None, max_units=None, retry_
         for arm, case, trial in schedule:
             key = (arm, case['id'], trial)
             # Skip unselected conditions and units with a terminal result.
-            if (condition and arm != condition) or rows.get(key, {}).get('status') in STOPPED_STATUSES:
+            if condition is not None and arm != condition:
+                continue
+            if rows.get(key, {}).get('status') in STOPPED_STATUSES:
                 continue
             if max_units is not None and processed >= max_units:
                 break
@@ -77,31 +87,35 @@ def run_study(study, output, open_policy, condition=None, max_units=None, retry_
 
 def run_unit(policy, arm, case, trial, directory, context=None, retry_provider=False):
     """Generate, check and repair one unit without changing its library resources."""
-    # The policy supplies the prompt and checker for this study.
     frozen, api = policy.frozen, policy.api
-    # cfg holds the frozen study settings, including the model and repair budget.
-    cfg = frozen['config']
-    # One row records one condition (arm), task (case), and repetition (trial).
-    # The study hash ties it to this freeze. ** inserts extra condition fields,
-    # such as backend_sha256 for the library build under test.
+    config = frozen['config']
+    repairs = config['common']['max_snippet_fixes']
+    # The row ties the trial to its frozen resources, including the backend
+    # fingerprint when the study compares different library builds.
     row = {'arm': arm, 'case_id': case['id'], 'trial_id': trial,
            'study_sha256': frozen['study_sha256'], **policy.row_fields[arm],
            'status': 'not_run', 'first_attempt_pass': False}
     # The initial prompt has no failed program or feedback to include.
     previous = None
     # Round 0 is the initial attempt. A budget of 2 repairs allows rounds 0, 1, 2.
-    for number in range(cfg['common']['max_snippet_fixes'] + 1):
+    for number in range(repairs + 1):
         # Give each round its own folder. :02d pads 0 to 00, 1 to 01, and so on.
         root = directory / f'round_{number:02d}'
         # 1. Build the public prompt and record the context used to build it.
         # A repair prompt can include the last failed program and its feedback.
         request, receipts = policy.request(arm, case, previous, number, context)
-        # Save each receipt under its policy-defined name, if any were returned.
+        # A receipt may already exist if the run stopped before its checkpoint.
+        # Verify that saved context instead of silently replacing it.
         for key, receipt in receipts.items():
-            api.atomic_json(root / policy.receipt_files[key], receipt)
+            path = root / policy.receipt_files[key]
+            if path.exists():
+                if load(path) != receipt:
+                    raise ValueError(f'Saved {key} differs from the frozen prompt')
+            else:
+                api.atomic_json(path, receipt)
         # 2. Reuse or request a candidate program for this task. Transport retries
         # stay within this round. Recheck the pinned inputs afterward.
-        response = api._request_solution(cfg, request, root, retry_provider)
+        response = api._request_solution(config, request, root, retry_provider)
         policy.verify_inputs(frozen)
         if response is None:
             # No usable response arrived within the allowed provider attempts.
@@ -126,7 +140,7 @@ def run_unit(policy, arm, case, trial, directory, context=None, retry_provider=F
         # Record the checked round. Only a pass in round 0 is a first-attempt pass.
         records = {name: bind(destination / name) for name in ('process.json', 'request.json')}
         _checked_result(row, number, code, passed, process, records)
-        if passed:
+        if passed or number == repairs:
             break
         # 5. A checked failure supplies the failed program and public feedback
         # for the next prompt, if a repair round remains.
@@ -136,7 +150,7 @@ def run_unit(policy, arm, case, trial, directory, context=None, retry_provider=F
     evidence = policy.evidence(directory)
     row['resources'] = api._collect_resources(evidence)
     row['round_evidence'] = evidence
-    row.update({key: [item[field] for item in row['round_evidence']]
+    row.update({key: [item[field] for item in evidence]
                 for key, field in policy.row_receipts.items()})
     return row
 
@@ -177,6 +191,27 @@ def verify_row(policy, row, directory):
     api.verify_result_fields(row, expected)
     if extended:
         replay(policy, row, directory, current, allow_partial=True)
+
+
+def _recorded_outcome(policy, arm, case, code, executions):
+    """Check the candidate in each attempt and return its single verified verdict."""
+    request = policy.checker_request(arm, case, code)
+    checked = None
+    for attempt in executions:
+        if checked is not None:
+            raise ValueError('Saved execution follows an already checked outcome')
+        records = attempt['files']
+        if 'request.json' in records and load(records['request.json']['path']) != request:
+            raise ValueError('Saved checker candidate differs from the provider response')
+        if 'process.json' not in records:
+            continue  # Interrupted before the checker could return a result.
+        if 'request.json' not in records:
+            raise ValueError('Saved checker process lacks its request')
+        process = load(records['process.json']['path'])
+        outcome = policy.outcome(process, arm)
+        if outcome is not None:
+            checked = (outcome, process, records)
+    return checked
 
 
 def replay(policy, row, directory, evidence, allow_partial=False):
@@ -225,28 +260,14 @@ def replay(policy, row, directory, evidence, allow_partial=False):
                     raise ValueError('Nonexecutable generation has execution evidence')
             else:
                 code = strip_code_fence(response['code'])
-                # Check that the recorded execution request used this exact candidate.
-                checker = policy.checker_request(arm, case, code)
-                checked = None
-                for attempt in item['executions']:
-                    if checked is not None:
-                        raise ValueError('Saved execution follows an already checked outcome')
-                    records = attempt['files']
-                    if 'request.json' in records and load(records['request.json']['path']) != checker:
-                        raise ValueError('Saved checker candidate differs from the provider response')
-                    if 'process.json' in records:
-                        if 'request.json' not in records:
-                            raise ValueError('Saved checker process lacks its request')
-                        process = load(records['process.json']['path'])
-                        outcome = policy.outcome(process, arm)
-                        if outcome is not None:
-                            checked = (outcome, process, records)
+                checked = _recorded_outcome(policy, arm, case, code, item['executions'])
                 if checked is None:
                     expected['status'] = 'unverified'
                 else:
                     outcome, process, records = checked
                     _checked_result(expected, number, code, outcome, process, records)
-                    previous = api.previous_result(code, process['payload'], policy.failure_feedback)
+                    if not outcome and number < len(evidence) - 1:
+                        previous = api.previous_result(code, process['payload'], policy.failure_feedback)
             # Check the receipt after matching the recorded requests to this round.
             verify_generation(item, response, files)
         # A later repair is valid only after a checked failure in this round.

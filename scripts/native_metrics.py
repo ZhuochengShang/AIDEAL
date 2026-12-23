@@ -1,10 +1,16 @@
-"""Verify the December 21 native summary tables offline, without replaying programs."""
+"""Check the public Study 1 results offline. Use --archive for the earlier partial snapshot."""
 import argparse
 import csv
 from pathlib import Path
 
 
-DEFAULT = Path(__file__).resolve().parents[1] / 'evidence/native-2026-12-21'
+if __package__:
+    from .native_results import DEFAULT, report
+else:
+    from native_results import DEFAULT, report
+
+# Only the December 21 snapshot lacks per-API outcomes and needs aggregate checks.
+ARCHIVE = Path(__file__).resolve().parents[1] / 'evidence/native-2026-12-21'
 NAMES = {'O': 'Original', 'R': 'Generated', 'A': 'Aliases', 'H': 'Hints',
          'RA': 'Generated + aliases', 'RH': 'Generated + hints',
          'AH': 'Aliases + hints', 'RAH': 'Generated + aliases + hints'}
@@ -121,7 +127,7 @@ def recovery_report(folder, recorded):
             f'The separate R3 follow-up adds {total["New R3"]}.\n')
 
 
-def report(folder=DEFAULT):
+def archive_report(folder=ARCHIVE):
     recorded = load(folder/'rounds.csv', 'group', 'condition')
     pairs = load(folder/'pairs.csv', 'group', 'baseline', 'condition')
     screened = load(folder/'screened.csv', 'API set or subtotal', 'ID')
@@ -190,8 +196,13 @@ def report(folder=DEFAULT):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('folder', nargs='?', type=Path, default=DEFAULT)
+    parser.add_argument('folder', nargs='?', type=Path, help='Directory of the exported CSVs')
+    parser.add_argument('--archive', action='store_true', help='Check only the partial December 21 snapshot')
+    args = parser.parse_args()
     try:
-        print(report(parser.parse_args().folder))
+        if args.archive:
+            print(archive_report(args.folder or ARCHIVE))
+        else:
+            print(report(args.folder or DEFAULT))
     except (OSError, ValueError, KeyError, TypeError) as error:
         parser.error(str(error))

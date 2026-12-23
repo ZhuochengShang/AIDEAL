@@ -46,7 +46,7 @@ class ReproduceDemoTests(unittest.TestCase):
         row, = self.records()
         self.assertEqual(("puzzle", "False", "2"), (row["kind"], row["first_attempt_pass"], row["first_pass_round"]))
         unit = self.results / row["arm"] / (row["case_id"] + "--" + row["trial_id"])
-        prior = None
+        prior = feedback = None
         for n in range(3):
             attempt = unit / f"round_{n:02}"
             request = json.loads((attempt / "provider_001/request.json").read_text())

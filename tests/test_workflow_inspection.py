@@ -4,12 +4,11 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'notebooks'))
 from inspection_tools import paired_rows, TraceSession
-from scripts.inspect_workflow import inspect_arm, sha
+from scripts.inspect_workflow import inspect_arm
 
 
 class InspectionTests(unittest.TestCase):

@@ -214,7 +214,7 @@ print(json.dumps({'code':json.dumps(result),'model_version':'synthetic','usage':
 
     def test_forged_evidence_unknown_api_and_unmatched_predicate_are_rejected(self):
         preview = self.preview()
-        result = propose_improvements(preview, self.model_config, self.root / 'proposal')
+        propose_improvements(preview, self.model_config, self.root / 'proposal')
         suggestions = load(self.root / 'proposal/suggestions.json')
         context = load(preview)['context']
         for location, field, value in [('aliases','target_function','unknown'),

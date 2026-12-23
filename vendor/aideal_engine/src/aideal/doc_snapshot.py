@@ -9,7 +9,6 @@ import re
 import urllib.request
 import zipfile
 from html.parser import HTMLParser
-from pathlib import Path
 
 from .config import AidealConfig
 

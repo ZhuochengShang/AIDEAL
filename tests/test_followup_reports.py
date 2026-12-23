@@ -1,5 +1,4 @@
 """Numerical guards for packaging follow-ups, independent of the live experiments."""
-import csv
 from pathlib import Path
 import subprocess
 import sys
@@ -60,6 +59,22 @@ class FollowupTests(unittest.TestCase):
             write_csv(self.data,invalid)
             with self.assertRaises(ValueError):
                 replication(self.data)
+
+    def test_invalid_study_is_actionable_and_does_not_echo_yaml(self):
+        config = self.folder / "study.yaml"
+        output = self.folder / "output"
+        for body in ("", "[]", "readme_evaluation: [invalid sample field",
+                     "readme_evaluation: {}\ncondition_evaluation: {}"):
+            with self.subTest(body=body):
+                config.write_text(body)
+                result = subprocess.run(
+                    [sys.executable, str(SCRIPTS / "run_study.py"), "--config", str(config),
+                     "--output", str(output)], capture_output=True, text=True, timeout=20)
+                self.assertEqual(result.returncode, 2)
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertNotIn("invalid sample field", result.stderr)
+                self.assertFalse((output / "freeze").exists())
+                self.assertFalse((output / "results").exists())
 
     def test_general_runner_keeps_one_freeze(self):
         def launch(script,code,*args):

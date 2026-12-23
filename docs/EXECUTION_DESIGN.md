@@ -159,7 +159,7 @@ A native self-check measures **acceptance**. A separate checker measures **task 
 
 ### Earlier input audit, December 20, 2026
 
-The [archived receipt](input-audit-2026-12-20.json) covers 553 primary file errors across 31 launches from 46 completed configurations under the earlier scope. The [current comparison](../evidence/native-2026-12-21/) uses one interface per library. Its counts have a different denominator.
+The [archived receipt](input-audit-2026-12-20.json) covers 553 primary file errors across 31 launches from 46 completed configurations under the earlier scope. The [current comparison](../evidence/native-2026-12-22/) uses one interface per library. Its counts have a different denominator.
 
 Each attempt had matching YAML and runtime bindings. The supplied paths existed when audited. Every saved prompt listed all supplied names and included the keep-input and no-redeclaration rules.
 

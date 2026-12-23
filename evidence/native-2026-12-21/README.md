@@ -1,6 +1,8 @@
 # Native comparison on December 21, 2026
 
-To check the published counts offline, run `python3 scripts/native_metrics.py` from the repository root using Python 3.10 or later. This checks the seven data files. It requires no provider account. Replaying the individual programs requires the frozen runtime, test inputs and private execution logs.
+> **Historical snapshot.** See the [completed six-library comparison](../native-2026-12-22/) for all 48 configurations. This page preserves the earlier 43-configuration analysis and its denominators.
+
+To check the earlier counts offline, run `python3 scripts/native_metrics.py --archive` from the repository root using Python 3.10 or later. This checks the seven data files. It requires no provider account. Replaying the individual programs requires the frozen runtime, test inputs and private execution logs.
 
 The lab verified 43 of 48 library and configuration pairs, covering 20,283 API trials. Each trial gives the agent an API and lets it propose a program and a check. These scores measure acceptance under that protocol. [Discovery puzzles](../discovery-31/) use independent output checks.
 

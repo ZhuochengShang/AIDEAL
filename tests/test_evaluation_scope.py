@@ -1,5 +1,4 @@
 """Execution regressions for preloaded Python inputs and nested snippet scopes."""
-import ast
 from pathlib import Path
 import sys
 import unittest

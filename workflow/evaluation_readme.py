@@ -98,7 +98,7 @@ class _ReadmePolicy:
         docs, exposure = self.api.select_documentation(cfg['documents'][arm], case['target_apis'],
                                                        cfg['common'].get('documentation_max_characters', 32000))
         path = directory / 'documentation_exposure.json'
-        if replay:
+        if replay or path.exists():
             if load(path) != exposure:
                 raise ValueError('Saved documentation exposure differs from the frozen prompt')
         else:

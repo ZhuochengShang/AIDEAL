@@ -191,8 +191,6 @@ def checked_outcome(process, backend_sha256):
     value = process.get('payload')
     if not isinstance(value, dict) or value.get('backend_sha256') != backend_sha256:
         return None
-    if not isinstance(value.get('public_feedback', ''), str):
-        return None
     if 'adjudication_artifacts' in value and not _adjudication_artifacts_valid(value['adjudication_artifacts']):
         return None
     return verified_outcome(process)
@@ -205,7 +203,7 @@ def execute_condition(payload, arm, case, code, parent, prefix='execution_'):
     destination = checked_attempt_directory(parent, prefix, lambda process: checked_outcome(process, expected))
     condition = payload['config']['conditions'][arm]
     process = invoke(condition['adapter']['command'], checker_request(payload, arm, case, code),
-                     destination, payload['config']['common']['execution_timeout_s'])
+                     destination, payload['config']['common']['execution_timeout_s'], checker=True)
     return destination, process
 
 

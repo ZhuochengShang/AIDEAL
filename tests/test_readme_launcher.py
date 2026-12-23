@@ -3,7 +3,6 @@ from contextlib import redirect_stderr
 import importlib.util
 import io
 import json
-import os
 from pathlib import Path
 import sys
 import tempfile
@@ -20,7 +19,6 @@ spec = importlib.util.spec_from_file_location('readme_launcher', ROOT / 'scripts
 launcher = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(launcher)
 from aideal.readme_recording import ReadmeCallRecorder, ReadmeGenerationStopped
-from aideal.config import ModelSpec
 
 
 def entry(name):

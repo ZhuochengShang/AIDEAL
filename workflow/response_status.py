@@ -10,10 +10,12 @@ import re
 
 def strip_code_fence(text):
     """Unwrap one complete Markdown code block, preserving the body bytes."""
-    # Match a single fenced block around the whole response. Return the input text as-
-    # is if it does not have that form.
-    match = re.fullmatch(r'\s*```[^\n]*\n(.*?)\n```\s*', text, re.S)
-    return match[1] if match else text
+    # Adjacent opening and closing fences contain no program. Leave responses
+    # with multiple blocks intact rather than stitching their contents together.
+    match = re.fullmatch(r'\s*```[^\n]*\n(?:(.*?)\r?\n)?```\s*', text, re.S)
+    if not match or re.search(r'(?m)^```', match[1] or ''):
+        return text
+    return match[1] or ''
 
 
 def _value(value):
@@ -90,9 +92,10 @@ def solution_state(record):
                         ('refusal', 'refusal'), ('incomplete_model_output', 'incomplete')):
         if record.get('response_kind') == kind:
             return result(state, kind)
-    if record.get('completion_metadata_expected') and not (status or finish or block):
+    # An unspecified prompt block reason says nothing about completion.
+    if record.get('completion_metadata_expected') and not (status or finish):
         return result('incomplete', 'missing_completion_metadata')
-    if not code.strip():
+    if not strip_code_fence(code).strip():
         return result('empty', 'no_model_code')
     if status == 'completed' or finish == 'STOP' or selected:
         return result('complete', 'provider_completed')

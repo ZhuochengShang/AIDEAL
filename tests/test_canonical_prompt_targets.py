@@ -1,6 +1,5 @@
 """Native request identity tests with mocked providers and execution only."""
 from contextlib import ExitStack, redirect_stderr
-from copy import deepcopy
 import io
 import json
 from pathlib import Path

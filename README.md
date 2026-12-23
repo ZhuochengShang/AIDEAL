@@ -1,57 +1,66 @@
 # AIDEAL · Library readiness for coding agents
 
-**[Open the results dashboard ↗](https://zhuochengshang.github.io/AIDEAL/)**  ·  [Eight configurations](https://zhuochengshang.github.io/AIDEAL/#resources)  ·  [Scala walkthrough](https://zhuochengshang.github.io/AIDEAL/#scala)  ·  [Discovery puzzles](https://zhuochengshang.github.io/AIDEAL/#pilot)
+**[Results dashboard](https://zhuochengshang.github.io/AIDEAL/)** · [Eight conditions](evidence/native-2026-12-22/Table-4-all-conditions.csv) · [Experiment guide](EXPERIMENT_GUIDE.md) · [Code walkthrough](docs/CODE_REVIEW.md)
 
-AIDEAL measures how well a coding agent can use a software library. It tests changes to documentation, callable aliases and guidance in exception messages. Use the dashboard to switch between the initial attempt and each of two repairs.
+AIDEAL tests how well a coding agent can use a software library. It records the generated program, the diagnostic and each repair. Developers can compare the original library with generated documentation, executable aliases and guidance embedded in exception messages.
 
-**[Run the offline example](EXPERIMENT_GUIDE.md)** · [Follow the experiment diagram](docs/AIDEAL_EXPERIMENT_DESIGN_EXPLAINED.md) · [Inspect the results](evidence/native-2026-12-21/)
+## Run a first experiment
 
-## Results at a glance
-
-**21 December 2026** · Six libraries · Gemini 3.1 Flash-Lite · One trial per API and configuration
-
-| Screened API set | APIs | Original | Generated README | Passes gained or lost |
-|:---|---:|---:|---:|---:|
-| RDPro · Scala | 261 | **50** | 38 | −12 |
-| SedonaDB · SQL | 217 | 159 | **177** | +18 |
-| MDAnalysis | 1,482 | 895 | **900** | +5 |
-| tslearn | 352 | **292** | 288 | −4 |
-| mir_eval | 178 | **157** | 156 | −1 |
-| Thumbnailator | 221 | **152** | 146 | −6 |
-| **Total** | **2,711** | **1,705** | **1,705** | **0** |
-
-These are counts of programs accepted within two repairs. The agent chooses its example and writes its own check. Both documents reached **62.9%**, but the choice changed the outcome for **536 APIs**. Each document succeeded on 268 APIs that the other missed. Independent tasks use a separate checker.
-
-[Screening and paired counts](evidence/native-2026-12-21/) · [Original and generated outcomes by API coverage](evidence/native-2026-12-21/coverage.csv) · [When did each program first pass?](evidence/native-2026-12-21/screened.csv)
-
-### Which tile contains this pixel?
-
-Imagine a large photo divided into rectangular tiles. In a separate **RDPro Scala** task, the agent locates the tile containing a pixel and calculates the range of storage slots for that tile. The original documentation led to a pass on the first attempt. The generated README led to three unsuccessful attempts. A revised README that showed how to build the raster metadata and look up a pixel led to a first-attempt pass in a new trial.
-
-Across the [20 tasks with independent checks](evidence/rdpro-scala/), the agent solved **9** with the original documentation, **9** with the generated README and **13** with the revision. Only one of the four additional passes directly targeted a revised entry.
-
-### What helped the agent?
-
-- **Program repair.** With the original documentation, 1,122 of 2,711 screened API programs passed immediately. The first repair added 400 passes and the second added 183.
-- **API discovery.** On [31 puzzles](evidence/discovery-31/) that left the API choice open, the agent solved 6 without aliases and 20 with them. When prompts named the operations, it solved 25 without aliases and 22 with them.
-- **Embedded hints.** In 19 reviewed configurations, only 16 of 9,722 repair requests received a hint. The [tslearn development check](evidence/tslearn/) explains what validation establishes and why that alone earns no evaluation credit.
-
-## Reproduce the dashboard offline
-
-Run these commands from a clean checkout of `main` using Python 3.10 or later. They read the public summaries and make no model requests.
+Use Python 3.10 or later on macOS or Linux. Start in the repository root. This example uses scripted responses, a real checker and no API key.
 
 ```sh
-python3 scripts/native_metrics.py
-python3 scripts/discovery_metrics.py
-python3 scripts/public_dashboard.py --output public-dashboard.html
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+python scripts/reproduce_demo.py --output .local/demo
+python scripts/analyze_results.py --results .local/demo/results --output .local/demo/analysis
 ```
 
-Open `public-dashboard.html` in a browser. The [published HTML](docs/public-dashboard.html) is self-contained. For an update, rebuild it from reviewed exports in a clean checkout and publish those same bytes as `index.html` on `gh-pages`. Keep the local dashboard with prompts and execution logs private.
+Open `.local/demo/analysis/index.html`. For a 9 by 5 image, the first program treats the area (45) as a length and divides by the tile width (4), rounding up to 12. The first repair adds 3 columns and 2 rows. The second repair multiplies them to get the correct 6 tiles. In the console, look for `R0 fail -> R1 fail -> R2 pass`.
 
-## Study code and protocols
+| Goal | Start here |
+|---|---|
+| Step through the interactive native example | [Prompts, checks and repairs](EXPERIMENT_GUIDE.md#optional-interactive-trace-of-a-native-example) |
+| Follow one program from prompt to verdict | [Code walkthrough](docs/CODE_REVIEW.md) |
+| Pause a run, resume it and inspect the files | [Offline tutorial](EXPERIMENT_GUIDE.md) |
+| Prepare your own library and checker | [Setup and controls](docs/EXECUTION_DESIGN.md) · [Study configuration](docs/REPRODUCE.md#5-supply-a-real-study) |
+| Compare the tested changes | [Experiment design](docs/AIDEAL_EXPERIMENT_DESIGN_EXPLAINED.md) · [Results by API](evidence/native-2026-12-22/six-trials.csv) |
+| Review changes before release | [Test and release checklist](CONTRIBUTING.md) |
 
-- [Run, pause, resume and analyze](EXPERIMENT_GUIDE.md) · [Audience prompts](workflow/evaluation_readme.py) · [Repair loop](workflow/evaluation_runner.py) · [Execution templates](templates/harness/)
-- [API inventory](docs/QUALIFIED_API_INVENTORY.md) · [README generation](docs/README_GENERATION_RUN.md) · [Author prompts](prompts/) · [Automatic hint validation](docs/automatic-hint-validation.md)
-- [Study snapshot](CURRENT_STUDY.json) · [Failure analysis](evidence/native-2026-12-21/failures_by_initial_error.csv) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+## Results across six libraries
 
-**Scope.** The main analysis uses the Scala raster interface for RDPro. We selected one interface per library after reviewing the runs. The [previous snapshot](https://github.com/ZhuochengShang/AIDEAL/tree/3c84f41df82f365e8741c3a5d7e955046b07d6d5) preserves the additional RDPro interface and all its measured outcomes. Thumbnailator continues to exercise the Java runner.
+The [completed comparison](evidence/native-2026-12-22/) covers 2,711 eligible APIs under eight conditions, for **21,688 trials**. Gemini 3.1 Flash-Lite wrote an example and its own checks for each trial. A trial stops at the first accepted program or after two repairs. The table reports **native acceptance**, which can include programs with weak checks.
+
+| Interface | Eligible APIs | Original | Generated README | Generated + aliases + hints |
+|---|---:|---:|---:|---:|
+| RDPro · Scala | 261 | **50** | 38 | 40 |
+| SedonaDB · SQL | 217 | 159 | 177 | **181** |
+| MDAnalysis · Python | 1,482 | 895 | 900 | **913** |
+| tslearn · Python | 352 | **292** | 288 | 281 |
+| mir_eval · Python | 178 | 157 | 156 | **159** |
+| Thumbnailator · Java | 221 | **152** | 146 | 148 |
+| **All six** | **2,711** | 1,705 | 1,705 | **1,722** |
+
+Bold marks the highest count among the three conditions shown. [View all eight conditions](evidence/native-2026-12-22/Table-4-all-conditions.csv).
+
+- **Repair.** Original passed 1,122 trials immediately. The first repair added 400 passes and the second added 183.
+- **Documentation.** Original and Generated both reached 62.9%. Switching documents gained 268 passes and lost 268 others. The combined condition reached 63.5%. One trial per API and condition limits what we can attribute to each change.
+- **Exposure to hints.** Only [22 of 10,902 eligible repair requests](evidence/native-2026-12-22/hint-delivery.csv) received an embedded hint. A program can fail before it reaches the modified exception.
+
+### Tasks with independent checks
+
+A separate checker supplies inputs and expected answers. On [31 discovery puzzles](evidence/discovery-31/), enabling aliases increased passes from 6 to 20 when the agent had to find the operation. When prompts named the operations, passes fell from 25 to 22. These puzzles cover selected alias targets.
+
+On [20 RDPro Scala tasks](evidence/rdpro-scala/), the agent solved 9 with Original, 9 with the generated README and 13 with a revision. Only one of the four additional passes directly targeted a revised entry. The [expanded revision workflow](scripts/revision_followup/README.md) evaluates fresh programs separately.
+
+## Rebuild the dashboard for this checkout
+
+```sh
+python scripts/native_metrics.py
+python scripts/discovery_metrics.py
+python scripts/public_dashboard.py --output .local/results.html
+```
+
+Open `.local/results.html` to see the results bundled with this revision. The hosted dashboard can reflect a different release. The public summaries support offline analysis. Repeating the measured runs requires separate execution environments, private checks and provider access. Keep credentials, raw prompts and private fixtures out of Git.
+
+[Study scope](CURRENT_STUDY.json) · [Earlier interface selection](https://github.com/ZhuochengShang/AIDEAL/tree/3c84f41df82f365e8741c3a5d7e955046b07d6d5) · [Sources and licensing](THIRD_PARTY_NOTICES.md)

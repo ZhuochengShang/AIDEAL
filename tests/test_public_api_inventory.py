@@ -127,7 +127,7 @@ def test_companion_doc_match_is_defining_identity():
 
 @pytest.fixture
 def bound_reader(tmp_path,monkeypatch):
-    import json,types,copy
+    import types
     pkg=types.ModuleType('inventory_test_package');pkg.__path__=[str(MODULE.parent)];monkeypatch.setitem(sys.modules,pkg.__name__,pkg)
     selector=MODULE.parent/'api_canonical_selection.py'
     if not selector.exists():selector=MODULE.parents[6]/'selection/files/vendor/aideal_engine/src/aideal/api_canonical_selection.py'

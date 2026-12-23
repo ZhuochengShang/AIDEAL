@@ -52,11 +52,11 @@ def model_request(frozen, prompt, round_number):
 
 
 def _request_solution(cfg, request, root, retry_provider):
-    # Request a candidate program using the prompt already built for this round.
-    # Reuse a compatible saved response, or call the adapter in numbered attempts.
-    # Save generation evidence and return the response, including stopped outputs;
-    # return None if no response is obtained within the transport-attempt allowance.
-    """Reuse any model outcome; only transport failures consume retry allowance."""
+    """Request a program or reuse a saved response for this exact prompt.
+
+    A returned answer ends the transport retry loop, even when incomplete.
+    Return None if the adapter never returns a response within the call limit.
+    """
     common = cfg['common']
     providers = attempts(root, 'provider_')
     selected = selected_response(providers, request)
@@ -85,7 +85,8 @@ def model_response(result):
     # Extract a provider payload only when the adapter completed and supplied a string
     # code field. Completion classification follows separately.
     payload = result.get('payload')
-    if not result.get('cleanup_error') and result.get('status') == 'ok' and isinstance(payload, dict) and isinstance(payload.get('code'), str):
+    if (not result.get('cleanup_error') and result.get('status') == 'ok'
+            and isinstance(payload, dict) and isinstance(payload.get('code'), str)):
         return payload
     return None
 
@@ -107,7 +108,7 @@ def rounds(directory, exposure=False):
     # Return one evidence record per round, with provider calls, checker calls and any
     # applicable receipts. Sort by the numeric round index.
     records = []
-    for root in sorted(directory.glob('round_*')):
+    for root in directory.glob('round_*'):
         if not root.is_dir() or re.fullmatch(r'round_\d{2,}', root.name) is None:
             raise ValueError('Unexpected condition round directory')
         record = {'round': int(root.name.removeprefix('round_')),
@@ -131,16 +132,14 @@ def selected_response(providers, request):
         files = attempt['files']
         if 'request.json' in files and load(files['request.json']['path']) != request:
             raise ValueError('Saved provider request differs from the frozen public prompt')
+        if selected is not None:
+            raise ValueError('Saved provider attempt follows an already returned response')
         if 'process.json' in files:
             if 'request.json' not in files:
                 raise ValueError('Saved provider process lacks its request')
             response = model_response(load(files['process.json']['path']))
-            if selected is not None:
-                raise ValueError('Saved provider attempt follows an already returned response')
             if response is not None:
                 selected = (response, files)
-        elif selected is not None:
-            raise ValueError('Saved provider attempt follows an already returned response')
     return selected
 
 
@@ -157,9 +156,11 @@ def save_generation(root, response, files):
     # agree with the selected response.
     record = generation_record(response, files)
     path = root / 'generation.json'
-    if path.exists() and load(path) != record:
-        raise ValueError('Saved generation evidence differs from the selected provider response')
-    atomic_json(path, record)
+    if path.exists():
+        if load(path) != record:
+            raise ValueError('Saved generation evidence differs from the selected provider response')
+    else:
+        atomic_json(path, record)
     return record
 
 

@@ -1,9 +1,6 @@
 """Execute message-only patches and prove repair prompts do not retrieve hints."""
-import copy
-import hashlib
 import json
 from pathlib import Path
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -11,7 +8,7 @@ from unittest.mock import patch
 
 from workflow.ablation import bind, load
 from workflow.native_hints import (patch_message, patch_messages, prepare_native_hints, validate_native_hints,
-                                  verify_native_validation, install_native_hints, native_feedback_receipt)
+                                  verify_native_validation, native_feedback_receipt)
 
 SOURCE = ('def resize(width, height):\n'
           '    if width <= 0:\n'

@@ -1,6 +1,5 @@
 """Whole-library files coexist; refactors stay off the five treatment branches."""
 import hashlib
-import json
 from pathlib import Path
 import unittest
 

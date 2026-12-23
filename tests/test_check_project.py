@@ -35,3 +35,15 @@ def test_actual_pytest_discovery_and_exit_status(tmp_path, passing):
     assert any(row['path'] == 'workflow/example.py' for row in result['source_files'])
     if not passing:
         assert not result['passed']
+
+
+def test_checker_includes_research_suites_without_importing_them_together(tmp_path):
+    root = tmp_path / "checkout"
+    for directory in ("tests", "studies/followups", "scripts/revision_followup"):
+        suite = root / directory
+        suite.mkdir(parents=True)
+        (suite / "test_sample.py").write_text("def test_ok(): pass\n")
+    # This fixture exercises discovery and receipts. It has no controller or UI.
+    report = checker.check(root, tmp_path / "report", tests=True)
+    actual = {row["name"]: row["tests_run"] for row in report["checks"] if "tests_run" in row}
+    assert actual == {"python_tests": 1, "followup_tests": 1, "revision_tests": 1}

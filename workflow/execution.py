@@ -6,8 +6,8 @@ import os
 from pathlib import Path
 import signal
 import subprocess
-import time
 import sys
+import time
 
 from .ablation import load
 
@@ -72,15 +72,22 @@ def _stop_process_group(process):
     return None
 
 
-def invoke(command, request, directory, timeout):
-    # Shared process runner for provider commands and library-checker commands.
-    # Send request JSON on stdin; save stdout, stderr, elapsed time and process.json.
-    # Return the process result. Interpreting library correctness belongs to the
-    # checker and checked_outcome, not to a successful process exit alone.
-    """No shell. Keep full logs, including failed and interrupted attempts.
+def checker_environment():
+    """Keep runtime settings while withholding provider credentials from test code.
 
-    Commands are trusted local adapters, not model-provided commands. Adapter
-    implementations must isolate generated programs themselves.
+    Match the native engine's filtering without importing its optional dependencies.
+    This is defense in depth. The adapter must still isolate untrusted programs.
+    """
+    secret_suffixes = ('_API_KEY', '_API_TOKEN', '_ACCESS_TOKEN', '_SECRET_ACCESS_KEY')
+    return {key: value for key, value in os.environ.items()
+            if key != 'GOOGLE_APPLICATION_CREDENTIALS' and not key.endswith(secret_suffixes)}
+
+
+def invoke(command, request, directory, timeout, *, checker=False):
+    """Send JSON to a trusted adapter and record the attempt, including interruptions.
+
+    Providers inherit the caller's credentials. Use checker=True for all validation
+    and test commands. A successful process exit alone never establishes a pass.
     """
     # Treat a completed directory as cached evidence. Its saved request must match
     # exactly before the result can be reused.
@@ -103,6 +110,7 @@ def invoke(command, request, directory, timeout):
     with (directory / 'stdout.txt').open('w') as stdout, (directory / 'stderr.txt').open('w') as stderr:
         try:
             process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=stdout, stderr=stderr,
+                                       env=checker_environment() if checker else None,
                                        cwd=directory, text=True, start_new_session=True)
         except OSError as exc:
             # A launch failure is adapter infrastructure evidence, just like a
@@ -117,9 +125,12 @@ def invoke(command, request, directory, timeout):
             process.communicate(json.dumps(request, allow_nan=False), timeout=timeout)
             if process.returncode == 0:
                 try:
-                    payload = json.loads((directory / 'stdout.txt').read_text())
-                    if isinstance(payload, dict):
-                        status = 'ok'
+                    candidate = json.loads((directory / 'stdout.txt').read_text(encoding='utf-8'))
+                    if isinstance(candidate, dict):
+                        # Python can parse NaN and infinity but our strict evidence
+                        # format cannot store them. Preserve raw stdout on failure.
+                        json.dumps(candidate, allow_nan=False)
+                        payload, status = candidate, 'ok'
                 except (ValueError, UnicodeError):
                     pass
         except subprocess.TimeoutExpired:

@@ -15,7 +15,6 @@ from __future__ import annotations
 from .readme_format import api_storage_key
 
 import glob as _glob
-import json
 import re
 import time
 from pathlib import Path

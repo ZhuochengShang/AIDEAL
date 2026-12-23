@@ -7,7 +7,6 @@ are external audit attestations, bound by the inventory's checksum.
 from __future__ import annotations
 
 import ast
-from copy import deepcopy
 import glob
 import hashlib
 import io

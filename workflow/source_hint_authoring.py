@@ -1176,7 +1176,8 @@ def _build(manifest_path):
     for case in candidates:
         trial = pending + [case]
         try:
-            request = _request(settings, manifest["library_id"], len(batches) + 1, trial, system)
+            # Check the proposed batch size before adding this case.
+            _request(settings, manifest["library_id"], len(batches) + 1, trial, system)
         except ValueError:
             if pending:
                 batches.append(_request(settings, manifest["library_id"], len(batches) + 1,
