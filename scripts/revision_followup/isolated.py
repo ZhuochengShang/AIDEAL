@@ -197,6 +197,12 @@ def wrap(bank: str, command: str, attempt: Path, output: Path, ex: dict) -> str:
         mount(directory("launcher") / "pyvenv.cfg")
         args.extend(["--symlink", str(binary), str(directory("launcher") / "bin/python")])
     if bank == "rdpro_scala":
+        # Hadoop updates output permissions and Spark removes temporary files.
+        # Mount just these executables. All inputs remain read-only.
+        for tool in ("/usr/bin/chmod", "/usr/bin/rm"):
+            if not os.access(tool, os.X_OK):
+                raise RuntimeError("Missing RDPro worker executable: " + tool)
+            mount(tool)
         mount(
             checked(
                 directory("scala") / "run_spark_scala.py",

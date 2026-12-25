@@ -86,3 +86,13 @@ The Linux executor also checks the pinned Bubblewrap binary and runtime dependen
 ### Known legacy profile issue
 
 A new MDAnalysis freeze exercises the selected BaseX3DNA profile methods on two in-memory frames in the isolated worker. The methods can import successfully while failing at runtime on Python 3. The gate lists failures and rejects receipts from an older version of the control code. A fresh study needs a verified implementation or a reviewed, revised scope before launch. Never silently drop the failing targets from a measured study. Tests requiring extraction of new profiles from structures still need their own executable and data checks.
+
+### What a successful import can miss
+
+| Operation | Check before launch |
+|---|---|
+| RDPro file output | Both Scala controls change permissions and remove a temporary file inside the isolated worker. This catches missing Hadoop and Spark utilities before any model request. |
+| tslearn archive access | This worker has no verified offline UCR/UEA snapshot. It holds six archive operations. Inspecting an existing cache remains available. |
+| MDAnalysis legacy analysis | The worker holds trajectory extraction and the legacy pickle reader. It still exercises the selected profile methods on two frames. |
+
+A hold stops preparation and identifies the affected operations. It never rewrites a manifest, removes a trial or assigns a score. To admit those operations, bind their tools and fixtures, demonstrate the expected output and a failing check in a new worker version, and freeze the revised scope before generating programs. Record which setup produced each result.

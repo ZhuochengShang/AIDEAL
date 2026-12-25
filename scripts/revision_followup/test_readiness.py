@@ -26,6 +26,33 @@ class ReadinessTests(unittest.TestCase):
         self.folder = self.root / self.bank
         self.folder.mkdir()
 
+    def test_archive_dependencies_are_checked_before_any_execution(self):
+        owner = "python:tslearn.datasets.ucr_uea.UCR_UEA_datasets."
+        controls.require_offline_support("tslearn", [owner + "list_cached_datasets"])
+        controls.require_offline_support("tslearn", ["python:other.load_dataset"])
+        for method in ("cache_all", "load_dataset", "baseline_accuracy", "list_univariate_datasets",
+                       "list_multivariate_datasets", "list_datasets"):
+            with self.subTest(method=method), patch.object(controls, "native_attempt") as attempt:
+                with self.assertRaisesRegex(RuntimeError, "UCR/UEA"):
+                    controls.run_controls("tslearn", None, [owner + method])
+                attempt.assert_not_called()
+        with self.assertRaisesRegex(RuntimeError, "UCR/UEA"):
+            controls.validate_controls("tslearn", [owner + "cache_all"])
+
+    def test_distinguish_existing_profile_from_legacy_reader_and_extraction(self):
+        owner = "python:MDAnalysis.analysis.legacy.x3dna."
+        controls.require_offline_support("mdanalysis", [owner + "BaseX3DNA.sorted_profiles_iter"])
+        for name in ("X3DNAtraj", "mean_std_from_x3dnaPickle"):
+            with self.assertRaisesRegex(RuntimeError, "X3DNA"):
+                controls.require_offline_support("mdanalysis", [owner + name])
+
+    def test_rdpro_requires_file_operations_before_assertion(self):
+        for wanted in (7, 17):
+            snippet = controls.example("rdpro_scala", wanted)
+            for tool in ("/usr/bin/chmod", "/usr/bin/rm"):
+                self.assertLess(snippet.index(tool), snippet.index("assert(value"))
+            self.assertIn(f"assert(value == {wanted})", snippet)
+
     def test_sql_registry_uses_selected_names_and_accepts_extra_functions(self):
         from types import SimpleNamespace
 

@@ -48,6 +48,16 @@ def example(bank, expected):
     target, body, _ = PROBES[bank]
     marker = "__CHECK__ " + target + " result="
     if bank == "rdpro_scala":
+        # Run the same file operations that Spark needs in the isolated worker.
+        body = """val scratch = java.nio.file.Files.createTempFile("worker-", ".tmp")
+def runTool(args: String*): Unit = {
+  val proc = new ProcessBuilder(args: _*).inheritIO().start()
+  require(proc.waitFor() == 0, args.head + " failed in the worker")
+}
+runTool("/usr/bin/chmod", "600", scratch.toString)
+runTool("/usr/bin/rm", scratch.toString)
+require(java.nio.file.Files.notExists(scratch))
+""" + body
         return body + f'\nassert(value == {expected})\nprintln("{marker}" + value)'
     if bank == "thumbnailator":
         return body + f'\nassert value == {expected};\nSystem.out.println("{marker}" + value);'
@@ -107,6 +117,27 @@ with TemporaryDirectory(dir='output') as _scratch:
 if _failed:
     raise RuntimeError("Profile controls blocked: " + str(_failed))
 """
+
+
+def require_offline_support(bank, ids):
+    """Hold work that this worker cannot exercise with its frozen fixtures."""
+    # Do not contact the remote archive or probe a live analysis service.
+    # A cache directory alone is insufficient evidence of usable input data.
+    if bank == "tslearn":
+        owner = "python:tslearn.datasets.ucr_uea.UCR_UEA_datasets."
+        unsupported = {owner + method for method in (
+            "baseline_accuracy", "cache_all", "list_datasets", "list_multivariate_datasets",
+            "list_univariate_datasets", "load_dataset",
+        )}
+        reason = "No validated offline UCR/UEA archive in this worker"
+    elif bank == "mdanalysis":
+        owner = "python:MDAnalysis.analysis.legacy.x3dna."
+        unsupported = {owner + "X3DNAtraj", owner + "mean_std_from_x3dnaPickle"}
+        reason = "No verified X3DNA tool and trajectory or compatible legacy profile reader"
+    else:
+        return
+    blocked = sorted(set(ids) & unsupported)
+    require(not blocked, reason + ". Review before freezing: " + ", ".join(blocked))
 
 
 def python_probe(bank, ids):
@@ -190,6 +221,7 @@ def require_result(bank, api, role, result):
 
 def run_controls(bank, env, ids):
     """Exercise the same scaffold, isolation and launcher used for paid examples."""
+    require_offline_support(bank, ids)
     api, _, answer = PROBES[bank]
     require(api in ids, "Probe outside eligible set")
     dest = ROOT / bank / "controls" / str(time.time_ns())
@@ -213,6 +245,7 @@ def run_controls(bank, env, ids):
 
 def validate_controls(bank, ids):
     """Only admit receipts bound to this ordered inventory and the original logs."""
+    require_offline_support(bank, ids)
     row = read(ROOT / bank / "controls.json")
     require(row.get("passed") is True and row.get("target") == PROBES[bank][0]
             and row.get("control_source") == digest(Path(__file__).read_bytes())
