@@ -5,7 +5,7 @@ from .ablation import bind, digest, load
 from .source_hints import strip_source_hints, index_source_hints
 from .native_hints import verify_native_validation
 from .evaluation_setup import (_mapping, _path, _string_list, _text, _valid_identifier,
-                               assert_review_released)
+                               assert_review_released, bind_command)
 from .treatment_versions import _run, _trees, _check_worktree, _read_proposal, _artifact_role
 
 FIVE_ARMS = ('original', 'readme_only', 'alias_only', 'error_hints_only', 'combined')
@@ -16,18 +16,6 @@ DESIGNS = {'five_arm': FIVE_ARMS, 'refactor_pair': ('original', 'refactor_only')
 ALIAS_ARMS = ('alias_only', 'readme_alias', 'alias_error_hints', 'combined')
 HINT_ARMS = ('error_hints_only', 'readme_error_hints', 'alias_error_hints', 'combined')
 README_ARMS = ('readme_only', 'readme_alias', 'readme_error_hints', 'combined')
-
-
-def bind_command(item, name, base, refs):
-    # Validate the command and artifact lists. Resolve file arguments
-    # relative to the YAML and append their bindings to refs in place.
-    _mapping(item, name)
-    _string_list(item.get('command'), name + ' command')
-    item['command'] = [str(_path(base, s)) if (base / s).is_file() else s for s in item['command']]
-    _string_list(item.get('artifacts'), name + ' artifacts')
-    item['artifacts'] = [str(_path(base, p)) for p in item['artifacts']]
-    refs.extend(bind(p) for p in item['artifacts'])
-    refs.extend(bind(p) for p in item['command'] if Path(p).is_file())
 
 
 def read_bank(path, cfg, refs):

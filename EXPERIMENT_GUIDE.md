@@ -1,10 +1,14 @@
 # AIDEAL experiment guide
 
+[Setup, debugging and hashed folders](docs/START_TO_FINISH.md) · [Full experiment diagram](docs/experiment-workflow.svg)
+
 **[Results dashboard](https://zhuochengshang.github.io/AIDEAL/)** · [Design diagram](docs/AIDEAL_EXPERIMENT_DESIGN_EXPLAINED.md) · [Screening and scoring](evidence/native-2026-12-22/) · [Fixed tasks](docs/INDEPENDENT_BANKS.md)
 
 This guide starts with two tiny tasks. The same controller can later freeze and run your own comparisons. For a complete map of the repository, open the [code walkthrough](docs/CODE_REVIEW.md). For paper results, go straight to [the completed six-library study](evidence/native-2026-12-22/).
 
-![From library setup through checked program repairs and a separate README revision](docs/workflow.svg)
+![Three experiments and the shared program repair loop](docs/experiment-workflow.svg)
+
+[Detailed resource development diagram](docs/workflow.svg)
 
 Open the [interactive tutorial](docs/tutorial.html) from a local checkout. Choose **Inspect repairs** to see the exact requests and checker results, or **Source map** to follow the function calls. The offline exercise starts with prepared documents and covers steps 3–6. Chapter 6 explains how a developer prepares resources for a real study.
 
@@ -29,9 +33,9 @@ python -B scripts/reproduce_demo.py --output .local/demo --pause-after-first
 | First repair (R1) | Add 3 columns and 2 rows | 5 tiles, fails |
 | Second repair (R2) | Multiply 3 columns by 2 rows | 6 tiles, passes |
 
-At freeze time, the demo checker must accept a correct example and reject both an incorrect answer and a program that bypasses the API. At launch and resume, the [preflight](workflow/evaluation_runner.py#L84) reruns the references for the selected pending trials. If any reference fails, the launch stops before model calls. These probes check the dependencies the references exercise.
+At freeze time, the demo checker must accept a correct example and reject both an incorrect answer and a program that bypasses the API. At launch and resume, the [preflight](workflow/evaluation_runner.py#L85) reruns the references for the selected pending trials. If any reference fails, the launch stops before model calls. These probes check the dependencies the references exercise.
 
-The pause occurs after the whole first task. To inspect each prompt, set a breakpoint at [the request builder](workflow/evaluation_runner.py#L123). Stop at [the provider call](workflow/evaluation_runner.py#L135) to inspect `request` before sending it. The [debugger walkthrough](docs/CODE_REVIEW.md#pause-inside-the-real-loop) follows all three rounds.
+The pause occurs after the whole first task. To inspect each prompt, set a breakpoint at [the request builder](workflow/evaluation_runner.py#L126). Stop at [the provider call](workflow/evaluation_runner.py#L138) to inspect `request` before sending it. The [debugger walkthrough](docs/CODE_REVIEW.md#pause-inside-the-real-loop) follows all three rounds.
 
 ```sh
 PREFLIGHT=".local/demo/results/preflight/Original README/synthetic_grid/attempt_001"

@@ -5,11 +5,14 @@ which is invoked explicitly by freeze_evaluation.
 """
 from pathlib import Path
 import math
+import os
+import shutil
 import re
 
 import yaml
 
 from .ablation import bind, digest, file_hash, load, verify_artifact
+from .evaluation_readiness import runtime_snapshot
 from .execution import atomic_json, checked_attempt_directory, invoke, ownership
 
 CONDITIONS = ('Original README', 'Generated README', 'Repaired README')
@@ -19,7 +22,7 @@ README_DESIGNS = {
     'd2_followup': CONDITIONS,
 }
 CONTROLLER_MODULES = ('evaluation.py', 'evaluation_runner.py', 'evaluation_readme.py', 'evaluation_setup.py', 'execution.py',
-                      'evaluation_report.py', 'ablation.py', 'response_status.py', 'repair_context.py',
+                      'evaluation_readiness.py', 'evaluation_report.py', 'ablation.py', 'response_status.py', 'repair_context.py',
                       'evaluation_program_generation.py', 'd2_freeze.py')
 SYSTEM = ('Write a solution using the supplied library documentation and task contract. '
           'Return only the requested source code, without Markdown fences. '
@@ -126,6 +129,41 @@ def _validate_common(common, model):
         raise ValueError('Duplicate trials')
 
 
+def bind_command(item, name, base, refs):
+    # Validate the command and artifact lists. Resolve file arguments
+    # relative to the YAML and append their bindings to refs in place.
+    _mapping(item, name)
+    _string_list(item.get('command'), name + ' command')
+    # Retain a virtual environment's launcher path. Resolving the symlink
+    # to the underlying Python binary can silently bypass its site-packages.
+    argv = item['command']
+    program = Path(argv[0]).expanduser()
+    if (base / program).is_file() or '/' in argv[0]:
+        program = base / program
+    launcher = shutil.which(str(program))
+    if not launcher:
+        raise ValueError(f'{name}: missing or non-executable command: {argv[0]}')
+    item['command'] = [os.path.abspath(launcher)] + [
+        os.path.abspath(base / arg) if (base / arg).is_file() else arg for arg in argv[1:]]
+    # An available interpreter alone cannot launch a missing provider script.
+    if len(argv) > 1 and argv[1].endswith('.py') and not (base / argv[1]).is_file():
+        raise ValueError(f'{name}: missing adapter script: {argv[1]}')
+    _string_list(item.get('artifacts'), name + ' artifacts')
+    item['artifacts'] = [str(_path(base, p)) for p in item['artifacts']]
+    refs.extend(bind(p) for p in item['artifacts'])
+    refs.extend(bind(p) for p in item['command'] if Path(p).is_file())
+    # Also freeze the implementation imported by the thin preview CLI.
+    if name == 'model':
+        scripts = {Path(arg).name for arg in item['command']}
+        for module in ('model_adapter', 'gemini_flash_adapter', 'openai_codex_adapter'):
+            if {module + '.py', 'workflow.' + module} & scripts:
+                refs.append(bind(Path(__file__).with_name(module + '.py')))
+                if module == 'gemini_flash_adapter':
+                    refs.append(bind(Path(__file__).with_name('model_adapter.py')))
+                if module == 'openai_codex_adapter':
+                    refs.append(bind(Path(__file__).with_name('provider_budget.py')))
+
+
 def read_config(path):
     """Evaluation paths are relative to this YAML file; legacy intake is unchanged."""
     # Read the README experiment YAML and its held-out task bank. Resolve
@@ -160,16 +198,7 @@ def read_config(path):
     if d2_freeze is not None and design != 'd2_followup':
         raise ValueError('A frozen D2 receipt requires the d2_followup design')
     for key in ('adapter', 'model'):
-        item = _mapping(cfg.get(key), key)
-        _string_list(item.get('command'), f'{key} command')
-        # Resolve executable/script arguments that are paths, not arbitrary flags.
-        item['command'] = [str(_path(base, s)) if (base / s).is_file() else s
-                           for s in item['command']]
-        _string_list(item.get('artifacts'), f'{key} artifacts')
-        refs.extend(bind(_path(base, p)) for p in item['artifacts'])
-        for argument in item['command']:
-            if Path(argument).is_file():
-                refs.append(bind(argument))
+        bind_command(cfg.get(key), key, base, refs)
     source = _mapping(cfg.get('source'), 'Source')
     _text(source.get('revision'), 'Source revision')
     _string_list(source.get('artifacts'), 'Source artifacts')
@@ -345,6 +374,7 @@ def freeze_evaluation(config, output):
     output = Path(output).resolve()
     assert_review_released(output)
     payload = read_config(config)
+    payload['readiness'] = runtime_snapshot(payload)
     validation = validate_bank(payload, output / 'validation')
     if not validation['validated']:
         raise ValueError(f'Oracle controls failed; inspect {output / "validation"}')

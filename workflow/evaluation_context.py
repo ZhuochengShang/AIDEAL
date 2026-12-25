@@ -2,8 +2,8 @@
 from pathlib import Path
 
 from .ablation import bind, digest
-from .evaluation_readme import audience_prompt, select_documentation
-from .repair_context import compact_previous, distill_documentation
+from .evaluation_readme import audience_prompt, study_documentation
+from .repair_context import compact_previous
 from .native_hints import native_feedback_receipt
 
 
@@ -17,17 +17,7 @@ def public_context(frozen, arm, case, previous=None):
     native = cfg.get('schema_version') == 3
     if native and any(k in condition for k in ('source_hints', 'error_hints')):
         raise ValueError('Native diagnostics cannot also retrieve external or comment hints')
-    # Public canonical IDs include packages, while README headings often name
-    # only the receiver or method. Keep retrieval useful under either spelling.
-    retrieval_terms = sorted({term for api in case['target_apis']
-                              for term in (api, '.'.join(api.split('.')[-2:]), api.split('.')[-1])})
-    # Switch to compact documentation only for repair prompts when the
-    # study has enabled distilled context.
-    distilled = previous is not None and common.get('repair_context') == 'distilled'
-    select = distill_documentation if distilled else select_documentation
-    docs, exposure = select(condition['documents'], retrieval_terms,
-                                           common.get('documentation_max_characters', 32000))
-    exposure['retrieval_terms'] = retrieval_terms
+    docs, exposure, distilled = study_documentation(condition['documents'], case, common, previous is not None)
     repair_previous, repair_receipt = compact_previous(previous) if distilled else (previous, None)
     prompt = audience_prompt(case, docs, repair_previous)
     receipt = {'documentation': exposure, 'alias': None,

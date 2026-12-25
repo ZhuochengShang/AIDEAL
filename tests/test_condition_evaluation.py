@@ -171,12 +171,11 @@ print(json.dumps({'code':code,'usage':{'input_tokens':7,'output_tokens':3}}))
     def test_missing_or_wrong_backend_controls_cannot_freeze(self):
         config = self.root / 'alias_only.runtime.json'
         self.write_json(config, {'root': str(self.root / 'original')})
-        with self.assertRaisesRegex(ValueError, 'Condition controls failed'):
+        # A mismatched backend is rejected before any controls can be executed.
+        with self.assertRaisesRegex(ValueError, 'share one checker'):
             self.freeze()
         self.assertFalse((self.root / 'freeze/frozen.json').exists())
-        last = load(self.root / 'freeze/validation/validation.json')['controls'][-1]
-        self.assertEqual('alias_only', last['arm'])
-        self.assertFalse(last['valid'])
+        self.assertFalse((self.root / 'freeze/validation').exists())
 
     def test_missing_control_record_and_edited_backend_refuse_resume(self):
         study = self.freeze()

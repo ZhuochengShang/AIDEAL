@@ -16,7 +16,7 @@ from .evaluation_setup import (
 )
 from .evaluation_report import report, write_report
 from .evaluation_program_generation import _request_solution, model_request, rounds
-from .repair_context import compact_previous, public_failure
+from .repair_context import compact_previous, distill_documentation, public_failure
 from .evaluation_runner import run_study
 
 # Setup functions remain importable here for existing study launchers. They are
@@ -70,11 +70,25 @@ def select_documentation(paths, targets, max_characters):
                        'delivered_sha256': digest(delivered)}
 
 
+def study_documentation(paths, case, common, repair=False):
+    # Public canonical IDs include packages, while README headings often name
+    # only the receiver or method. Keep retrieval useful under either spelling.
+    retrieval_terms = sorted({term for api in case['target_apis']
+                              for term in (api, '.'.join(api.split('.')[-2:]), api.split('.')[-1])})
+    # Switch to compact documentation only for repair prompts when the
+    # study has enabled distilled context.
+    distilled = repair and common.get('repair_context') == 'distilled'
+    select = distill_documentation if distilled else select_documentation
+    docs, exposure = select(paths, retrieval_terms, common.get('documentation_max_characters', 32000))
+    exposure['retrieval_terms'] = retrieval_terms
+    return docs, exposure, distilled
+
+
 class _ReadmePolicy:
     """Documentation selection and checks for the configured README design."""
     receipt_files = {'repair_context': 'repair_context.json'}
     row_receipts = {}
-    failure_feedback = 'Independent checks did not pass.'
+    failure_feedback = 'Independent checks failed.'
     unknown_condition = 'Unknown documentation condition'
     log_progress = True
 
@@ -95,8 +109,7 @@ class _ReadmePolicy:
         # Select documentation for this condition, task, and trial. Save its
         # exposure on a live run, or compare it with the receipt during replay.
         cfg = self.frozen['config']
-        docs, exposure = self.api.select_documentation(cfg['documents'][arm], case['target_apis'],
-                                                       cfg['common'].get('documentation_max_characters', 32000))
+        docs, exposure, _ = study_documentation(cfg['documents'][arm], case, cfg['common'])
         path = directory / 'documentation_exposure.json'
         if replay or path.exists():
             if load(path) != exposure:
@@ -112,6 +125,9 @@ class _ReadmePolicy:
         common = self.frozen['config']['common']
         if previous and common.get('repair_context') == 'distilled':
             previous, receipts['repair_context'] = compact_previous(previous)
+            paths = self.frozen['config']['documents'][arm]
+            documentation, exposure, _ = study_documentation(paths, case, common, repair=True)
+            receipts['repair_context']['documentation'] = exposure
         prompt = self.api.audience_prompt(case, documentation, previous)
         return model_request(self.frozen, prompt, number), receipts
 

@@ -242,12 +242,12 @@ Use tile_count for tiles along a line.
 <h3>Use these stops in order</h3>
 <table class="stack"><thead><tr><th>Stage</th><th>File and line</th><th>Inspect before executing this line</th></tr></thead><tbody>
 <tr><td>Prepare</td><td><a href="../scripts/reproduce_demo.py#L184">reproduce_demo.py · 184</a></td><td><code>study</code> points to the inputs. Step into <code>freeze_evaluation</code> to see controls.</td></tr>
-<tr><td>Check the runtime</td><td><a href="../workflow/evaluation_runner.py#L58">evaluation_runner.py · 58</a></td><td>Step into <code>_preflight</code> to see the pending references run before any model call. Keep the reference code and private answer paths in <code>results/preflight/</code> confidential.</td></tr>
-<tr><td>Build the prompt</td><td><a href="../workflow/evaluation_runner.py#L123">evaluation_runner.py · 123</a></td><td>Check <code>number</code>, <code>case</code>, <code>context</code> and <code>previous</code>. R0 starts with <code>None</code>.</td></tr>
-<tr><td>Read the request</td><td><a href="../workflow/evaluation_runner.py#L135">evaluation_runner.py · 135</a></td><td>Expand <code>request['system']</code> and <code>request['prompt']</code>. Look for feedback at R1.</td></tr>
-<tr><td>Read the reply</td><td><a href="../workflow/evaluation_runner.py#L143">evaluation_runner.py · 143</a></td><td>Inspect <code>response['code']</code> and <code>root</code>. The runner screens incomplete replies.</td></tr>
-<tr><td>Read the verdict</td><td><a href="../workflow/evaluation_runner.py#L151">evaluation_runner.py · 151</a></td><td>Check <code>process['payload']</code>. R0 ran successfully but failed the answer check.</td></tr>
-<tr><td>Stop or retry</td><td><a href="../workflow/evaluation_runner.py#L160">evaluation_runner.py · 160</a></td><td>Inspect <code>passed</code> and <code>row</code>. On a failure with repairs left, line 164 builds feedback.</td></tr>
+<tr><td>Check the runtime</td><td><a href="../workflow/evaluation_runner.py#L59">evaluation_runner.py · 59</a></td><td>Step into <code>_preflight</code> to see the pending references run before any model call. Keep the reference code and private answer paths in <code>results/preflight/</code> confidential.</td></tr>
+<tr><td>Build the prompt</td><td><a href="../workflow/evaluation_runner.py#L126">evaluation_runner.py · 126</a></td><td>Check <code>number</code>, <code>case</code>, <code>context</code> and <code>previous</code>. R0 starts with <code>None</code>.</td></tr>
+<tr><td>Read the request</td><td><a href="../workflow/evaluation_runner.py#L138">evaluation_runner.py · 138</a></td><td>Expand <code>request['system']</code> and <code>request['prompt']</code>. Look for feedback at R1.</td></tr>
+<tr><td>Read the reply</td><td><a href="../workflow/evaluation_runner.py#L146">evaluation_runner.py · 146</a></td><td>Inspect <code>response['code']</code> and <code>root</code>. The runner screens incomplete replies.</td></tr>
+<tr><td>Read the verdict</td><td><a href="../workflow/evaluation_runner.py#L154">evaluation_runner.py · 154</a></td><td>Check <code>process['payload']</code>. R0 ran successfully but failed the answer check.</td></tr>
+<tr><td>Stop or retry</td><td><a href="../workflow/evaluation_runner.py#L163">evaluation_runner.py · 163</a></td><td>Inspect <code>passed</code> and <code>row</code>. On a failure with repairs left, line 164 builds feedback.</td></tr>
 </tbody></table>
 <p class="note">The model and checker run as child processes. Inspect their records in the parent at lines 143 and 151. For more callers and prompts, see <a href="CODE_REVIEW.md">the code walkthrough</a>.</p>
 </section>

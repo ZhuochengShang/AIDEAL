@@ -1,6 +1,16 @@
 # Study 1 · Six libraries and eight configurations
 
-The completed comparison covers **2,711 eligible APIs × 8 configurations = 21,688 trials**. Each trial starts with a fresh program and allows up to two repairs. The agent chooses an example and writes its own checks. These results measure native acceptance. The [fixed tasks](../rdpro-scala/) and [discovery puzzles](../discovery-31/) use independent checks.
+The completed comparison covers **2,711 eligible APIs × 8 configurations = 21,688 trials**. Each trial starts at the initial program and allows up to two repairs. The agent chooses an example and writes its own checks. These results measure native acceptance. The [fixed tasks](../rdpro-scala/) and [discovery puzzles](../discovery-31/) use independent checks.
+
+## Comparability
+
+All six Original versus generated README pairs used matching repair formatters within each library. Some comparisons with aliases or hints changed formatter versions. Nine of the 48 configurations used the older repair policy. These were Original and README only for RDPro Scala, SedonaDB, Thumbnailator and mir_eval, plus hints only for mir_eval. The other 39 used the later policy, which can shorten repetitive diagnostics. We reconstructed the diagnostic field for all 7,902 repair requests in the four libraries that used multiple versions. Switching formatters on identical inputs reproduced the saved diagnostic byte for byte in every case, including 94 fallbacks. This check covers only the diagnostic. It does not imply identical prompts or generated code. The controller interpreter also varied between launches. Each library had its own worker runtime.
+
+Of 43,501 recorded rounds, 1,575 refer to earlier attempt folders. Preserve them when reproducing the results. A passing self-check can still miss incorrect behavior. Dependency replays and additional checks require separate evidence and do not change these published totals.
+
+### Environment rechecks
+
+For 52 MDAnalysis trials, the original worker lacked ParmEd or OpenMM. We reran the first affected program in each trial in isolation with the corrected package environment. Twenty-one programs passed both native checks. Five of these trials had already earned credit in later rounds. The other 31 programs failed differently, including 29 with repair budget remaining. Different diagnostics would have changed the next repair request. We report these replays separately and retain the original scores.
 
 ## Verify the public results
 

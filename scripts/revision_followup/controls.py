@@ -5,6 +5,7 @@ import json
 import os
 import sys
 import time
+from pathlib import Path
 
 from meter import digest, read
 from native import ROOT, native_attempt, require, save, setup
@@ -62,6 +63,52 @@ IMPORTS = {
 }
 
 
+def profile_probe(ids):
+    """Exercise selected legacy profile methods on two frames without a live X3DNA process."""
+    prefix = "python:MDAnalysis.analysis.legacy.x3dna.BaseX3DNA."
+    selected = [name for name in ("sorted_profiles_iter", "mean", "mean_std", "std", "save", "plot")
+                if prefix + name in ids]
+    if not selected:
+        return ""
+    # Run inside the worker. Importing the class succeeds even when a selected
+    # operation uses Python 2 modules or indexes a Python 3 dictionary view.
+    return f"""
+from collections import OrderedDict
+from MDAnalysis.analysis.legacy.x3dna import BaseX3DNA
+import numpy as _np
+import os as _os
+from tempfile import TemporaryDirectory
+
+def _frame(value):
+    fields = 'Shear Stretch Stagger Buckle Propeller Opening Shift Slide Rise Tilt Roll Twist'.split()
+    return _np.rec.fromarrays([_np.array([value, value + 1.0]) for _ in fields], names=fields)
+
+_failed = []
+_cwd = _os.getcwd()
+with TemporaryDirectory(dir='output') as _scratch:
+    try:
+        _os.chdir(_scratch)
+        for _method in {selected!r}:
+            _profile = BaseX3DNA()
+            _profile.profiles = OrderedDict([(2, _frame(3.0)), (1, _frame(1.0))])
+            try:
+                if _method == 'sorted_profiles_iter':
+                    _items = list(_profile.sorted_profiles_iter())
+                    assert [item[0] for item in _items] == [1, 2]
+                    assert _items[0][1].Shear.tolist() == [1., 2.]
+                elif _method == 'save':
+                    _profile.save('profiles.pickle')
+                else:
+                    getattr(_profile, _method)()
+            except Exception as _error:
+                _failed.append((_method, type(_error).__name__, str(_error)))
+    finally:
+        _os.chdir(_cwd)
+if _failed:
+    raise RuntimeError("Profile controls blocked: " + str(_failed))
+"""
+
+
 def python_probe(bank, ids):
     """Resolve each qualified symbol without invoking constructors or descriptors."""
     names = [name.removeprefix("python:") for name in ids]
@@ -96,7 +143,7 @@ for _name in {names!r}:
 if _problems:
     print("AIDEAL_UNRESOLVED", _problems)
     raise RuntimeError("Unavailable selected APIs: " + str(len(_problems)))
-"""
+""" + (profile_probe(ids) if bank == "mdanalysis" else "")
 
 
 def sql_probe(ids):
@@ -160,6 +207,7 @@ def run_controls(bank, env, ids):
         files.update(require_result(bank, api, role, result))
         results[role] = result
     return dict(target=api, results=results, passed=True, files=files,
+                control_source=digest(Path(__file__).read_bytes()),
                 selected=digest(json.dumps(ids).encode()), imports=list(IMPORTS.get(bank, ())))
 
 
@@ -167,6 +215,7 @@ def validate_controls(bank, ids):
     """Only admit receipts bound to this ordered inventory and the original logs."""
     row = read(ROOT / bank / "controls.json")
     require(row.get("passed") is True and row.get("target") == PROBES[bank][0]
+            and row.get("control_source") == digest(Path(__file__).read_bytes())
             and row.get("selected") == digest(json.dumps(ids).encode())
             and row.get("imports") == list(IMPORTS.get(bank, ())), "Missing or stale controls")
     files = {}

@@ -1,5 +1,7 @@
 # AIDEAL · Library readiness for coding agents
 
+[Setup, debugging and hashed folders](docs/START_TO_FINISH.md) · [Full experiment diagram](docs/experiment-workflow.svg)
+
 **[Results dashboard](https://zhuochengshang.github.io/AIDEAL/)** · [Eight conditions](evidence/native-2026-12-22/Table-4-all-conditions.csv) · [Experiment guide](EXPERIMENT_GUIDE.md) · [Code walkthrough](docs/CODE_REVIEW.md)
 
 AIDEAL tests how well a coding agent can use a software library. It records the generated program, the diagnostic and each repair. Developers can compare the original library with generated documentation, executable aliases and guidance embedded in exception messages.

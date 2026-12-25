@@ -4,6 +4,7 @@ import io
 import json
 from pathlib import Path
 import sys
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -202,22 +203,40 @@ class EvaluationRecoveryTests(unittest.TestCase):
                     self.assertEqual(raw + '\n', (output / 'stdout.txt').read_text())
                     self.assertEqual(result, load(output / 'process.json'))
 
-    def test_missing_provider_executable_stops_at_transport_budget_with_report(self):
+    def test_missing_provider_executable_blocks_freeze(self):
         fixture = legacy_fixtures.EvaluationTests(methodName='runTest')
         fixture.setUp()
         self.addCleanup(fixture.doCleanups)
         fixture.config['readme_evaluation']['model']['command'] = [str(fixture.root / 'missing-provider')]
         fixture.write_config()
+        with self.assertRaisesRegex(ValueError, 'missing or non-executable'):
+            fixture.freeze()
+        self.assertFalse((fixture.root / 'freeze').exists())
+
+    def test_provider_disappearing_after_preflight_stops_at_transport_budget(self):
+        fixture = legacy_fixtures.EvaluationTests(methodName='runTest')
+        fixture.setUp()
+        self.addCleanup(fixture.doCleanups)
+        launch = subprocess.Popen
+
+        def disappear(command, *args, **kwargs):
+            if str(fixture.model) in command:
+                raise FileNotFoundError('synthetic provider disappeared after preflight')
+            return launch(command, *args, **kwargs)
+
         with redirect_stdout(io.StringIO()):
             study = fixture.freeze()
             output = fixture.root / 'run'
-            summary = legacy.run_evaluation(study, output)
+            with patch('workflow.execution.subprocess.Popen', side_effect=disappear):
+                summary = legacy.run_evaluation(study, output)
         self.assertFalse(summary['all_complete'])
         row = load(next(output.glob('*/*/result.json')))
         self.assertEqual('provider_pending', row['status'])
         self.assertEqual(2, row['resources']['provider_calls'])
         processes = list(output.glob('*/*/round_*/provider_*/process.json'))
         self.assertEqual(2, len(processes))
+        for path in processes:
+            self.assertEqual('FileNotFoundError', load(path)['launch_error']['type'])
         with redirect_stdout(io.StringIO()):
             self.assertEqual(summary, legacy.run_evaluation(study, output))
         self.assertEqual(processes, list(output.glob('*/*/round_*/provider_*/process.json')))

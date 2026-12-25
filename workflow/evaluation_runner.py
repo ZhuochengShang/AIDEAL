@@ -8,6 +8,7 @@ from pathlib import Path
 import random
 
 from .ablation import bind, digest, load
+from .evaluation_readiness import runtime_snapshot
 from .evaluation_setup import assert_review_released
 from .execution import invoke, next_directory, ownership
 from .evaluation_program_generation import (STOPPED_STATUSES, mark_generation, selected_response,
@@ -85,6 +86,8 @@ def _preflight(policy, pending, output):
     """Run the selected references before any provider work, including on resume."""
     # Frozen files prove what worked earlier. A dependency or compiler can
     # disappear later. Share only identical reference checks within this launch.
+    if pending and runtime_snapshot(policy.frozen, launching=True) != policy.frozen.get('readiness'):
+        raise ValueError('Runtime changed since freeze. Revalidate in a new study directory.')
     checked = set()
     for arm, case, _ in pending:
         command = policy.checker_command(arm)

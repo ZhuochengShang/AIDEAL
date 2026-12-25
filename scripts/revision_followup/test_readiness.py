@@ -49,6 +49,14 @@ class ReadinessTests(unittest.TestCase):
             with self.assertRaises(ModuleNotFoundError):
                 exec(controls.python_probe(self.bank, ["python:math.sqrt"]), {})
 
+    def test_profile_controls_only_run_for_selected_operations(self):
+        prefix = "python:MDAnalysis.analysis.legacy.x3dna.BaseX3DNA."
+        self.assertEqual(controls.profile_probe(["python:math.sqrt"]), "")
+        script = controls.profile_probe([prefix + "mean", prefix + "std"])
+        compile(script, "profile_control", "exec")
+        self.assertIn("for _method in ['mean', 'std']", script)
+        self.assertIn('raise RuntimeError("Profile controls blocked:', script)
+
     def test_failed_rerun_invalidates_old_success_without_touching_frozen_controls(self):
         path = self.folder / "controls.json"
         path.write_text('{"passed": true}')
@@ -98,6 +106,10 @@ class ReadinessTests(unittest.TestCase):
             row = controls.run_controls(self.bank, None, ids)
         controls.save(self.folder / "controls.json", row)
         controls.validate_controls(self.bank, ids)
+        controls.save(self.folder / "controls.json", dict(row, control_source="stale"))
+        with self.assertRaisesRegex(RuntimeError, "stale"):
+            controls.validate_controls(self.bank, ids)
+        controls.save(self.folder / "controls.json", row)
         with self.assertRaisesRegex(RuntimeError, "stale"):
             controls.validate_controls(self.bank, ids + ["python:extra"])
         ref = row["results"]["correct"]

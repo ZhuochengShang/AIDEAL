@@ -11,7 +11,7 @@ try:
     from google.genai import types
 except ImportError:
     genai = types = None
-from workflow import gemini_flash_adapter as adapter
+from workflow import gemini_flash_adapter as adapter, model_adapter
 
 
 REQUEST = {'model': 'gemini-3-flash-preview', 'system': 'Return Scala code only.',
@@ -43,6 +43,37 @@ class FlashAdapterTests(unittest.TestCase):
                 contextlib.redirect_stdout(output):
             adapter.main(list(argv))
         return json.loads(output.getvalue()), constructor, client
+
+    def test_default_gemini_preserves_sdk_defaults_and_usage_contract(self):
+        request = {**REQUEST, 'model': 'gemini-3.1-flash-lite'}
+        out = io.StringIO()
+        client = MagicMock()
+        client.__enter__.return_value = client
+        client.models.generate_content.return_value = response()
+        with (
+            patch.object(genai, 'Client', return_value=client) as constructor,
+            patch.dict('os.environ', {'GEMINI_API_KEY': 'test-only'}, clear=True),
+            patch('sys.stdin', io.StringIO(json.dumps(request))),
+            contextlib.redirect_stdout(out),
+        ):
+            model_adapter.main()
+        client.models.generate_content.assert_called_once()
+        client.__exit__.assert_called_once()
+        sent = client.models.generate_content.call_args.kwargs
+        self.assertEqual(sent['model'], request['model'])
+        self.assertEqual(sent['contents'], request['prompt'])
+        self.assertEqual(sent['config'].system_instruction, request['system'])
+        self.assertEqual(sent['config'].max_output_tokens, request['max_output_tokens'])
+        self.assertIsNone(sent['config'].thinking_config)
+        self.assertIsNone(sent['config'].candidate_count)
+        self.assertNotIn('vertexai', constructor.call_args.kwargs)
+        http = constructor.call_args.kwargs['http_options']
+        self.assertEqual(http.retry_options.attempts, 1)
+        self.assertIsNone(http.timeout)
+        record = json.loads(out.getvalue())
+        self.assertNotIn('adapter_settings', record)
+        self.assertEqual(record['usage'], {'input_tokens': 100, 'output_tokens': 30})
+        self.assertNotIn('test-only', out.getvalue())
 
     def test_low_default_transmits_exact_request_and_one_attempt(self):
         record, constructor, client = self.invoke()

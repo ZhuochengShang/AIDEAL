@@ -82,3 +82,7 @@ The native Python control loads the listed dependencies and looks up every selec
 The Linux executor also checks the pinned Bubblewrap binary and runtime dependencies. Missing controls, changed inputs and unresolved provider charges must be reconciled before continuing. To resume a prepared study, use its own controller and unchanged manifests. A saved program can be rechecked only when the request, response and settled ticket agree. Never substitute this candidate into an existing run.
 
 [Offline timing samples](offline_timings.csv) measure prompt preparation and isolated controls with zero provider calls. They do not measure paid end-to-end throughput.
+
+### Known legacy profile issue
+
+A new MDAnalysis freeze exercises the selected BaseX3DNA profile methods on two in-memory frames in the isolated worker. The methods can import successfully while failing at runtime on Python 3. The gate lists failures and rejects receipts from an older version of the control code. A fresh study needs a verified implementation or a reviewed, revised scope before launch. Never silently drop the failing targets from a measured study. Tests requiring extraction of new profiles from structures still need their own executable and data checks.

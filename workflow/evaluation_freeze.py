@@ -6,12 +6,13 @@ import math
 import yaml
 
 from .ablation import bind, digest, load, verify_artifact
-from .evaluation_setup import (SYSTEM, CONTROLLER_MODULES, _mapping, _path, _string_list,
+from .evaluation_readiness import runtime_snapshot
+from .evaluation_setup import (SYSTEM, bind_command, CONTROLLER_MODULES, _mapping, _path, _string_list,
                                _text, _validate_common, assert_review_released,
                                _controller_hashes, adapter_request, control_passes, controls,
                                verified_outcome)
 from .execution import atomic_json, checked_attempt_directory, invoke, ownership
-from .evaluation_inputs import (DESIGNS, backend_identity, bind_command, hint_bundle,
+from .evaluation_inputs import (DESIGNS, backend_identity, hint_bundle,
                                match_treatments, read_bank, read_alias_controls)
 
 from .source_hints import index_source_hints
@@ -396,6 +397,7 @@ def freeze_conditions(config, output):
     output = Path(output).resolve()
     assert_review_released(output)
     payload = read_condition_config(config)
+    payload['readiness'] = runtime_snapshot(payload)
     validation = validate_conditions(payload, output / 'validation')
     if not validation['validated']:
         raise ValueError('Condition controls failed; inspect validation evidence')
