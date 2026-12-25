@@ -36,8 +36,11 @@ class EvaluationRecoveryTests(unittest.TestCase):
         ready = fixture.root / 'ready'
         ready.touch()
         target = fixture.adapter if outage == 'checker' else fixture.model
-        target.write_text('from pathlib import Path\nif not Path(' + repr(str(ready))
-                          + ').exists(): raise RuntimeError("synthetic outage")\n' + target.read_text())
+        # The outage starts after the reference preflight has passed. A
+        # preflight outage must stop earlier, before any model request.
+        target.write_text('from pathlib import Path\nif "round_00" in Path.cwd().parts and not Path('
+                          + repr(str(ready)) + ').exists(): raise RuntimeError("synthetic outage")\n'
+                          + target.read_text())
         with redirect_stdout(io.StringIO()):
             study = fixture.freeze()
         output = fixture.root / 'run'

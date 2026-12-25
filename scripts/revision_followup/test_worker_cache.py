@@ -149,3 +149,24 @@ class InputReuse(unittest.TestCase):
             self.assertEqual(status.progress()["banks"]["tslearn"]["native_state"], "partial")
             meter.save(self.root / "tslearn/evaluated.json", {"complete": True, "targets": 1})
             self.assertEqual(status.progress()["banks"]["tslearn"]["native_state"], "complete")
+
+            meter.save(self.root / "tslearn/evaluated.json", {"complete": False, "targets": 1})
+            self.assertEqual(status.progress()["banks"]["tslearn"]["native_state"], "review")
+
+    def test_status_exposes_task_alerts_and_counts_only_released_pairs(self):
+        with patch.object(status, "ROOT", self.root):
+            meter.save(self.root / "release.json", {"counts": {"tslearn": 1}, "cap_usd": 30})
+            meter.save(self.root / "queue.json", {"stage": "native-R0"})
+            meter.save(self.root / "independent-status.json", {"needs_review": ["tslearn"]})
+            meter.save(self.root / "independent-release.json", {"problems": {"tslearn": ["one", "two"]}})
+            base = self.root / "tslearn/independent"
+            for task in ("one", "old"):
+                for arm in ("eval_d1", "eval_d2"):
+                    meter.save(base / task / arm / "result.json", {})
+            meter.save(base / "two/eval_d2/result.json", {})
+            result = status.progress()
+            self.assertEqual(result["independent_needs_review"], ["tslearn"])
+            self.assertEqual(result["banks"]["tslearn"]["independent_pairs"], 1)
+            self.assertEqual(result["banks"]["tslearn"]["independent_planned"], 2)
+            meter.save(self.root / "queue.json", {"independent_needs_review": []})
+            self.assertEqual(status.progress()["independent_needs_review"], [])

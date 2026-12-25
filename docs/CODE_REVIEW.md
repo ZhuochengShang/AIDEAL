@@ -14,7 +14,7 @@ open .local/code-map/CODE_MAP.html
 On Linux, open the same HTML file in a browser. Select **Review by command**. The left menu leads through the sessions. The right menu jumps to any command in the [CLI guide](COMMANDS.md). The displayed `--help` command only describes the options. The input and output cards describe what happens when you actually run the command.
 
 1. **Read the command boundary.** Which arguments, files and settings does the command need? Which directory will it change?
-2. **Read one function.** The signature lists parameters and defaults. Use the first line to find where the caller supplied each argument. Select a return, yield, exception or possible write to highlight its source line. Select the line number to open VS Code. If the browser blocks that link, use Quick Open in VS Code and paste `workflow/evaluation_runner.py:106`.
+2. **Read one function.** The signature lists parameters and defaults. Use the first line to find where the caller supplied each argument. Select a return, yield, exception or possible write to highlight its source line. Select the line number to open VS Code. If the browser blocks that link, use Quick Open in VS Code and paste `workflow/evaluation_runner.py:123`.
 3. **Check one example.** Expand **Offline example** in sessions 1–2. Compare the three recorded requests, scripted responses and checker outputs. These are snapshots of the grid task. The generic function view shows possible expressions from the source. Other inputs can follow different paths.
 4. **Visit a helper only when needed.** Look under **Direct calls**. A policy chooses some functions at runtime. For example, `policy.request` uses `_ReadmePolicy.request` in the grid demo and `_ConditionPolicy.request` for a comparison of builds. Use the debugger to confirm which one ran.
 5. **Mark reviewed** once you can predict the next result and name one failure mode. Return via **Review by command** after following a helper. Checks are local to this browser when storage is available. Editing a module resets its check marks on the next rebuild.
@@ -36,20 +36,20 @@ Allow about 20–30 minutes per session for the guided reading. These are study 
 
 ### Read `run_unit` line by line
 
-[Start at the definition](../workflow/evaluation_runner.py#L88). A trial is **one condition × one task × one repetition**. Its rounds share that identity. For this example, the condition is `Original README`, the task is `synthetic_grid` and the repetition is `synthetic_01`.
+[Start at the definition](../workflow/evaluation_runner.py#L105). A trial is **one condition × one task × one repetition**. Its rounds share that identity. For this example, the condition is `Original README`, the task is `synthetic_grid` and the repetition is `synthetic_01`.
 
 | Lines | Input or expression | What changes or comes back |
 |---|---|---|
-| 88–92 | `policy`, `arm`, `case`, `trial`, `directory`, `context`, `retry_provider` | The policy supplies frozen settings and checker functions. The selected README text is `context`. The repair allowance is 2. |
-| 95–101 | `row` starts with the trial identifiers. `previous` starts as `None`. | `range(repairs + 1)` allows round numbers 0, 1 and 2. A pass can end the loop early. |
-| 103–115 | `case`, `context` and `previous` | `request` contains the model input. `receipts` records extra context when enabled. A mismatched saved receipt stops the trial. |
-| 118–129 | `config`, `request` and this round’s folder | `response` contains the program. A provider retry stays within the round. Unusable output stops here. |
-| 132–138 | `code` | `process` contains execution evidence. `passed` is true, false or unresolved. Only a checked failure can lead to program repair. |
-| 141–147 | The checker flags and exact record paths | `_checked_result` changes `row`. A remaining repair gets only the last program and permitted feedback. |
-| 150–155 | Saved attempt evidence | Return one row with status, first passing round when applicable, resources and evidence. |
-| 69–75 in the **caller** | The returned row | `run_study` verifies it, saves `result.json`, then refreshes the summary. |
+| 105–109 | `policy`, `arm`, `case`, `trial`, `directory`, `context`, `retry_provider` | The policy supplies frozen settings and checker functions. The selected README text is `context`. The repair allowance is 2. |
+| 112–118 | `row` starts with the trial identifiers. `previous` starts as `None`. | `range(repairs + 1)` allows round numbers 0, 1 and 2. A pass can end the loop early. |
+| 120–132 | `case`, `context` and `previous` | `request` contains the model input. `receipts` records extra context when enabled. A mismatched saved receipt stops the trial. |
+| 135–146 | `config`, `request` and this round’s folder | `response` contains the program. A provider retry stays within the round. Unusable output stops here. |
+| 149–155 | `code` | `process` contains execution evidence. `passed` is true, false or unresolved. Only a checked failure can lead to program repair. |
+| 158–164 | The checker flags and exact record paths | `_checked_result` changes `row`. A remaining repair gets only the last program and permitted feedback. |
+| 167–172 | Saved attempt evidence | Return one row with status, first passing round when applicable, resources and evidence. |
+| 65–72 in the **caller** | The returned row | `run_study` verifies it, saves `result.json`, then refreshes the summary. |
 
-For a short variable exercise, stop at line 143 and compare `row["first_attempt_pass"]` with `row.get("first_pass_round")`. They end as `False` and `2`. The trial eventually passed, although its first program failed.
+For a short variable exercise, stop at line 160 and compare `row["first_attempt_pass"]` with `row.get("first_pass_round")`. They end as `False` and `2`. The trial eventually passed, although its first program failed.
 
 ### Pause inside the real loop
 
@@ -60,8 +60,8 @@ mkdir -p .local
 DEMO=$(mktemp -d "$PWD/.local/review.XXXXXX")
 echo "$DEMO"
 TARGET="$PWD/workflow/evaluation_runner.py"
-python -m pdb -c "break $TARGET:106" -c "break $TARGET:143" \
-  -c "break $TARGET:155" -c continue \
+python -m pdb -c "break $TARGET:123" -c "break $TARGET:160" \
+  -c "break $TARGET:172" -c continue \
   scripts/reproduce_demo.py --output "$DEMO" --pause-after-first
 ```
 
@@ -69,11 +69,11 @@ The debugger stops **before** the highlighted statement executes. Type each inst
 
 | Stop | What to type | What to look for |
 |---|---|---|
-| Line 106, before the prompt | `p (arm, case["id"], number, previous)` | At R0 expect `('Original README', 'synthetic_grid', 0, None)`. On repairs inspect the last program and feedback. |
-| Still on line 106 | `n` then `p request["prompt"]` | `n` executes the request builder. The public prompt now exists. Use `s` instead of `n` on another round to enter the builder. |
-| Continue to line 143 | `c` then `p (number, code, passed, row["status"])` | The checker has returned. Inspect `p process["payload"]` to distinguish execution, API use and the expected answer. |
-| R0 and R1 | `c` | Return to line 106. Which part of the input changed? |
-| After R2 at line 143 | `c` then `p (row["status"], row["first_pass_round"])` | At line 155 expect `('pass', 2)`. The caller still needs to verify and save the row. |
+| Line 123, before the prompt | `p (arm, case["id"], number, previous)` | At R0 expect `('Original README', 'synthetic_grid', 0, None)`. On repairs inspect the last program and feedback. |
+| Still on line 123 | `n` then `p request["prompt"]` | `n` executes the request builder. The public prompt now exists. Use `s` instead of `n` on another round to enter the builder. |
+| Continue to line 160 | `c` then `p (number, code, passed, row["status"])` | The checker has returned. Inspect `p process["payload"]` to distinguish successful execution, API use and a correct result. The private answer stays with the checker. |
+| R0 and R1 | `c` | Return to line 123. Which part of the input changed? |
+| After R2 at line 160 | `c` then `p (row["status"], row["first_pass_round"])` | At line 172 expect `('pass', 2)`. The caller still needs to verify and save the row. |
 | Finish | `c` then `q` after the program finishes | Exit the debugger when it offers to restart. The script has now paused after one complete trial. |
 
 Use `l` for nearby lines, `w` for callers and `r` to return from a helper. The provider and checker run in separate processes. Step over those launches and read their request and result files. The demo flag `--pause-after-first` pauses between trials. The debugger provides the pauses inside the trial.
@@ -128,17 +128,17 @@ Line numbers refer to this release. Search by function name if you are reading a
 | Step | File and starting function | What to inspect |
 |---|---|---|
 | 1. Prepare | [reproduce_demo.py, line 90](../scripts/reproduce_demo.py#L90) · `prepare` | Public prompts, test inputs, answer files, reference solutions and documents |
-| 2. Validate | [evaluation_setup.py, line 336](../workflow/evaluation_setup.py#L336) · `freeze_evaluation` | Known good, wrong-output and missing-API controls for both tasks |
-| 3. Schedule | [evaluation_runner.py, line 18](../workflow/evaluation_runner.py#L18) · `run_study` | One trial per condition, task and repetition. Verify existing rows before scheduling new work. |
-| 4. Start a trial | [evaluation_runner.py, line 88](../workflow/evaluation_runner.py#L88) · `run_unit` | `arm` selects the condition, `case` holds the task, `config` holds frozen settings and `row` accumulates one result. The provider helper calls the same settings `cfg`. |
+| 2. Validate | [evaluation_setup.py, line 341](../workflow/evaluation_setup.py#L341) · `freeze_evaluation` | Known good, wrong-output and missing-API controls for both tasks |
+| 3. Schedule | [evaluation_runner.py, line 18](../workflow/evaluation_runner.py#L18) · `run_study` | Verify saved rows. Run the [reference preflight](../workflow/evaluation_runner.py#L84) for the pending tasks before generating any program. |
+| 4. Start a trial | [evaluation_runner.py, line 105](../workflow/evaluation_runner.py#L105) · `run_unit` | `arm` selects the condition, `case` holds the task, `config` holds frozen settings and `row` accumulates one result. The provider helper calls the same settings `cfg`. |
 | 5. Construct the prompt | [evaluation_readme.py, line 25](../workflow/evaluation_readme.py#L25) · `audience_prompt` | Selected README excerpt, public task and feedback from this trial only |
 | 6. Get the program | [evaluation_program_generation.py, line 54](../workflow/evaluation_program_generation.py#L54) · `_request_solution` | Reuse a matching response or invoke the provider. The offline adapter is [scripted](../scripts/reproduce_demo.py#L27). |
 | 7. Check | [reproduce_demo.py, line 74](../scripts/reproduce_demo.py#L74) · `check` | Program execution, expected output, required API call and permitted diagnostic |
 | 8. Repair | [repair_context.py, line 24](../workflow/repair_context.py#L24) · `compact_previous` | The demo passes the previous program and public feedback directly. Configurations with `repair_context: distilled` also remove duplicate diagnostic paragraphs. |
-| 9. Verify | [evaluation_runner.py, line 170](../workflow/evaluation_runner.py#L170) · `verify_row` | Compare requests, responses and checker records before trusting a saved outcome. [Replay](../workflow/evaluation_runner.py#L217) checks these records without another provider request. |
+| 9. Verify | [evaluation_runner.py, line 187](../workflow/evaluation_runner.py#L187) · `verify_row` | Compare requests, responses and checker records before trusting a saved outcome. [Replay](../workflow/evaluation_runner.py#L234) checks these records without another provider request. |
 | 10. Score | [ablation.py, line 272](../workflow/ablation.py#L272) · `score` | Count the earliest pass once. The [report](../workflow/evaluation_report.py#L87) separates incomplete trials, paired changes and resource use. |
 
-The general [study launcher](../scripts/run_study.py#L58) selects a documentation comparison or a comparison of library builds. Both use the scheduler above. The [native engine](../vendor/aideal_engine/src/aideal/doc_check_execution.py#L479) has a different execution path because the audience chooses its example and writes its own assertions.
+The general [study launcher](../scripts/run_study.py#L58) selects a documentation comparison or a comparison of library builds. Both use the scheduler above. The [native engine](../vendor/aideal_engine/src/aideal/doc_check_execution.py#L532) has a different execution path because the audience chooses its example and writes its own assertions.
 
 ## Inspect the records
 
@@ -147,6 +147,7 @@ The general [study launcher](../scripts/run_study.py#L58) selects a documentatio
 ├── inputs/                    task bank, documents, study configuration and controls
 ├── freeze/                    input identities and checker validation
 ├── results/
+│   ├── preflight/             private reference requests and results for this launch
 │   ├── Original README/synthetic_grid--synthetic_01/
 │   │   ├── round_00/          initial program
 │   │   │   ├── provider_001/  request.json, process.json and captured output
@@ -159,6 +160,10 @@ The general [study launcher](../scripts/run_study.py#L58) selects a documentatio
 │   └── report.json
 └── analysis/index.html        created by scripts/analyze_results.py
 ```
+
+**Before model calls.** At freeze time, the checker must accept each reference and reject the negative controls. At launch or resume, `_preflight` runs the references for the selected pending trials against the current environment. Identical checker commands and requests share a check within that launch. A failed reference stops the launch before any model request. A completed run needs no new probes.
+
+In the synthetic demo, compare `results/preflight/Original README/synthetic_grid/attempt_001/request.json` with `round_00/provider_001/request.json` in the trial folder. The former contains reference code and a private answer path. The latter contains the audience prompt. Keep real task banks, preflight records and raw attempts private.
 
 A provider retry repeats a request within a round. A repair begins another round after a checked failure. If the provider is unavailable or the checker cannot verify the result, preserve the records and investigate the cause before resuming.
 

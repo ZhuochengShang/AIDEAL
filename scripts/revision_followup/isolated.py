@@ -57,6 +57,31 @@ def inputs(bank, ex):
                 yield sidecar
 
 
+def _python_mounts(bank, command, args, mount):
+    """Use only the reviewed Python paths. Never fall back to a login environment."""
+    base = directory("python_venv")
+    layers = [base]
+    if bank == "mdanalysis":
+        # The upstream command clears PYTHONPATH. Mount both read-only package
+        # layers and use the interpreter that activates them, in that order.
+        layers += [directory("mdanalysis_venv"), directory("mdanalysis_extra")]
+        sites = [d / "lib/python3.12/site-packages" for d in layers]
+        for i, name in enumerate(("aideal_readonly_base.pth", "aideal_readonly_layers.pth"), 1):
+            path = sites[i] / name
+            if path.is_symlink() or path.read_text().splitlines() != list(map(str, sites[:i][::-1])):
+                raise RuntimeError("Unverified Python layer order in " + name)
+        old = str(base / "bin/python")
+        if command.count(old) != 1 or old not in shlex.split(command):
+            raise RuntimeError("Unexpected MDAnalysis worker interpreter")
+        command = command.replace(old, str(layers[-1] / "bin/python"), 1)
+    for venv in layers:
+        mount(venv / "pyvenv.cfg")
+        mount(venv / "lib/python3.12/site-packages")
+        args.extend(["--symlink", "/usr/bin/python3.12", str(venv / "bin/python"),
+                     "--symlink", "lib", str(venv / "lib64")])
+    return command
+
+
 def wrap(bank: str, command: str, attempt: Path, output: Path, ex: dict) -> str:
     """Return one quoted shell command. Never run a fallback on the host."""
     source = attempt / SOURCES[bank]
@@ -215,19 +240,7 @@ def wrap(bank: str, command: str, attempt: Path, output: Path, ex: dict) -> str:
         )
     else:
         mount("/usr/bin/python3.12")
-        venv = directory("python_venv")
-        mount(venv / "pyvenv.cfg")
-        mount(venv / "lib/python3.12/site-packages")
-        args.extend(
-            [
-                "--symlink",
-                "/usr/bin/python3.12",
-                str(venv / "bin/python"),
-                "--symlink",
-                "lib",
-                str(venv / "lib64"),
-            ]
-        )
+        command = _python_mounts(bank, command, args, mount)
     for path in sorted(set(inputs(bank, ex))):
         mount(path)
     for key, value in env.items():

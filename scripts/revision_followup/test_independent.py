@@ -1,9 +1,12 @@
 """No-network tests for the independent microbenchmark runner."""
 
+import fcntl
 import json
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Event
 from unittest.mock import patch
 
 if __package__:
@@ -68,6 +71,23 @@ class IndependentTests(unittest.TestCase):
         self.item = dict(bank=self.lib, task="public_case", targets=[self.target], prompt="Test")
         self.first = "## API Test: `" + self.target + "`\nFirst entry"
         self.second = self.first.replace("First", "Second")
+
+    def test_live_references_reject_bad_environment_before_new_calls(self):
+        pending = [self.item]
+        cases = {self.item["task"]: self.case}
+        with (
+            patch.object(run, "execute", return_value=receipts(self.lib, self.case, matched=False)),
+            patch.object(meter, "ask") as ask,
+        ):
+            with self.assertRaisesRegex(RuntimeError, "Reference failed"):
+                run.live_references(pending, cases)
+            ask.assert_not_called()
+        with patch.object(run, "execute", return_value=receipts(self.lib, self.case)) as check:
+            run.live_references(pending, cases)
+            for stage in run.STAGES:
+                meter.save(self.root / self.lib / "independent" / self.item["task"] / stage / "result.json", {})
+            run.live_references(pending, cases)
+            self.assertEqual(check.call_count, 1)
 
     def test_target_required_on_every_fixture(self):
         rows = receipts(self.lib, self.case)
@@ -140,6 +160,33 @@ class IndependentTests(unittest.TestCase):
             run.documents(self.lib, release)
         with self.assertRaisesRegex(RuntimeError, "Private material"):
             run.prompt(self.item, self.first + "\n/home/private/input.txt")
+
+    def test_parallel_banks_wait_for_shared_release_and_recheck_it(self):
+        # A different bank can be publishing this same approved proposal.
+        proposal = {"example": "unchanged"}
+        token = run.publish(proposal, None)
+        attempted = Event()
+        real_lock = fcntl.flock
+
+        def observe(handle, flags):
+            attempted.set()
+            return real_lock(handle, flags)
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            with run.ownership(self.root / "independent-gate"):
+                with patch.object(fcntl, "flock", side_effect=observe):
+                    waiting = pool.submit(run.publish, proposal, token)
+                    self.assertTrue(attempted.wait(timeout=5))
+                self.assertFalse((self.root / "independent-release.json").exists())
+            self.assertEqual(token, waiting.result(timeout=5))
+
+        # Waiting is allowed only at the shared release, never for duplicate output.
+        with run.ownership(self.root / "mir_eval/independent"):
+            with self.assertRaises(ValueError):
+                with run.ownership(self.root / "mir_eval/independent"):
+                    self.fail("duplicate writer entered")
+        with self.assertRaisesRegex(RuntimeError, "changed"):
+            run.publish({"example": "different"}, token)
 
     def test_crash_after_receipt_never_regenerates(self):
         docs = {"eval_d1": {self.target: self.first}, "eval_d2": {self.target: self.second}}

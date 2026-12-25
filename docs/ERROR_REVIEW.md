@@ -4,7 +4,7 @@
 
 ## Choose a view
 
-The [published dashboard](https://zhuochengshang.github.io/AIDEAL/) uses reviewed summaries. The detailed viewer below requires a separately collected, private failure catalogue. Its default December study view retains 42 detailed configurations across six libraries and 27,609 nonpassing attempts. The public review includes one additional configuration. To see the previous scope, use `--include-archive` and open `DASHBOARD-ARCHIVE.html` locally.
+The [published dashboard](https://zhuochengshang.github.io/AIDEAL/) uses reviewed summaries. The detailed viewer below requires a separately collected, private failure catalogue. Its default December study view retains 42 detailed configurations across six libraries and 27,609 nonpassing attempts. The [completed public comparison](../evidence/native-2026-12-22/) covers all 48 configurations. The [earlier public snapshot](../evidence/native-2026-12-21/) covered 43. To see the previous scope, use `--include-archive` and open `DASHBOARD-ARCHIVE.html` locally.
 
 ```sh
 python3 scripts/dashboard.py --catalogue "$CAT" --status-json "$STATUS"
@@ -78,3 +78,13 @@ The collector makes no model calls. Reuse the saved `diagnostics.jsonl.gz` with 
 5. Freeze new independent tasks with external checks before looking at evaluation failures. Compare the original, generated and revised documents on identical inputs. Keep historical replays and the earlier RDPro replication separate.
 
 Changing evidence, dependencies or repair guidance changes the experiment. Record the version, manifest, inputs, runtime, model settings and prompts before new trials. Never award credit for an unmeasured improvement.
+
+## Review of credited passes
+
+The December 25 output audit reproduced all 48 library and condition summaries from the frozen study. We then reviewed the text following the target-specific check marker. Of 13,608 credited passes, 7 reported a missing dependency, 26 reported insufficient inputs or an unclear contract, and 52 explicitly reported a failure. The 85 flags span MDAnalysis (77), RDPro Scala (5) and tslearn (3). A zero exit status and a printed marker can mask an operation that never ran.
+
+These flags identify programs for inspection. An expected exception can itself be a valid result. Inspect the assertion and the call before assigning blame. The historical export retains its original grades. Withholding every flagged pass as a sensitivity check would leave 1,692 passes with Original and 1,695 with the generated README, each out of 2,711. The original counts were 1,705 each.
+
+Future native runs reject common placeholders such as `dependency_missing`, `insufficient_fixtures` and `failed: UnboundLocalError`. The filter cannot detect arbitrary false claims. Tasks with trusted inputs, expected outputs and evidence of API use provide stronger evidence.
+
+Before a new launch or resume, run the references with the same interpreter, compiler, library and fixtures as the candidate programs. An environment failure belongs in the setup report. If the reference works and the generated program invents a filename, calls an unavailable method or passes the wrong type, preserve that program and diagnostic as a separate failure. A diagnostic alone may leave the cause unresolved.

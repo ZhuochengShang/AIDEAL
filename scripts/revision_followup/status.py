@@ -38,6 +38,15 @@ def worker_state(pid, bank, active):
 def progress():
     release = read(ROOT / "release.json")
     data = {}
+    queue = read(ROOT / "queue.json") if (ROOT / "queue.json").is_file() else {}
+    # Older supervisors write the independent outcome separately while the
+    # API jobs are still running. Preserve this signal in both report formats.
+    outcome = ROOT / "independent-status.json"
+    flagged = queue.get("independent_needs_review")
+    if flagged is None:
+        flagged = read(outcome)["needs_review"] if outcome.is_file() else []
+    plan = ROOT / "independent-release.json"
+    tasks = read(plan)["problems"] if plan.is_file() else {}
     for bank, n in release["counts"].items():
         root = ROOT / bank
         done = [read(p) for p in (root / "development").glob("*/summary.json")]
@@ -57,12 +66,19 @@ def progress():
             stages[row["decision"]] += 1
         pairs = len(list((root / "native").glob("*/pair.json")))
         released = (root / "evaluation-release.json").is_file()
-        scored = (root / "evaluated.json").is_file()
+        marker = root / "evaluated.json"
+        scored = read(marker) if marker.is_file() else {}
+        # A lone D1 or D2 result is a partial task. Only count pairs on
+        # the released list, even if other output folders exist.
+        planned = set(tasks.get(bank, []))
+        arms = list((root / "independent").glob("*/eval_d[12]/result.json"))
+        observed = Counter(path.parents[1].name for path in arms)
+        task_pairs = sum(observed[t] == 2 for t in planned)
         state = (
             "complete"
-            if scored and pairs == n
+            if scored.get("complete") is True and scored.get("targets") == n and pairs == n
             else "review"
-            if scored or pairs > n
+            if marker.is_file() or pairs > n
             else "partial"
             if pairs
             else "released"
@@ -81,14 +97,17 @@ def progress():
             state=worker_state(pid, bank, active),
             native_pairs=pairs,
             native_state=state,
-            independent_arms=len(list((root / "independent").glob("*/eval_d*/result.json"))),
+            independent_arms=len(arms),
+            independent_pairs=task_pairs,
+            independent_planned=len(planned),
             check_receipts=len(list((root / "independent").glob("*/controls/*/receipt.json"))),
         )
     ledger = ROOT / "meter/total.json"
     total = read(ledger) if ledger.exists() else None
     return dict(
         as_of=datetime.now(timezone.utc).isoformat(),
-        stage=read(ROOT / "queue.json") if (ROOT / "queue.json").is_file() else {},
+        stage=queue,
+        independent_needs_review=flagged,
         paused=(ROOT / "STOP").exists(),
         banks=data,
         cap=release["cap_usd"],
@@ -118,17 +137,20 @@ if __name__ == "__main__":
             info["as_of"], "PAUSED" if info["paused"] else info["stage"].get("stage", "Development")
         )
         print(
-            "Library        Development       Done    R0   +R1   +R2  Unresolved  Edits   API pairs   Pair state   Task arms"
+            "Library        Development       Done    R0   +R1   +R2  Unresolved  Edits   API pairs   Pair state   Task pairs"
         )
         for bank, d in info["banks"].items():
             done = str(d["completed"]) + "/" + str(d["eligible"])
             pairs = f"{d['native_pairs']}/{d['eligible']}"
+            tasks = f"{d['independent_pairs']}/{d['independent_planned']}" if d["independent_planned"] else "pending"
             print(
-                f"{bank:<15}{d['state']:<14}{done:>9}{d['first_pass']:>6}{d['after_one']:>6}{d['after_two']:>6}{d['persistent']:>10}{d['edits']:>8}{pairs:>12}   {d['native_state']:<12}{d['independent_arms']:>8}"
+                f"{bank:<15}{d['state']:<14}{done:>9}{d['first_pass']:>6}{d['after_one']:>6}{d['after_two']:>6}{d['persistent']:>10}{d['edits']:>8}{pairs:>12}   {d['native_state']:<12}{tasks:>9}"
             )
         print(
-            "R0–R2 are development passes. Each API pair needs both fresh trials. Task arms count individual document trials."
+            "R0–R2 are development passes. API and task pairs count saved results for both documents."
         )
+        if info["independent_needs_review"]:
+            print("Independent worker alerts (check saved pairs on resume):", ", ".join(info["independent_needs_review"]))
         if info["requests"] is None:
             print("No ledger found. Spending and call counts are unknown.")
         else:

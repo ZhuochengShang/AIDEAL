@@ -120,6 +120,9 @@ class _ReadmePolicy:
         # return the attempt directory and process record.
         return self.api._checked_execution(self.frozen['config'], case, code, root, prefix='execution_')
 
+    def checker_command(self, arm):
+        return self.frozen["config"]["adapter"]["command"]
+
     def checker_request(self, arm, case, code):
         # Rebuild the expected private checker request from the task and code.
         # All README arms use the same request format and checker.

@@ -32,6 +32,71 @@ class SharedEvaluationTests(unittest.TestCase):
         fixture.write_config()
         return fixture, condition_evaluation, condition_evaluation.run_conditions, 'original'
 
+    def test_missing_runtime_blocks_all_pending_calls_even_after_an_earlier_probe_passes(self):
+        for mode in ('readme', 'condition'):
+            with self.subTest(mode=mode), redirect_stdout(io.StringIO()):
+                fixture, module, run, arm = self.fixture(mode)
+                # The script is frozen. Simulate a dependency disappearing
+                # outside the manifest after the bank controls completed.
+                marker = fixture.root / 'missing-runtime'
+                script = fixture.adapter.read_text()
+                fixture.adapter.write_text(
+                    'from pathlib import Path\n'
+                    f'if Path({str(marker)!r}).exists(): raise RuntimeError("runtime missing")\n'
+                    + script)
+                study = fixture.freeze()
+                output = fixture.root / 'run'
+                run(study, output, condition=arm, max_units=1)
+                marker.touch()
+                with patch.object(module, '_request_solution', side_effect=AssertionError('paid call')):
+                    with self.assertRaisesRegex(ValueError, 'Reference preflight failed'):
+                        run(study, output, condition=arm)
+                self.assertEqual(1, len(list(output.glob('*/*/result.json'))))
+                attempts = list((output / 'preflight').rglob('process.json'))
+                self.assertEqual(2, len(attempts))
+                self.assertIn('adapter_error', [load(p)['status'] for p in attempts])
+                marker.unlink()
+                run(study, output, condition=arm)
+                done = list((output / 'preflight').rglob('process.json'))
+                self.assertEqual(3, len(done))
+                run(study, output, condition=arm)
+                self.assertEqual(done, list((output / 'preflight').rglob('process.json')))
+
+    def test_readme_freeze_cannot_drop_or_relabel_control_evidence(self):
+        from workflow.ablation import digest
+        fixture, module, run, arm = self.fixture('readme')
+        with redirect_stdout(io.StringIO()):
+            study = fixture.freeze()
+        original = study.read_text()
+        for mutation in ('missing', 'duplicate', 'wrong role'):
+            with self.subTest(mutation=mutation):
+                frozen = json.loads(original)
+                del frozen['study_sha256']
+                controls = frozen['validation']['controls']
+                if mutation == 'missing':
+                    controls.pop()
+                elif mutation == 'duplicate':
+                    controls[-1] = controls[0]
+                else:
+                    controls[0]['role'] = 'wrong_output'
+                frozen['study_sha256'] = digest(frozen)
+                study.write_text(json.dumps(frozen))
+                with self.assertRaisesRegex(ValueError, 'control'):
+                    module.open_frozen(study)
+        study.write_text(original)
+        probe = next(study.parent.glob('validation/*/reference/attempt_001/request.json'))
+        probe.write_text('{}')
+        with self.assertRaisesRegex(ValueError, 'control'):
+            module.open_frozen(study)
+
+    def test_setup_errors_are_never_scored_as_agent_failures(self):
+        from workflow.evaluation_setup import verified_outcome
+        payload = dict(execution_pass=False, oracle_pass=False, target_reached=False)
+        self.assertIs(verified_outcome(dict(status='ok', payload=payload)), False)
+        for flag in ('setup_error', 'infrastructure_error'):
+            value = dict(payload, **{flag: 'required tool unavailable'})
+            self.assertIsNone(verified_outcome(dict(status='ok', payload=value)))
+
     def test_saved_preparation_imports_share_canonical_implementations(self):
         aliases = [('condition_setup', 'evaluation_freeze', 'read_condition_config'),
                    ('condition_inputs', 'evaluation_inputs', 'bind_command')]

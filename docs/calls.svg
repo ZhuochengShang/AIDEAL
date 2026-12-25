@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1300" height="796" viewBox="0 0 1300 796" role="img" aria-labelledby="title desc">
 <title id="title">Which AIDEAL functions call each other?</title>
-<desc id="desc">The demo and the general launcher select one of two fixed-task policies. Both feed run_study, which calls run_unit for each selected trial. A checked failure can repeat the request with prior feedback. The runner verifies each row, writes its result and updates the report.</desc>
+<desc id="desc">The demo and the general launcher select one of two fixed-task policies. Both feed run_study, which checks pending references before calling run_unit for each selected trial. A checked failure can repeat the request with prior feedback. The runner verifies each row, writes its result and updates the report.</desc>
 <defs>
 <marker id="m" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L7 4L0 8Z" fill="#456383"/></marker>
 <marker id="r" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L7 4L0 8Z" fill="#a3440d"/></marker>
@@ -40,13 +40,13 @@
 <g transform="translate(482 116)">
 <rect class="pad" width="367" height="95" rx="12"/>
 <text x="17" y="28" class="t">Compare README versions</text>
-<text x="17" y="55" class="c">evaluation_readme.py:134</text>
+<text x="17" y="55" class="c">evaluation_readme.py:137</text>
 <text x="17" y="79" class="b">run_evaluation · one shared checker</text>
 </g>
 <g transform="translate(482 232)">
 <rect class="pad" width="367" height="95" rx="12"/>
 <text x="17" y="28" class="t">Compare library builds</text>
-<text x="17" y="55" class="c">evaluation_conditions.py:61</text>
+<text x="17" y="55" class="c">evaluation_conditions.py:64</text>
 <text x="17" y="79" class="b">run_conditions · per-build checks</text>
 </g>
 <path class="edge" d="M849 164H928"/><path class="edge" d="M849 278H928"/>
@@ -56,16 +56,16 @@
 <text x="20" y="65" class="c light">evaluation_runner.py:18</text>
 <path d="M20 85H312" stroke="#6891b1"/>
 <text x="20" y="114" class="b light">Verify saved rows and inputs.</text>
-<text x="20" y="141" class="b light">Skip finished trials.</text>
-<text x="20" y="181" class="c light">Line 68 → run_unit(...)</text>
+<text x="20" y="141" class="b light">58 · Check pending references.</text>
+<text x="20" y="181" class="c light">Line 65 → run_unit(...)</text>
 </g>
 <path class="edge" d="M1100 327V347Q1100 357 1090 357H214Q204 357 204 367V408"/>
 <rect x="330" y="339" width="625" height="36" rx="18" fill="#dfebf9"/>
-<text x="642" y="363" text-anchor="middle" font-size="18" font-weight="bold">run_unit · evaluation_runner.py:88 · one round at a time</text>
+<text x="642" y="363" text-anchor="middle" font-size="18" font-weight="bold">run_unit · evaluation_runner.py:105 · one round at a time</text>
 <g transform="translate(33 414)">
 <rect width="343" height="144" rx="12" class="pad"/>
 <text x="17" y="32" class="t">1   Assemble the request</text>
-<text x="17" y="64" class="c">106  policy.request</text>
+<text x="17" y="64" class="c">123  policy.request</text>
 <text x="17" y="94" class="b">Task + document + feedback</text>
 <text x="17" y="123" class="c">request.json</text>
 </g>
@@ -73,7 +73,7 @@
 <g transform="translate(444 414)">
 <rect width="389" height="144" rx="12" class="pad"/>
 <text x="17" y="32" class="t">2   Get the program</text>
-<text x="17" y="64" class="c">118  _request_solution</text>
+<text x="17" y="64" class="c">135  _request_solution</text>
 <text x="17" y="94" class="b">Reuse a verified reply or request one.</text>
 <text x="17" y="123" class="c">provider_001/process.json</text>
 </g>
@@ -81,18 +81,18 @@
 <g transform="translate(901 414)">
 <rect width="365" height="144" rx="12" class="pad"/>
 <text x="17" y="32" class="t">3   Execute and decide</text>
-<text x="17" y="64" class="c">132  policy.execute</text>
-<text x="17" y="94" class="c">134  policy.outcome</text>
+<text x="17" y="64" class="c">149  policy.execute</text>
+<text x="17" y="94" class="c">151  policy.outcome</text>
 <text x="17" y="123" class="b">Check output and required API use.</text>
 </g>
 <path d="M976 558V587Q976 598 965 598H215Q204 598 204 587V564" fill="none" stroke="#a3440d" stroke-width="2.6" marker-end="url(#r)"/>
 <rect x="282" y="581" width="617" height="34" rx="17" fill="#fee8d4"/>
-<text x="590" y="604" text-anchor="middle" font-size="18" font-weight="bold" style="fill:#8d3d0e">147   Checked failure with repairs left → previous_result</text>
+<text x="590" y="604" text-anchor="middle" font-size="18" font-weight="bold" style="fill:#8d3d0e">164   Checked failure with repairs left → previous_result</text>
 <path class="edge" d="M1183 558V646"/>
 <text x="1163" y="638" text-anchor="end" class="b">Return the trial row</text>
 <rect x="33" y="652" width="1233" height="83" rx="12" fill="#dff1ec"/>
 <text x="53" y="684" class="t">Back in run_study</text>
-<text class="c" x="53" y="712">Lines 70–75</text>
+<text class="c" x="53" y="712">Lines 67–72</text>
 <text x="303" y="684" class="t">verify_row</text><text class="b" x="303" y="712">Check saved evidence</text>
 <path class="edge" d="M514 694H566"/>
 <text x="590" y="684" class="t">atomic_json</text><text class="b" x="590" y="712">Save result.json</text>

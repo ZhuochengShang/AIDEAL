@@ -71,6 +71,13 @@ The [runtime layout](runtime_layout.py) reads explicit absolute directories from
 | `fixtures.<bank>` | One directory of declared inputs per library |
 | `jdk17`, `scala`, `classpath`, `jars` | Java and Scala toolchain, launcher, classpath manifest and Thumbnailator JAR |
 | `conda`, `launcher`, `sql`, `sql_venv`, `python_venv` | Interpreter and launcher environments, SQL runtime, SQL and Python library environments |
+| `mdanalysis_venv`, `mdanalysis_extra` | Read-only Python 3.12 package environments used only for MDAnalysis. The first includes the base packages through `aideal_readonly_base.pth`. The second lists the first and base package directories in that order in `aideal_readonly_layers.pth`. |
+
+### Before a new study
+
+The study owner runs `python controls.py BANK` in a prepared, private study directory for each library. Keep all six control folders private. The release step verifies the selected targets, package requirements, positive results, failed assertions and log hashes. An interrupted recheck invalidates an earlier success. Once frozen, the native worker repeats the checks in a new directory on launch and resume. The independent worker runs each pending task's reference on its fixtures before requesting any candidate programs.
+
+The native Python control loads the listed dependencies and looks up every selected symbol in the isolated interpreter. A successful lookup cannot establish that an optional external service, specialized input or per-method package works. Require a separate fixture and reference for operations that depend on such resources. SQL resolves each selected name against the worker’s scalar and aggregate registries. The Java, Scala and SQL controls exercise a representative operation per library. They do not execute every target. An unresolved prerequisite blocks the affected workload until a trusted program can run.
 
 The Linux executor also checks the pinned Bubblewrap binary and runtime dependencies. Missing controls, changed inputs and unresolved provider charges must be reconciled before continuing. To resume a prepared study, use its own controller and unchanged manifests. A saved program can be rechecked only when the request, response and settled ticket agree. Never substitute this candidate into an existing run.
 

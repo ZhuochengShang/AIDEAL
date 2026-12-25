@@ -10,6 +10,7 @@ completed development receipts and proposes a separate release. --run SHA256
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
 import os
 import re
@@ -230,6 +231,21 @@ def controls(item, case, run):
     return paths
 
 
+def live_references(selected, cases):
+    """Recheck pending tasks in the current worker before spending any tokens."""
+    for item in selected:
+        bank, task = item["bank"], item["task"]
+        root = meter.local(f"{bank}/independent/{task}")
+        if all((root / stage / "result.json").is_file() for stage in STAGES):
+            continue
+        lib = "rdpro" if bank == "rdpro_scala" else bank
+        case = cases[task]
+        folder = root / "readiness" / str(time.time_ns())
+        checks = execute(lib, case, case["reference"], folder)
+        meter.save(folder / "receipt.json", {"checks": checks})
+        require(score(lib, case, checks)["passed"], "Reference failed before launch: " + task)
+
+
 def entries(path):
     text = path.read_text(encoding="utf-8")
     headers = list(HEADER.finditer(text))
@@ -344,7 +360,13 @@ def publish(proposal, approval):
     """Require the exact separately reviewed proposal hash even on resume."""
     path = meter.local("independent-proposal.json")
     release = meter.local("independent-release.json")
-    with ownership(meter.local("independent-gate")):
+    # Every bank checks the same release at startup. Wait only for this
+    # short metadata transaction. Per-bank outputs still reject a second writer.
+    gate = meter.local("independent-gate/.lock")
+    gate.parent.mkdir(parents=True, exist_ok=True)
+    with gate.open("a+") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        require(not meter.local("STOP").exists(), "Study paused")
         if not path.exists():
             require(approval is None and not release.exists(), "First prepare a fresh proposal")
             meter.save(path, proposal)
@@ -485,6 +507,7 @@ def main():
     )
     docs = documents(args.bank, meter.release("release.json")[0])
     with ownership(meter.local(args.bank + "/independent")), meter.worker_lease():
+        live_references(selected, cases)
         for i, item in enumerate(selected, 1):
             for stage in order(item["task"], STAGES):
                 require(not meter.local("STOP").exists(), "Study paused")

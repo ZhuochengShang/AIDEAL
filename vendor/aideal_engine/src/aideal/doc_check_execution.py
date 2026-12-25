@@ -324,6 +324,57 @@ def _placeholders(cfg, ex):
     return {k: resolve(v) for k, v in (ex.get("placeholders") or {}).items()}
 
 
+def _probe_jvm_scaffold(cfg, ex, command, scaffold, region, sample_data, placeholders):
+    """Verify compilation, execution and assertion propagation before generation."""
+    import os
+    from pathlib import Path
+    import tempfile
+    from uuid import uuid4
+
+    work = (cfg.root / ex.get("work_dir", ".aideal_exec")).resolve()
+    work.mkdir(parents=True, exist_ok=True)
+    preamble = (ex.get("preamble") or "").strip()
+    if preamble.lower() == "auto":
+        preamble = ""  # Generated later, as for the Python probe.
+    for option in ("packages", "repositories"):
+        items = ex.get(option) or []
+        flag = f"--{option} " + ",".join(items) if items else ""
+        command = command.replace("{" + option + "}", flag)
+    for expected in ("true", "false"):
+        # Never reuse compiled files between controls or count a compiler
+        # failure as evidence that an invalid assertion was rejected.
+        with tempfile.TemporaryDirectory(prefix="preflight-", dir=work) as folder:
+            directory = Path(folder)
+            test = directory / ex.get("test_filename", "ApiTest.scala")
+            data, values, receipt = isolate_output_bindings(
+                sample_data, directory, placeholders, ex.get("output_bindings"))
+            template = _bind_scaffold(rebind_output_text(scaffold, receipt), cfg.language,
+                                      data, rebind_output_text(preamble, receipt))
+            marker = "AIDEAL_" + uuid4().hex
+            if cfg.language.lower() == "java":
+                snippet = f'assert {expected} : "{marker}"; System.out.println("{marker}");'
+            else:
+                snippet = f'assert({expected}, "{marker}")\nprintln("{marker}")'
+            test.write_text(_fill_scaffold(template, snippet, region, values), encoding="utf-8")
+            cmd = (command.replace("{test_file}", str(test)).replace("{scala_file}", str(test))
+                   .replace("{work}", folder).replace("{root}", str(cfg.root)))
+            result = _run_setup_command(cmd, cwd=directory, guard_dir=work,
+                                        env=assertion_environment(os.environ, cfg.language, cmd),
+                                        timeout=int(ex.get("timeout_seconds") or 60))
+            reached = marker in result.stdout.splitlines()
+            lines = (result.stderr + "\n" + result.stdout).splitlines()
+            rejected = any("AssertionError" in line and marker in line for line in lines)
+            if expected == "true":
+                valid = result.returncode == 0 and reached and not rejected
+            else:
+                valid = result.returncode > 0 and not reached and rejected
+            if not valid:
+                detail = next((line for line in lines if "error" in line.lower()), "")
+                raise ValueError(f"{cfg.language} scaffold assert {expected} probe failed "
+                                 f"(exit {result.returncode}): {detail[:400]}")
+    return "compiled_and_assertion_checked"
+
+
 def _probe_python_scaffold(cfg, ex, command, scaffold, region, sample_data, placeholders):
     """Run a fixed setup marker once in the trusted worker, without a provider.
 
@@ -462,15 +513,17 @@ def prepare_environment(cfg, inventory, sample, seed, doc_source):
 
     region = _scaffold_region(cfg, ex, scaffold)
     placeholders = _placeholders(cfg, ex)
-    probe = None
-    if cfg.language.lower() == "python":
-        try:
+    probe = jvm_probe = None
+    try:
+        if cfg.language.lower() == "python":
             probe = _probe_python_scaffold(cfg, ex, cmd_template, scaffold, region, sample_data, placeholders)
-        except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
-            return _blocked_execution(doc_source, manifest_inventory_n, "blocked_setup", str(exc))
+        elif cfg.language.lower() in {"java", "scala"}:
+            jvm_probe = _probe_jvm_scaffold(cfg, ex, cmd_template, scaffold, region, sample_data, placeholders)
+    except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+        return _blocked_execution(doc_source, manifest_inventory_n, "blocked_setup", str(exc))
 
     return {"status": "ready", "runtime_profile": runtime_profile, "selected": selected,
-            "region": region, "placeholders": placeholders, "python_probe": probe,
+            "region": region, "placeholders": placeholders, "python_probe": probe, "jvm_probe": jvm_probe,
             "scaffold_file": scaffold_file, "scaffold": scaffold, "command": cmd_template,
             "sample_data": sample_data, "available_inputs": available_inputs}
 

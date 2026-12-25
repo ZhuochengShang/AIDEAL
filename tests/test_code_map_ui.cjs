@@ -124,8 +124,17 @@ test('cli links, guide, program outputs and source lines are connected', () => {
   assert.match(e['review-source'].textContent, /return row/);
   assert.match(e['review-source'].textContent, /tile_count\(width, tile\) \* tile_count/);
   assert.match(e['session-count'].textContent, /Session 2/);
-  const link = walk(e['review-source']).find(n => n.href?.endsWith('evaluation_runner.py:155'));
-  assert.ok(link.href.startsWith('vscode://file/'));
+  // Compare rendered links with the actual runner so inserted lines cannot
+  // silently move the walkthrough to a different statement.
+  const source = fs.readFileSync(path.join(root, 'workflow/evaluation_runner.py'), 'utf8').split('\n');
+  const lines = walk(e['review-source']).filter(n => n.className === 'line-no');
+  assert.ok(lines.some(n => n.parentElement.textContent.endsWith('return row')));
+  for (const line of lines) {
+    const number = Number(line.textContent);
+    assert.ok(line.href.startsWith('vscode://file/'));
+    assert.ok(line.href.endsWith('/workflow/evaluation_runner.py:' + number));
+    assert.equal(line.parentElement.textContent, line.textContent + source[number - 1]);
+  }
   go('#cli/readme');
   assert.match(e['review-source'].textContent, /python -m aideal.cli readme --help/);
   assert.match(e['review-source'].textContent, /find_or_create/);

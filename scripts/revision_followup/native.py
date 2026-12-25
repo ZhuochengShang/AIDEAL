@@ -24,6 +24,15 @@ HEAD = re.compile(r"^## API Test: `([^`\n]+)`[ \t]*$", re.M)
 SKIP = re.compile(
     r"(?:^|[\s(])(?:status\s*[:=]\s*)?(?:skip(?:ped|ping)?|unverifiable|unverified"
     r"|not[ _-]+(?:verified|verifiable|tested|executed|run))(?=$|[\s_):;,.!-])"
+    r"|(?<![A-Za-z0-9])(?:"
+    r"(?:dependency|package|module|library|import|fixture|infrastructure)[ _-]*"
+    r"(?:missing|unavailable|not[ _-]*installed)"
+    r"|(?:missing|unavailable)[ _-]*(?:dependency|package|module|library|fixture)"
+    r"|insufficient[ _-]+(?:fixtures?|data|contract)"
+    r"|binary[ _-]+not[ _-]+found"
+    r"|dependency[ _-]+error(?=[=: ]+true))"
+    r"(?![A-Za-z0-9]|\s*[:=]\s*(?:false|0)\b)"
+    r"|^(?:status[ :=]+)?failed(?:[ _:.-]|$)"
     r"|(?:^|_)or_unverifiable(?:$|[:_\s])",
     re.I,
 )
@@ -104,6 +113,12 @@ def setup(bank):
     require(set(ids) <= set(entries), "Missing D1 entries")
     # One setup per worker. D1 and D2 share the source inventory only.
     env[0].revision_cache = WorkerCache(cfg)
+    if (ROOT / "release.json").is_file():
+        # Resume also needs a live runtime check. Never replace frozen receipts.
+        from controls import run_controls, validate_controls
+
+        validate_controls(bank, ids)
+        run_controls(bank, env, ids)
     return env, ids, raw, header, entries
 
 
@@ -210,7 +225,7 @@ def native_attempt(env, bank, api, root, invoke):
         ),
         None,
     )
-    passed = metric["status"] == "pass" and bool(witness)
+    passed = metric["status"] == "pass" and check.get("exit_code") == 0 and bool(witness)
     problem = (
         metric.get("error")
         or check.get("input_contract_error")

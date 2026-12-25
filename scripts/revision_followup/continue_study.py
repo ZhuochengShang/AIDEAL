@@ -169,6 +169,7 @@ def schedule(hashes):
                 waiting=sorted(waiting),
                 stopped=stopped,
                 submitted=list(active.values()),
+                independent_needs_review=list(independent),
                 native_needs_review=sorted(failed),
             )
             if active:

@@ -1,9 +1,12 @@
 """Offline native positive and negative checks. No generated programs or model calls."""
 
+import fcntl
+import json
 import os
 import sys
 import time
 
+from meter import digest, read
 from native import ROOT, native_attempt, require, save, setup
 
 PROBES = {
@@ -50,25 +53,138 @@ def example(bank, expected):
     return body + f'\nassert value == {expected}, value\nprint("{marker}" + str(value))'
 
 
-def check(bank):
-    env, ids, *_ = setup(bank)
+# Load these in the actual worker, including the modules needed for optional
+# APIs. The study uses Keras on Torch. TensorFlow is not a prerequisite.
+IMPORTS = {
+    "mdanalysis": ("MDAnalysis", "parmed", "openmm", "imdclient", "Bio.Align.Applications", "chemfiles"),
+    "tslearn": ("tslearn", "keras", "torch"),
+    "mir_eval": ("mir_eval", "numpy", "scipy"),
+}
+
+
+def python_probe(bank, ids):
+    """Resolve each qualified symbol without invoking constructors or descriptors."""
+    names = [name.removeprefix("python:") for name in ids]
+    require(ids and all(name.startswith("python:") for name in ids), "Wrong Python inventory")
+    return f"""
+import importlib as _importlib
+import inspect as _inspect
+
+def _resolve(_name):
+    parts = _name.split(".")
+    for i in range(len(parts) - 1, 0, -1):
+        module = ".".join(parts[:i])
+        try:
+            obj = _importlib.import_module(module)
+        except ModuleNotFoundError as exc:
+            if exc.name != module and not module.startswith(str(exc.name) + "."):
+                raise
+            continue
+        for part in parts[i:]:
+            obj = _inspect.getattr_static(obj, part)
+        return
+    raise ImportError(_name)
+
+for _module in {IMPORTS[bank]!r}:
+    _importlib.import_module(_module)
+_problems = []
+for _name in {names!r}:
+    try:
+        _resolve(_name)
+    except Exception as _exc:
+        _problems.append((_name, type(_exc).__name__, str(_exc)))
+if _problems:
+    print("AIDEAL_UNRESOLVED", _problems)
+    raise RuntimeError("Unavailable selected APIs: " + str(len(_problems)))
+"""
+
+
+def sql_probe(ids):
+    """Test the selected names against this worker's live scalar and aggregate registry."""
+    names = [name.removeprefix("sql:").casefold() for name in ids]
+    require(ids and all(name.startswith("sql:") for name in ids)
+            and len(set(names)) == len(ids), "Wrong or duplicate SQL inventory")
+    return f"""
+_registry = getattr(sd, "_context", sd)._impl
+_scalar = {{name.casefold() for name in _registry.list_scalar_udfs()}}
+_aggregate = {{name.casefold() for name in _registry.list_aggregate_udfs()}}
+_unknown = set({names!r}) - (_scalar ^ _aggregate)
+if _unknown:
+    raise RuntimeError("Unresolved or ambiguous SQL functions: " + str(sorted(_unknown)))
+"""
+
+
+def require_result(bank, api, role, result):
+    """A compile error or an early crash cannot serve as a negative control."""
+    loc = ROOT / result["path"]
+    require(loc.resolve().is_relative_to(ROOT / bank / "controls"), "Unexpected control path")
+    require(loc.parent.parent.parent.name == role, "Control result from a different role")
+    check = read(loc / "execution.json")
+    require(check["exit_code"] == result["rc"], "Control exit code changed")
+    if role == "correct":
+        out = (loc / "stdout.txt").read_text(errors="replace").splitlines()
+        answer = str(PROBES[bank][2])
+        require(result["passed"] is True and result["rc"] == 0
+                and result["witness"] in ("result=" + answer, "result=" + answer + ".0")
+                and "__CHECK__ " + api + " " + result["witness"] in out,
+                "Known-good program did not run and produce the expected witness")
+    else:
+        error = (loc / "stderr.txt").read_text(errors="replace")
+        require(result["passed"] is False and result["rc"] not in (None, 0, 124)
+                and "AssertionError" in error, "Negative control did not reach its assertion")
+    evidence = ("execution.json", "response.txt", "stdout.txt", "stderr.txt")
+    require(all((loc / name).is_file() and not (loc / name).is_symlink() for name in evidence),
+            "Missing control evidence")
+    return {
+        str((loc / name).relative_to(ROOT)): digest((loc / name).read_bytes())
+        for name in evidence
+    }
+
+
+def run_controls(bank, env, ids):
+    """Exercise the same scaffold, isolation and launcher used for paid examples."""
     api, _, answer = PROBES[bank]
     require(api in ids, "Probe outside eligible set")
     dest = ROOT / bank / "controls" / str(time.time_ns())
-    results = {}
-    for name, wanted in [("correct", answer), ("wrong", answer + 10)]:
-        test = example(bank, wanted)
-        result = native_attempt(env, bank, api, dest / name, lambda s, u: test)
-        print(bank, name, result, flush=True)
-        require(result["passed"] == (name == "correct"), "Wrong control verdict")
-        if name == "wrong":
-            err = (ROOT / result["path"] / "stderr.txt").read_text(errors="replace")
-            require(
-                "AssertionError" in err and result["rc"] not in (None, 0, 124),
-                "Negative control did not reach its assertion",
-            )
-        results[name] = result
-    save(ROOT / bank / "controls.json", dict(target=api, results=results, passed=True))
+    results, files = {}, {}
+    for role, wanted in (("correct", answer), ("wrong", answer + 10)):
+        snippet = example(bank, wanted)
+        if bank in IMPORTS and role == "correct":
+            snippet = python_probe(bank, ids) + snippet
+        if bank == "sedonadb" and role == "correct":
+            snippet = sql_probe(ids) + snippet
+        result = native_attempt(env, bank, api, dest / role, lambda system, user: snippet)
+        print(bank, role, result["status"], result["path"], flush=True)
+        require(result["passed"] == (role == "correct"),
+                f"Blocked {bank} at {role} control. Inspect {result['path']}")
+        files.update(require_result(bank, api, role, result))
+        results[role] = result
+    return dict(target=api, results=results, passed=True, files=files,
+                selected=digest(json.dumps(ids).encode()), imports=list(IMPORTS.get(bank, ())))
+
+
+def validate_controls(bank, ids):
+    """Only admit receipts bound to this ordered inventory and the original logs."""
+    row = read(ROOT / bank / "controls.json")
+    require(row.get("passed") is True and row.get("target") == PROBES[bank][0]
+            and row.get("selected") == digest(json.dumps(ids).encode())
+            and row.get("imports") == list(IMPORTS.get(bank, ())), "Missing or stale controls")
+    files = {}
+    for role in ("correct", "wrong"):
+        files.update(require_result(bank, row["target"], role, row["results"][role]))
+    require(row.get("files") == files, "Changed control evidence")
+
+
+def check(bank):
+    require(bank in PROBES, "Unknown control bank")
+    root = ROOT / bank
+    with (root / "controls.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        require(not (ROOT / "release.json").exists(), "Cannot overwrite frozen control receipts")
+        # Invalidate any earlier success before a recheck that may crash.
+        save(root / "controls.json", {"passed": False})
+        env, ids, *_ = setup(bank)
+        save(root / "controls.json", run_controls(bank, env, ids))
 
 
 if __name__ == "__main__":

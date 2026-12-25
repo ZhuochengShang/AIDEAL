@@ -107,11 +107,15 @@ if __name__ == "__main__":
         old = set(expected["sedona_scalar_functions"]) | {
             n for n in expected["all_aggregate_functions_including_datafusion"]
             if n.startswith(("st_", "rs_", "s2_", "sd_"))}
-        new = set(report["scalar_names"]) | set(report["aggregate_names"])
+        old = {name.casefold() for name in old}
+        new = {name.casefold() for name in report["scalar_names"] + report["aggregate_names"]}
         report["expected_registry"] = digest(args.expected_registry)
         report["missing_from_runtime"] = sorted(old - new)
         report["extra_in_runtime"] = sorted(new - old)
         report["historical_registry_matches"] = old == new
+        # Extra registered functions are allowed. Every explicitly required
+        # name must still exist in this worker before an evaluation can start.
+        ok = ok and bool(old) and not report["missing_from_runtime"]
     report["ready"] = bool(ok)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n")

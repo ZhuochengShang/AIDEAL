@@ -226,7 +226,7 @@ Use tile_count for tiles along a line.
 </section>
 <section id="map">
 <div class="mobile">Swipe horizontally to see both routes into the shared evaluator. <a href="calls.svg">Open diagram</a></div>
-<div class="map-wrap"><img src="calls.svg" width="1300" height="796" alt="The demo and configured studies use run_evaluation or run_conditions. Both call run_study, which schedules run_unit, checks its result and reports."></div>
+<div class="map-wrap"><img src="calls.svg" width="1300" height="796" alt="The demo and configured studies use run_evaluation or run_conditions. Both call run_study, which verifies pending references, schedules run_unit, checks its result and reports."></div>
 </section>
 <section id="code">
 <p class="k">05 &nbsp; / &nbsp; Source walkthrough</p>
@@ -242,13 +242,14 @@ Use tile_count for tiles along a line.
 <h3>Use these stops in order</h3>
 <table class="stack"><thead><tr><th>Stage</th><th>File and line</th><th>Inspect before executing this line</th></tr></thead><tbody>
 <tr><td>Prepare</td><td><a href="../scripts/reproduce_demo.py#L184">reproduce_demo.py · 184</a></td><td><code>study</code> points to the inputs. Step into <code>freeze_evaluation</code> to see controls.</td></tr>
-<tr><td>Build the prompt</td><td><a href="../workflow/evaluation_runner.py#L106">evaluation_runner.py · 106</a></td><td>Check <code>number</code>, <code>case</code>, <code>context</code> and <code>previous</code>. R0 starts with <code>None</code>.</td></tr>
-<tr><td>Read the request</td><td><a href="../workflow/evaluation_runner.py#L118">evaluation_runner.py · 118</a></td><td>Expand <code>request['system']</code> and <code>request['prompt']</code>. Look for feedback at R1.</td></tr>
-<tr><td>Read the reply</td><td><a href="../workflow/evaluation_runner.py#L126">evaluation_runner.py · 126</a></td><td>Inspect <code>response['code']</code> and <code>root</code>. The runner screens incomplete replies.</td></tr>
-<tr><td>Read the verdict</td><td><a href="../workflow/evaluation_runner.py#L134">evaluation_runner.py · 134</a></td><td>Check <code>process['payload']</code>. R0 ran successfully but failed the answer check.</td></tr>
-<tr><td>Stop or retry</td><td><a href="../workflow/evaluation_runner.py#L143">evaluation_runner.py · 143</a></td><td>Inspect <code>passed</code> and <code>row</code>. On a failure with repairs left, line 147 builds feedback.</td></tr>
+<tr><td>Check the runtime</td><td><a href="../workflow/evaluation_runner.py#L58">evaluation_runner.py · 58</a></td><td>Step into <code>_preflight</code> to see the pending references run before any model call. Keep the reference code and private answer paths in <code>results/preflight/</code> confidential.</td></tr>
+<tr><td>Build the prompt</td><td><a href="../workflow/evaluation_runner.py#L123">evaluation_runner.py · 123</a></td><td>Check <code>number</code>, <code>case</code>, <code>context</code> and <code>previous</code>. R0 starts with <code>None</code>.</td></tr>
+<tr><td>Read the request</td><td><a href="../workflow/evaluation_runner.py#L135">evaluation_runner.py · 135</a></td><td>Expand <code>request['system']</code> and <code>request['prompt']</code>. Look for feedback at R1.</td></tr>
+<tr><td>Read the reply</td><td><a href="../workflow/evaluation_runner.py#L143">evaluation_runner.py · 143</a></td><td>Inspect <code>response['code']</code> and <code>root</code>. The runner screens incomplete replies.</td></tr>
+<tr><td>Read the verdict</td><td><a href="../workflow/evaluation_runner.py#L151">evaluation_runner.py · 151</a></td><td>Check <code>process['payload']</code>. R0 ran successfully but failed the answer check.</td></tr>
+<tr><td>Stop or retry</td><td><a href="../workflow/evaluation_runner.py#L160">evaluation_runner.py · 160</a></td><td>Inspect <code>passed</code> and <code>row</code>. On a failure with repairs left, line 164 builds feedback.</td></tr>
 </tbody></table>
-<p class="note">The model and checker run as child processes. Inspect their records in the parent at lines 126 and 134. For more callers and prompts, see <a href="CODE_REVIEW.md">the code walkthrough</a>.</p>
+<p class="note">The model and checker run as child processes. Inspect their records in the parent at lines 143 and 151. For more callers and prompts, see <a href="CODE_REVIEW.md">the code walkthrough</a>.</p>
 </section>
 <section id="resources">
 <p class="k">06 &nbsp; / &nbsp; How the modules connect</p>
@@ -261,7 +262,7 @@ Use tile_count for tiles along a line.
 <tr><td>Alias</td><td>A proposed wrapper forwards to an existing operation. Review names and imports, then test delegation, returned values and failures before exposing it to the audience.</td><td><a href="../workflow/improvement_batches.py#L59">improvement_batches.py · 59</a><br> <a href="../prompts/improvement_suggestions.md">Proposal prompt</a> → <a href="../workflow/treatment_bundles.py#L11">Bundle</a> → <a href="../workflow/alias_validation_runner.py#L51">Controls</a></td></tr>
 <tr><td>Embedded hint</td><td>Use a development failure to propose guidance for an existing exception. Compare triggering, corrected, valid and unrelated calls on both builds. Only a matching exception emits the hint.</td><td><a href="../prompts/native_hint_development.md">Author prompt</a> → <a href="../workflow/native_hints.py#L223">native_hints.py · 223</a><br><a href="../workflow/native_hints.py#L350">Validate · 350</a> → <a href="../workflow/native_hints.py#L413">Install · 413</a> and rebuild.</td></tr>
 <tr><td>Error memory</td><td>Group repeated function and error pairs into development notes. In the fixed-task demo the next attempt uses its own failure. It receives no other trial’s memory.</td><td><a href="../vendor/aideal_engine/src/aideal/error_log.py#L68">error_log.py · 68</a> → <a href="../vendor/aideal_engine/src/aideal/notes_to_self.py#L53">notes_to_self.py · 53</a></td></tr>
-<tr><td>Revised · D2</td><td>If development R2 fails, check source evidence. Require three passing examples and at least two distinct observed values. Keep D1 if the edit fails validation. Freeze the revised document and compare fresh R0 programs.</td><td><a href="../scripts/revision_followup/revise.py#L264">revise.py · 264</a> → <a href="../scripts/revision_followup/revise.py#L223">Author</a> → <a href="../scripts/revision_followup/revise.py#L384">Assemble</a> → <a href="../scripts/revision_followup/evaluate.py#L233">evaluate.py · 233</a><br><a href="../scripts/revision_followup/README.md">Six-library study reference</a></td></tr>
+<tr><td>Revised · D2</td><td>If development R2 fails, check source evidence. Require three passing examples and at least two distinct observed values. Keep D1 if the edit fails validation. Freeze the revised document and compare fresh R0 programs.</td><td><a href="../scripts/revision_followup/revise.py#L265">revise.py · 265</a> → <a href="../scripts/revision_followup/revise.py#L224">Author</a> → <a href="../scripts/revision_followup/revise.py#L385">Assemble</a> → <a href="../scripts/revision_followup/evaluate.py#L233">evaluate.py · 233</a><br><a href="../scripts/revision_followup/README.md">Six-library study reference</a></td></tr>
 </tbody></table>
 <p class="note"><b>In the main comparison</b>, choose D0 or D1, aliases off or on, and hints off or on. That gives eight conditions. D2 is a separate comparison. Keep the independent test answers out of development.</p>
 </section>

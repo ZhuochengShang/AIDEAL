@@ -224,7 +224,9 @@ class DocCheckModuleTests(unittest.TestCase):
         for text in ('', 'VALUE other 4', 'echo ' + marker + '3', marker + '   ',
                      marker + 'SKIPPED_missing_fixture', marker + 'status: skipped',
                      marker + '0 (Skipped: no tool)', marker + 'unverifiable_contract',
-                     marker + 'not verified', marker + 'skipped\n' + marker + 'unverifiable'):
+                     marker + 'not verified', marker + 'dependency_missing',
+                     marker + 'insufficient_fixtures', marker + 'failed: UnboundLocalError',
+                     marker + 'skipped\n' + marker + 'unverifiable'):
             with self.subTest(text=text):
                 self.assertTrue(native_witness_issue(text, name, 'VALUE'))
         for value in ('0', 'False', 'skipped=0', 'expected ValueError', 'NotImplementedError',

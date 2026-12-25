@@ -56,6 +56,27 @@ class NativeMetricsTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     report(folder)
 
+    def test_repair_counts_must_fit_first_pass_rounds(self):
+        # Change both totals together so their sum still agrees. Original has
+        # 1,122 initial passes, 400 first repairs and 183 second repairs.
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            for path in DEFAULT.glob("*.csv"):
+                shutil.copyfile(path, folder / path.name)
+            target = folder / "six-conditions.csv"
+            with target.open(newline="") as source:
+                rows = list(csv.DictReader(source))
+            original = next(row for row in rows if row["condition"] == "Original")
+            for repairs in (0, 765, 2779):
+                with self.subTest(repairs=repairs):
+                    original.update(repair_calls=str(repairs), calls=str(2711 + repairs))
+                    with target.open("w", newline="") as out:
+                        writer = csv.DictWriter(out, fieldnames=rows[0])
+                        writer.writeheader()
+                        writer.writerows(rows)
+                    with self.assertRaisesRegex(ValueError, "Invalid model call totals"):
+                        report(folder)
+
     def test_earlier_aggregate_counts(self):
         result = archive_report()
         self.assertIn('43 reviewed configurations, 20,283 trials, 68 matched', result)

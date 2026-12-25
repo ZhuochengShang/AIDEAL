@@ -60,6 +60,8 @@ def fingerprint(path):
 
 def freeze():
     """Pin the exact six manifests, source-window hashes, runner and controls."""
+    from controls import validate_controls
+
     meter.preflight()
     files = list(FILES)
     counts = {}
@@ -74,8 +76,7 @@ def freeze():
         )
         inv = read(root / "inventory.json")
         require([x["api"] for x in inv] == ids, "Incomplete development bank")
-        controls = read(root / "controls.json")["results"]
-        require(controls["correct"]["passed"] and not controls["wrong"]["passed"], "Needs controls")
+        validate_controls(bank, ids)
         files.extend(
             bank + "/" + f for f in ("eligible.json", "controls.json", "inventory.json", "D1.md")
         )

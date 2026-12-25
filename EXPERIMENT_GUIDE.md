@@ -29,9 +29,13 @@ python -B scripts/reproduce_demo.py --output .local/demo --pause-after-first
 | First repair (R1) | Add 3 columns and 2 rows | 5 tiles, fails |
 | Second repair (R2) | Multiply 3 columns by 2 rows | 6 tiles, passes |
 
-The checker first runs a correct example, an incorrect example and a program that bypasses the required API. If these controls disagree with their expected outcomes, stop and check the setup. The pause occurs after the whole first task. To stop before each model request, set a breakpoint at `run_unit` in [the evaluation loop](workflow/evaluation_runner.py).
+At freeze time, the demo checker must accept a correct example and reject both an incorrect answer and a program that bypasses the API. At launch and resume, the [preflight](workflow/evaluation_runner.py#L84) reruns the references for the selected pending trials. If any reference fails, the launch stops before model calls. These probes check the dependencies the references exercise.
+
+The pause occurs after the whole first task. To inspect each prompt, set a breakpoint at [the request builder](workflow/evaluation_runner.py#L123). Stop at [the provider call](workflow/evaluation_runner.py#L135) to inspect `request` before sending it. The [debugger walkthrough](docs/CODE_REVIEW.md#pause-inside-the-real-loop) follows all three rounds.
 
 ```sh
+PREFLIGHT=".local/demo/results/preflight/Original README/synthetic_grid/attempt_001"
+cat "$PREFLIGHT/process.json"
 T=".local/demo/results/Original README/synthetic_grid--synthetic_01"
 cat "$T/round_00/provider_001/request.json"
 cat "$T/round_00/provider_001/process.json"
@@ -40,7 +44,9 @@ cat "$T/round_01/provider_001/request.json"
 cat "$T/round_02/execution_001/process.json"
 ```
 
-Read the original prompt, model response and execution result in that order. In the next request, find the failed program and the diagnostic. The checker retains private expected outputs. The provider receives the permitted feedback.
+First check the successful reference run. Then read the audience prompt, model response and execution result. The next prompt contains the failed program and its public diagnostic.
+
+**Keep raw outputs private.** The preflight request contains reference code and a path to the private answer. Keep these records, the raw attempts and the task bank out of public reports. The audience receives only the public task, permitted resources and permitted feedback.
 
 ## 2. Resume and inspect the output
 
@@ -99,6 +105,8 @@ These commands read the reviewed public summaries. Open `.local/results.html`. T
 ## 5. Prepare your own study
 
 Read [the runner and study schema](docs/REPRODUCE.md#4-use-the-general-runner) before replacing the demo's configuration, public task bank, checker and model command. Only launch trusted code in an isolated runtime. A real model command may send data to a provider and incur charges. Inspect the prepared prompts first. Keep keys out of config files and transcripts.
+
+If the checker reports `setup_error` or `infrastructure_error` during a trial, the runner records `unverified` and pauses. Inspect the saved checker result. Restore the same runtime before resuming. If a frozen input changes, use a new study directory.
 
 The following commands exercise the general controller using the **scripted demo** from Step 1. The first command freezes the inputs. The second stops after one unit. Exit code 3 means the run is incomplete. The last command resumes it.
 

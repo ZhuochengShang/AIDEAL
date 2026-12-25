@@ -10,10 +10,25 @@ These follow-ups use Gemini 3.1 Flash Lite at temperature zero. Each comparison 
 
 ## Offline checks
 
-Run these from the repository root. The SQL fixture bank (`studies/followups/sql_tasks.json`) contains the withheld rows and reference solutions. Keep it in the private study package. The public code omits it, and fixture-dependent tests skip if the file is absent. The frozen fixture SHA-256 is `258685665120e4ff67648368d26875171db0c7a558115e97d35ef7570504ce39`. Unit tests need only Python. SQL execution additionally requires the pinned versions of SedonaDB (0.5.0) and PyArrow (25.0.1). To exercise the integration test, run the tests with that interpreter.
+Run these from the repository root. The SQL fixture bank (`studies/followups/sql_tasks.json`) contains the withheld rows and reference solutions. Keep it in the private study package. The public code omits it, and fixture-dependent tests skip if the file is absent. The frozen fixture SHA-256 is `258685665120e4ff67648368d26875171db0c7a558115e97d35ef7570504ce39`. The portable checks need only Python.
+
+### Check SQL execution before running a study
+
+Use a separate Python 3.12 environment for SQL. SedonaDB uses GeoArrow to return results through PyArrow, even for a query that returns just one integer. Run this check before interpreting an execution error as a failed model answer.
 
 ```sh
-python3 -B -m unittest studies.followups.test_paired studies.followups.test_sql_bank studies.followups.test_hint_pairs studies.followups.test_rdpro studies.followups.test_report
+python3.12 -m venv .venv-sql
+SQL_PYTHON="$PWD/.venv-sql/bin/python"
+"$SQL_PYTHON" -m pip install sedonadb==0.5.0 pyarrow==25.0.1 geoarrow-pyarrow==0.3.0
+"$SQL_PYTHON" -IB -c 'import sedonadb; print(sedonadb.connect().sql("SELECT 1 AS value").to_arrow_table().to_pylist())'
+```
+
+Expect one row with `value` equal to 1. With the separate SQL bank available, the SQL test and control commands below exercise the reference queries and rejection controls across 64 inputs. A skipped fixture test leaves those controls unverified.
+
+
+```sh
+"$SQL_PYTHON" -B -m unittest studies.followups.test_sql_bank
+python3 -B -m unittest studies.followups.test_paired studies.followups.test_hint_pairs studies.followups.test_rdpro studies.followups.test_report
 python3 -B -m studies.followups.sql_bank --python "$SQL_PYTHON"
 ```
 

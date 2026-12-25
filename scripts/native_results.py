@@ -87,9 +87,14 @@ def verify_summaries(folder, first, changes):
                 or int(table['Net vs Original']) != gained-lost):
             raise ValueError(f'Inconsistent paper totals for {name}')
 
-        # Calls include the initial attempt even when the program never ran.
+        # An R1 pass requires one repair and an R2 pass requires two.
+        # Uncredited trials can stop early on incomplete output or a pass
+        # later withheld during review. Only bound their repairs to 0–2.
+        _, r1, r2 = first[TOTAL, code]
+        minimum = r1 + 2 * r2
+        maximum = minimum + 2 * (n - wins)
         repairs = int(counts['repair_calls'])
-        if not 0 <= repairs <= 2*n or int(counts['calls']) != n+repairs:
+        if not minimum <= repairs <= maximum or int(counts['calls']) != n + repairs:
             raise ValueError(f'Invalid model call totals for {name}')
         for metric in ('input', 'output', 'seconds'):
             total = float(counts[metric])

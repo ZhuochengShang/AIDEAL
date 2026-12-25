@@ -9,7 +9,7 @@ import random
 
 from .ablation import bind, digest, load
 from .evaluation_setup import assert_review_released
-from .execution import ownership
+from .execution import invoke, next_directory, ownership
 from .evaluation_program_generation import (STOPPED_STATUSES, mark_generation, selected_response,
                                             verify_generation, verify_checkpoint_extension)
 from .response_status import strip_code_fence
@@ -51,16 +51,13 @@ def run_study(study, output, open_policy, condition=None, max_units=None, retry_
         schedule = [(arm, case, trial) for arm in policy.arms
                     for case in frozen['bank']['cases'] for trial in common['trial_ids']]
         random.Random(common.get('ordering_seed', 42)).shuffle(schedule)
-        processed = 0
-        for arm, case, trial in schedule:
+        pending = [(arm, case, trial) for arm, case, trial in schedule
+                   if (condition is None or arm == condition)
+                   and rows.get((arm, case['id'], trial), {}).get('status') not in STOPPED_STATUSES]
+        pending = pending[:max_units]
+        _preflight(policy, pending, output)
+        for arm, case, trial in pending:
             key = (arm, case['id'], trial)
-            # Skip unselected conditions and units with a terminal result.
-            if condition is not None and arm != condition:
-                continue
-            if rows.get(key, {}).get('status') in STOPPED_STATUSES:
-                continue
-            if max_units is not None and processed >= max_units:
-                break
             policy.verify_inputs(frozen)
             directory = output / arm / f"{case['id']}--{trial}"
             directory.mkdir(parents=True, exist_ok=True)
@@ -75,14 +72,34 @@ def run_study(study, output, open_policy, condition=None, max_units=None, retry_
             policy.write_report(output, summary)
             if policy.log_progress:
                 print(f"{arm} | {case['id']} | {trial}: {row['status']}", flush=True)
-            processed += 1
             # Pause the schedule when the model or checker cannot finish this unit.
             if row['status'] in ('provider_pending', 'unverified'):
                 break
-        if not processed:
+        if not pending:
             # A resume with no new units can still regenerate the report.
             policy.write_report(output, summary)
         return summary
+
+
+def _preflight(policy, pending, output):
+    """Run the selected references before any provider work, including on resume."""
+    # Frozen files prove what worked earlier. A dependency or compiler can
+    # disappear later. Share only identical reference checks within this launch.
+    checked = set()
+    for arm, case, _ in pending:
+        command = policy.checker_command(arm)
+        request = policy.checker_request(arm, case, Path(case['reference']).read_text())
+        identity = digest([command, request])
+        if identity in checked:
+            continue
+        root = output / 'preflight' / arm / case['id']
+        folder = next_directory(root, 'attempt_')
+        result = invoke(command, request, folder,
+                        policy.frozen['config']['common']['execution_timeout_s'], checker=True)
+        if policy.outcome(result, arm) is not True:
+            raise ValueError(f"Reference preflight failed for {arm} / {case['id']}. "
+                             f"No model calls made. Check {folder}")
+        checked.add(identity)
 
 
 def run_unit(policy, arm, case, trial, directory, context=None, retry_provider=False):

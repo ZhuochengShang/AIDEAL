@@ -367,7 +367,7 @@ def process_catalog(args, catalog, libraries, output):
                     row = record_setup_block(destination, setup)
                     if not row:
                         row = {'status': 'prepared', 'environment': 'ready', 'manifest_names': len(names),
-                               'worker_check': setup.get('python_probe') or 'launcher_and_artifacts',
+                               'worker_check': setup.get('python_probe') or setup.get('jvm_probe') or 'launcher_and_artifacts',
                                'selected': len(setup['selected']), 'output': str(destination)}
                 else:
                     results[name] = {'status': 'running', 'repairs': args.repairs}

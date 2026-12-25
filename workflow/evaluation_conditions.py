@@ -48,6 +48,9 @@ class _ConditionPolicy:
         # Return its attempt directory and the saved process record.
         return self.api.execute_condition(self.frozen, arm, case, code, root)
 
+    def checker_command(self, arm):
+        return self.frozen["config"]["conditions"][arm]["adapter"]["command"]
+
     def checker_request(self, arm, case, code):
         # Rebuild the expected checker request for replaying a saved attempt.
         return self.api.checker_request(self.frozen, arm, case, code)

@@ -254,6 +254,10 @@ def verified_outcome(process):
     keys = ('execution_pass', 'oracle_pass', 'target_reached')
     if process.get('cleanup_error') or process['status'] != 'ok' or not isinstance(p, dict) or any(type(p.get(k)) is not bool for k in keys):
         return None
+    # A checker can exit cleanly and still report its own setup failure.
+    # Keep such cases unresolved. Never infer an outage from agent diagnostics.
+    if p.get('setup_error') or p.get('infrastructure_error'):
+        return None
     if not isinstance(p.get('public_feedback', ''), str):
         return None
     if p['oracle_pass'] and not p['execution_pass']:
@@ -322,6 +326,7 @@ def validate_bank(payload, output):
                     cfg, case, Path(path).read_text(), parent, prefix='attempt_')
                 valid = control_passes(role, result)
                 records.append({'case_id': case['id'], 'control': index, 'role': role, 'valid': valid,
+                                'request': bind(directory / 'request.json'),
                                 'evidence': bind(directory / 'process.json')})
                 atomic_json(output / 'validation.json', {'fingerprint': fingerprint,
                             'validated': False, 'controls': records})
@@ -371,7 +376,21 @@ def open_frozen(path):
         raise ValueError('Frozen study lacks controller identity; validate and freeze a new study')
     if frozen['controller_sha256'] != _controller_hashes():
         raise ValueError('Running controller changed; validate and freeze a new study')
-    refs = frozen['artifacts'] + [r['evidence'] for r in frozen['validation']['controls']]
-    if not frozen['validation']['validated'] or not all(verify_artifact(r) for r in refs):
+    checks = frozen['validation']
+    if checks.get('validated') is not True or not all(verify_artifact(r) for r in frozen['artifacts']):
         raise ValueError('Frozen inputs/controls changed; validate and freeze a new study')
+    # A count or summary flag cannot establish that every control ran on its
+    # intended program. Compare each request and verdict to the frozen bank.
+    expected = [(case, i, role, path) for case in frozen['bank']['cases']
+                for i, (role, path) in enumerate(controls(case))]
+    records = checks.get('controls', [])
+    if len(records) != len(expected):
+        raise ValueError('Missing or unexpected README control evidence')
+    for record, (case, i, role, path) in zip(records, expected):
+        if (record.get('case_id') != case['id'] or record.get('control') != i
+                or record.get('role') != role or record.get('valid') is not True
+                or not all(record.get(k) and verify_artifact(record[k]) for k in ('request', 'evidence'))
+                or load(record['request']['path']) != adapter_request(case, Path(path).read_text())
+                or not control_passes(role, load(record['evidence']['path']))):
+            raise ValueError('Invalid README control evidence')
     return frozen

@@ -194,9 +194,20 @@ def rebind_output_text(text: str, receipt: dict) -> str:
 # A skipped status can be a phrase, a status field or a suffix after a dummy
 # value. Match status text only, never a method name or a count like skipped=0.
 _NO_CHECK = re.compile(
-    r'(?:^|[\s(])(?:status\s*[:=]\s*)?(?:skip(?:ped|ping)?|unverifiable|unverified'
-    r'|not[ _-]+(?:verified|verifiable|tested|executed|run))(?=$|[\s_):;,.!-])'
-    r'|(?:^|_)or_unverifiable(?:$|[:_\s])', re.IGNORECASE)
+    r"(?:^|[\s(])(?:status\s*[:=]\s*)?(?:skip(?:ped|ping)?|unverifiable|unverified"
+    r"|not[ _-]+(?:verified|verifiable|tested|executed|run))(?=$|[\s_):;,.!-])"
+    r"|(?<![A-Za-z0-9])(?:"
+    r"(?:dependency|package|module|library|import|fixture|infrastructure)[ _-]*"
+    r"(?:missing|unavailable|not[ _-]*installed)"
+    r"|(?:missing|unavailable)[ _-]*(?:dependency|package|module|library|fixture)"
+    r"|insufficient[ _-]+(?:fixtures?|data|contract)"
+    r"|binary[ _-]+not[ _-]+found"
+    r"|dependency[ _-]+error(?=[=: ]+true))"
+    r"(?![A-Za-z0-9]|\s*[:=]\s*(?:false|0)\b)"
+    r"|^(?:status[ :=]+)?failed(?:[ _:.-]|$)"
+    r"|(?:^|_)or_unverifiable(?:$|[:_\s])",
+    re.I,
+)
 
 
 def native_witness_issue(stdout: str, api: str, marker: str = '__CHECK__') -> str:

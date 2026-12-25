@@ -35,6 +35,8 @@ Open `.local/demo/analysis/index.html`. For a 9 by 5 image, the first program tr
 
 The [completed comparison](evidence/native-2026-12-22/) covers 2,711 eligible APIs under eight conditions, for **21,688 trials**. Gemini 3.1 Flash-Lite wrote an example and its own checks for each trial. A trial stops at the first accepted program or after two repairs. The table reports **native acceptance**, which can include programs with weak checks.
 
+**Scoring caveat.** A [review of program output](docs/ERROR_REVIEW.md#review-of-credited-passes) flagged 85 of 13,608 credited passes across all eight conditions. The table preserves the original grades. Use independent checks to measure task correctness.
+
 | Interface | Eligible APIs | Original | Generated README | Generated + aliases + hints |
 |---|---:|---:|---:|---:|
 | RDPro · Scala | 261 | **50** | 38 | 40 |
