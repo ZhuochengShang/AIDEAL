@@ -2,9 +2,9 @@
 
 [Setup, debugging and hashed folders](docs/START_TO_FINISH.md) · [Full experiment diagram](docs/experiment-workflow.svg)
 
-**[Results dashboard](https://zhuochengshang.github.io/AIDEAL/)** · [Design diagram](docs/AIDEAL_EXPERIMENT_DESIGN_EXPLAINED.md) · [Screening and scoring](evidence/native-2026-12-22/) · [Fixed tasks](docs/INDEPENDENT_BANKS.md)
+**[Results dashboard](https://zhuochengshang.github.io/AIDEAL/)** · [Design diagram](docs/AIDEAL_EXPERIMENT_DESIGN_EXPLAINED.md) · [Current results](evidence/audit-2026-12-27/) · [Fixed tasks](docs/INDEPENDENT_BANKS.md)
 
-This guide starts with two tiny tasks. The same controller can later freeze and run your own comparisons. For a complete map of the repository, open the [code walkthrough](docs/CODE_REVIEW.md). For paper results, go straight to [the completed six-library study](evidence/native-2026-12-22/).
+This guide starts with two tiny tasks. The same controller can later freeze and run your own comparisons. For a complete map of the repository, open the [code walkthrough](docs/CODE_REVIEW.md). For paper results, go straight to [the completed six-library study](evidence/audit-2026-12-27/).
 
 ![Three experiments and the shared program repair loop](docs/experiment-workflow.svg)
 
@@ -85,14 +85,14 @@ Open `.local/native-demo/TRACE.html`. Read the selected API, exact prompt, gener
 | Execute | [Process runner](workflow/execution.py) · [Language templates](templates/harness/) · [SedonaDB](scripts/sedonadb/run_snippet.py) | Compile where required, run, collect the process result and check the output |
 | Repair | [Round loop](workflow/evaluation_runner.py) · [Feedback](workflow/repair_context.py) | Stop on pass or at the repair limit. Library resources stay fixed |
 | Revise documentation | [Diagnosis](prompts/docfix_diagnose.md) · [Rewrite](prompts/docfix_rewrite.md) · [D2](docs/D2_DEVELOPMENT.md) | Use separate development failures, validate the revision and start new programs |
-| Score and inspect | [Reports](workflow/evaluation_report.py) · [Published calculations](scripts/native_metrics.py) | Distinguish first passes, cumulative passes, costs and exposure to hints |
+| Score and inspect | [Reports](workflow/evaluation_report.py) · [December 22 calculations](scripts/native_metrics.py) | Distinguish first passes, cumulative passes, costs and exposure to hints |
 
 For the library-specific native workflow, see the [native engine](vendor/aideal_engine/src/aideal/) and [README generation](docs/README_GENERATION_RUN.md). Native trials let the agent choose an example and write checks. The demo uses the fixed-task route. Neither protocol measures all possible uses of a library.
 
 ## 4. Read the results
 
 - **Original and generated README (D1).** We have 2,745 selected API targets. Screening excludes 34 targets with eligibility or setup issues and checks whether accepted programs ran a verifiable check. Compare the same 2,711 APIs under each document.
-- **Eight configurations.** Combine original or generated documentation with aliases off or on and hints off or on. The [completed comparison](evidence/native-2026-12-22/Table-4-all-conditions.csv) contains 2,711 eligible APIs under all eight conditions. Its 21,688 trials cover all six libraries. A validated hint is only useful if execution reaches it and the diagnostic is delivered.
+- **Eight configurations.** Combine original or generated documentation with aliases off or on and hints off or on. The [reviewed comparison](evidence/audit-2026-12-27/conditions.csv) contains 2,711 eligible APIs under all eight conditions. Its 21,688 trials cover all six libraries. A validated hint is only useful if execution reaches it and the diagnostic is delivered.
 - **Fixed tasks.** The [discovery protocol](studies/discovery_protocol/) shows how prompts and checkers are separated. The [31 discovery puzzles](evidence/discovery-31/) separately test whether naming an operation changes the effect of aliases. The [20 Scala tasks](evidence/rdpro-scala/) compare the original, generated and revised (D2) documentation. D2 is a new document. R2 is a repair of a program.
 - **Revision.** The [expanded revision reference](scripts/revision_followup/README.md) separates development repairs from fresh evaluation. Compare the two documents at R0. Distinguish changed entries from unchanged text that may produce different programs on a second call.
 - **Failures before screening.** [Group by the first diagnostic](evidence/native-2026-12-21/failures_by_initial_error.csv). A program can change errors across attempts. The third repair was a separate follow-up. Do not divide these historical counts by the screened denominator.
@@ -104,7 +104,7 @@ python3 scripts/discovery_metrics.py
 python3 scripts/public_dashboard.py --output .local/results.html
 ```
 
-These commands read the reviewed public summaries. Open `.local/results.html`. The individual prompts, private inputs and execution receipts required for full replay stay with the study owner.
+The dashboard reads the December 27 review. The native metrics command reproduces the December 22 snapshot before the worker corrections. The discovery command covers a separate pilot. Open `.local/results.html`. The individual prompts, private inputs and execution receipts required for full replay stay with the study owner.
 
 ## 5. Prepare your own study
 

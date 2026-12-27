@@ -14,6 +14,9 @@ else:
     from native_results import BANKS, LABEL, RELEASE, TOTAL, read_native, records
 
 MODES = ('discovery', 'guided')
+AUDIT = 'audit-2026-12-27'
+VIEWS = {'Recorded': 'As recorded', 'Replayed': 'Worker corrected', 'Screened': 'Screened'}
+SIZES = {**BANKS, TOTAL: sum(BANKS.values())}
 
 
 def check(ok, message):
@@ -107,32 +110,155 @@ def condition_detail(b, n, passed):
             f'<span>{progress}</span></summary>{content}</details>')
 
 
+def counts(path, keys, fields, expected):
+    """Allow only the named groups and nonnegative integers into this public page."""
+    rows = records(path, *keys)
+    check(rows.keys() == expected, f'Unexpected groups in {path.name}')
+    for key, row in rows.items():
+        check(set(row) == {*keys, *fields} and all(row[k].isdecimal() for k in fields),
+              f'Invalid count or column in {path.name}')
+        rows[key] = {k: int(row[k]) for k in fields}
+    return rows
+
+
+def pooled(rows, fields):
+    """Add counts across libraries. Each API has equal weight, regardless of bank."""
+    return {k: sum(row[k] for row in rows) for k in fields}
+
+
+def read_comparisons(folder, history):
+    """Validate three views of the same trials, then pair each resource with Original."""
+    fields = 'apis initial new_R1 new_R2 accepted gains losses held'.split()
+    data = counts(folder/'conditions.csv', ('view', 'library', 'condition'), fields,
+                  {(v, b, c) for v in VIEWS for b in BANKS for c in LABEL})
+    for v in VIEWS:
+        for c in LABEL:
+            data[v, TOTAL, c] = pooled([data[v, b, c] for b in BANKS], fields)
+    for (v, b, c), row in data.items():
+        initial, first, second = (row[k] for k in ('initial', 'new_R1', 'new_R2'))
+        final, gained, lost = row['accepted'], row['gains'], row['losses']
+        base = data[v, b, 'O']['accepted']
+        check(row['apis'] == SIZES[b] and initial + first + second == final <= row['apis']
+              and final - base == gained - lost and gained <= row['apis'] - base and lost <= base
+              and (c != 'O' or gained == lost == 0), 'Inconsistent condition totals')
+        if v == 'Recorded':
+            check(history.first[b, c] == (initial, first, second), 'Recorded round counts changed')
+        if v == 'Screened':
+            check(data['Replayed', b, c]['accepted'] == final + row['held'], 'Inconsistent review holds')
+        else:
+            check(row['held'] == 0, 'Holds apply only to the screened view')
+    return data
+
+
+def read_revision(folder):
+    """Study 2 compares fresh initial attempts. Edits and repeats are disjoint."""
+    fields = 'apis D1 D2 gains losses'.split()
+    groups = ('Edited', 'Unchanged')
+    data = counts(folder/'revision.csv', ('view', 'library', 'group'), fields,
+                  {(v, b, g) for v in VIEWS for b in BANKS for g in groups})
+    for v in VIEWS:
+        for g in groups:
+            data[v, TOTAL, g] = pooled([data[v, b, g] for b in BANKS], fields)
+        for b, n in SIZES.items():
+            rows = [data[v, b, g] for g in groups]
+            check(sum(r['apis'] for r in rows) == n and rows[0] == data['Recorded', b, 'Edited'],
+                  'Inconsistent revision cohort or edited results')
+            for r in rows:
+                check(r['D1'] <= r['apis'] and r['losses'] <= r['D1'] and r['D1'] + r['gains'] <= r['apis']
+                      and r['D2'] - r['D1'] == r['gains'] - r['losses'], 'Inconsistent revision outcomes')
+            data[v, b, 'All'] = pooled(rows, fields)
+    return data
+
+
+def read_usage(folder):
+    """Count each retained request once. Hint delivery requires matching log and prompt text."""
+    calls = counts(folder/'requests.csv', ('condition',), ('calls', 'input', 'output'),
+                   {(c,) for c in LABEL})
+    fields = 'no_credit failed_24 hint_repairs delivered distinct_trials next_pass'.split()
+    rows = counts(folder/'outcomes.csv', ('library',), fields, {(b,) for b in BANKS})
+    for (b,), r in rows.items():
+        check(r['failed_24'] <= r['no_credit'] <= BANKS[b]
+              and r['next_pass'] <= r['distinct_trials'] <= r['delivered'] <= r['hint_repairs'],
+              'Invalid persistence or exposure counts')
+    totals = pooled(list(rows.values()), fields)
+    check(all(SIZES[TOTAL] <= r['calls'] <= 3*SIZES[TOTAL] for r in calls.values())
+          and totals['hint_repairs'] == sum(calls[c,]['calls'] - SIZES[TOTAL] for c in LABEL if 'H' in c),
+          'Incorrect repair count in hint conditions')
+    return calls, totals
+
+
+def verify_snapshot(data, revision, calls):
+    """The narrative and confidence interval apply only to this dated release."""
+    for v, expected in [('Recorded', (13608, 1124, 1163)),
+                        ('Replayed', (13613, 1126, 1165)),
+                        ('Screened', (13535, 1117, 1156))]:
+        scores = revision[v, TOTAL, 'All']
+        check((sum(data[v, TOTAL, c]['accepted'] for c in LABEL), scores['D1'], scores['D2']) == expected,
+              'Scoring totals differ from the audit')
+    edits = revision['Screened', TOTAL, 'Edited']
+    check((edits['apis'], edits['gains'], edits['losses']) == (85, 50, 7), 'Revision cohort changed')
+    combined = data['Screened', TOTAL, 'RAH']
+    check((combined['gains'], combined['losses']) == (278, 262), 'Recompute the paired interval')
+    for k, expected in [('calls', 43494), ('input', 186202233), ('output', 12147779)]:
+        check(sum(r[k] for r in calls.values()) == expected, 'Retained request totals changed')
+
+
+def audit_table(data, revision):
+    """Compare scoring choices without pooling the two experiments."""
+    rows = []
+    for v, label in VIEWS.items():
+        trials = sum(data[v, TOTAL, c]['accepted'] for c in LABEL)
+        docs = revision[v, TOTAL, 'All']
+        rows.append([label, f'{trials:,}', f"{docs['D1']:,}", f"{docs['D2']:,}"])
+    return table('Counts under three scoring choices',
+                 ['View', 'Study 1 · All trials', 'Study 2 · Generated', 'Study 2 · Revised'], rows)
+
+
+def revision_table(revision, by_bank=False):
+    rows = []
+    groups = [(b, 'All') for b in BANKS] if by_bank else [(TOTAL, g) for g in ('Edited', 'Unchanged', 'All')]
+    for b, group in groups:
+        r = revision['Screened', b, group]
+        rows.append([b if by_bank else group, f"{r['apis']:,}", f"{r['D1']:,}", f"{r['D2']:,}",
+                     f"{r['gains']} / {r['losses']}", f"{r['D2'] - r['D1']:+d}"])
+    label = 'Library' if by_bank else 'Entries'
+    return table('Fresh README trials by ' + label.lower(),
+                 [label, 'APIs', 'Generated', 'Revised', 'Gains / losses', 'Net'], rows)
+
+
 def render(evidence):
-    native = read_native(evidence / RELEASE)
-    n = {**BANKS, TOTAL: sum(BANKS.values())}
-    passed, wins = native.first, native.compared
-    repairs, delivered, _ = native.hints
+    # Historic trial files anchor the recorded view. New summaries never rewrite them.
+    history = read_native(evidence / RELEASE)
+    data = read_comparisons(evidence / AUDIT, history)
+    revision = read_revision(evidence / AUDIT)
+    calls, outcomes = read_usage(evidence / AUDIT)
+    verify_snapshot(data, revision, calls)
+    passed = {(b, c): tuple(data['Screened', b, c][k] for k in ('initial', 'new_R1', 'new_R2'))
+              for b in SIZES for c in LABEL}
+    pairs = []
+    for b, n in SIZES.items():
+        r = data['Screened', b, 'R']
+        both = r['accepted'] - r['gains']
+        neither = n - r['accepted'] - r['losses']
+        pairs.append([b, both, r['losses'], r['gains'], neither])
+    paired = table('Same API after two repairs', ['Library', 'Both', 'Original only', 'Generated only', 'Neither'], pairs)
+    usage = table('Requests retained in Study 1', ['Resources', 'Calls', 'Input tokens', 'Output tokens'],
+                  [[name, *(f"{calls[c,][k]:,}" for k in ('calls', 'input', 'output'))] for c, name in LABEL.items()])
     pilot = read_pilot(evidence/'discovery-31')
     scala = read_replication(evidence/'rdpro-scala'/'tasks.csv')
-    all_wins = tuple(map(sum, zip(*wins.values())))
-    paired = table('Same API after two repairs', ['Library', 'Both', 'Original only', 'Generated only', 'Neither'],
-                   [[b, *wins[b]] for b in BANKS] + [['All APIs', *all_wins]])
     trials = []
     for m, name in zip(MODES, ('Discovery', 'Guided')):
         off, on = pilot[m,'0'], pilot[m,'1']
         trials.append([name, measures(len(off), 31, 'original'), measures(len(on), 31, 'generated'),
                        f'+{len(on-off)} / −{len(off-on)}'])
     discovery = table('Corrected pilot by repair 2', ['Prompt', 'No aliases', 'Aliases', 'Gains / losses'], trials)
-    rounds = ''.join(f'<div class="r{i}">{comparison(n, passed, i)}</div>' for i in range(3))
-    detail = ''.join(condition_detail(b, n, passed) for b in (TOTAL, *BANKS))
-    count = sum(n[b] for b in BANKS)
-    reviewed = sum((b, c) in passed for b in BANKS for c in LABEL)
-    return PAGE.format(scala=scala, style=STYLE, rounds=rounds, detail=detail,
-                       repairs=repairs, delivered=delivered, persistent=native.persistent,
-                       paired=paired, discovery=discovery, count=count, reviewed=reviewed,
-                       planned=len(BANKS)*len(LABEL), both=all_wins[0], o=all_wins[1],
-                       g=all_wins[2], none=all_wins[3])
-
+    rounds = ''.join(f'<div class="r{i}">{comparison(SIZES, passed, i)}</div>' for i in range(3))
+    detail = ''.join(condition_detail(b, SIZES, passed) for b in (TOTAL, *BANKS))
+    return PAGE.format(scala=scala, style=STYLE, rounds=rounds, detail=detail, usage=usage,
+                       audit=audit_table(data, revision), revision=revision_table(revision),
+                       libraries=revision_table(revision, by_bank=True), outcomes=outcomes,
+                       paired=paired, discovery=discovery, count=SIZES[TOTAL], pair=pairs[-1],
+                       reviewed=len(BANKS)*len(LABEL))
 
 
 STYLE = """
@@ -174,19 +300,19 @@ thead th{font-size:13px;background:#eff4f8;color:var(--slate)}
 th:first-child{text-align:left}
 tbody th{font-weight:600}
 tbody tr:hover{background:#f5f9fc}
-fieldset table,#pilot table{table-layout:fixed}
-fieldset td:last-child,#pilot td:last-child{font-weight:600}
-fieldset th:nth-child(2),#pilot th:nth-child(2){color:var(--blue)}
-fieldset th:nth-child(3),#pilot th:nth-child(3){color:var(--sea)}
-fieldset th:nth-child(4),#pilot th:nth-child(4){width:17%}
-fieldset th:first-child,#pilot th:first-child{width:22%}
+fieldset table,#pilot > .scroll table{table-layout:fixed}
+fieldset td:last-child,#pilot > .scroll td:last-child{font-weight:600}
+fieldset th:nth-child(2),#pilot > .scroll th:nth-child(2){color:var(--blue)}
+fieldset th:nth-child(3),#pilot > .scroll th:nth-child(3){color:var(--sea)}
+fieldset th:nth-child(4),#pilot > .scroll th:nth-child(4){width:17%}
+fieldset th:first-child,#pilot > .scroll th:first-child{width:22%}
 .meter{display:block;color:var(--blue)}
 .generated{color:var(--sea)}
 .meter b{font-size:15px}
 small{font-weight:450;font-size:12px;color:var(--slate)}
 .meter small,summary small{margin-left:10px}
 .meter i{display:block;height:5px;margin:5px 0 0;border-radius:3px;background:linear-gradient(to right,currentColor var(--fraction),#e4ebf0 var(--fraction))}
-fieldset tbody tr:last-child,#pairs tbody tr:last-child{background:var(--tint);font-weight:700}
+fieldset tbody tr:last-child,#pairs tbody tr:last-child,#revision > .scroll tbody tr:last-child,#audit tbody tr:last-child{background:var(--tint);font-weight:700}
 details{margin:0;border-bottom:1px solid var(--line)}
 summary{cursor:pointer;padding:13px 8px;font-weight:600;color:var(--ink);font-size:15px}
 summary::marker{color:var(--sea)}
@@ -215,14 +341,14 @@ footer a{margin-right:16px;display:inline-block}
  .meter b{font-size:13px}
  .meter small{display:block;margin:1px 0}
  p,summary{font-size:14px}
- #pairs table,#resources table{min-width:455px}
+ #pairs table,#resources table,#revision table,#audit table{min-width:455px}
  summary span{float:none;display:block;margin:3px 0 0 16px;font-size:12px}
  .example{gap:12px;flex-wrap:wrap}
  .tiles span{padding:6px;font-size:12px}
- #pilot th:last-child{width:22%}
+ #pilot > .scroll th:last-child{width:22%}
 }
 @media(max-width:400px){
- fieldset th:first-child,#pilot th:first-child{width:25%;overflow-wrap:anywhere}
+ fieldset th:first-child,#pilot > .scroll th:first-child{width:25%;overflow-wrap:anywhere}
  th,td,thead th{padding-inline:2px;font-size:10.5px}
  label{font-size:11px;padding-inline:5px}
  .meter b{font-size:12px}
@@ -242,69 +368,98 @@ PAGE = """<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AIDEAL | Library readiness dashboard</title><style>{style}</style></head>
 <body><header><div>
-<div class="brand"><span class="logo">AIDEAL</span><time datetime="2026-12-22">Research snapshot · 22 December 2026</time></div>
-<h1>Library readiness for coding agents</h1>
-<p>Six libraries · {count:,} screened APIs · 31 discovery puzzles</p>
-<nav aria-label="Study sections"><a href="#docs">Documentation</a><a href="#resources">Configurations</a><a href="#scala">Scala example</a><a href="#pilot">Discovery</a></nav>
+<div class="brand"><span class="logo">AIDEAL</span><time datetime="2026-12-27">Research snapshot · 27 December 2026</time></div>
+<h1>How well can an agent use a library?</h1>
+<p>Gemini 3.1 Flash-Lite · Six libraries · {count:,} eligible APIs</p>
+<nav aria-label="Study sections"><a href="#docs">Documentation</a><a href="#resources">Eight conditions</a>
+<a href="#revision">README revision</a><a href="#pilot">Fixed tasks</a><a href="#audit">Scoring audit</a></nav>
 </div></header>
 <main>
 <section id="docs"><h2><span>01</span>Which documentation helps?</h2>
-<p>For each API, an agent writes a program and its own checks. After a failure, the agent can revise the
-program twice using execution feedback. Each round includes earlier passes. Change shows the generated
-README rate minus the original rate, in percentage points.</p>
-<p class="fine"><b>Scoring review.</b> Across all eight conditions, 85 of 13,608 credited programs
-reported a missing dependency, insufficient inputs or a failure. The charts preserve the recorded grades.</p>
+<p>In Study 1, the agent writes a program and its own checks for each named API. It can repair a failure twice.
+The charts show <strong>screened native acceptance</strong>. A weak check can still pass.
+<a href="#audit">Compare scoring choices</a>.</p>
 <fieldset><legend>Compare cumulative acceptance by round</legend>
 <input id="r0" type="radio" name="round"><label for="r0">Initial attempt</label>
 <input id="r1" type="radio" name="round"><label for="r1">By repair 1</label>
 <input id="r2" type="radio" name="round" checked><label for="r2">By repair 2</label>
 {rounds}</fieldset>
-<p class="fine">Each bar spans 0–100%. This revision uses the Scala interface for RDPro.
-Earlier exports also included a separate Java interface.</p>
-<aside><strong>By repair 2</strong> · {both:,} APIs pass with both documents. Another {o:,} pass only with the
-original documentation and {g:,} only with the generated README. Neither version passes on {none:,} APIs.</aside>
-<details id="pairs"><summary>See where the two documents lead to different outcomes</summary>{paired}
-<p class="fine">Each API appears in exactly one outcome column. Screening excludes ineligible targets and withholds
-credit from programs that report a skipped or unverifiable check.</p></details>
+<p class="fine">Each round includes earlier passes. Change is Generated minus Original in percentage points.
+Bars span 0–100%. RDPro uses Scala. SedonaDB uses SQL over a Rust engine.</p>
+<aside><strong>By repair 2</strong> · {pair[1]:,} APIs pass with both documents. Another {pair[2]:,} pass only with
+Original and {pair[3]:,} only with the generated README. Neither version passes on {pair[4]:,} APIs.</aside>
+<details id="pairs"><summary>Which libraries account for the difference?</summary>{paired}
+<p>The generated README started 15 passes ahead. Original recovered 575 failures in two repairs and Generated recovered 559.
+Original had more initial failures to repair. Among the 1,257 APIs where both initially failed, Original recovered 382 and Generated 378.</p>
+<p>For example, a generated imputer example in tslearn showed an unsupported argument.
+The agent removed it and later restored it. The Original program passed a check for missing values
+without verifying the exact replacement. This case shows why passing a self-written check can be misleading.</p></details>
 </section>
-<section id="resources"><h2><span>02</span>What changes across the eight configurations?</h2>
-<p><strong>{reviewed} of {planned} configurations scored.</strong> README means generated documentation. Combined includes
-the generated README, aliases and hints. Other configurations keep the original documentation unless they name the README.</p>
-<p class="fine">The repair columns count new passes only. Bold percentages mark the highest acceptance rate in each table, including ties.</p>
+<section id="resources"><h2><span>02</span>How do the eight conditions compare?</h2>
+<p><strong>{reviewed} library and condition combinations.</strong> README means generated documentation.
+Combined includes the generated README, aliases and hints. The remaining conditions keep Original unless they name the README.</p>
+<p class="fine">Each column marked “New” counts first passes at that repair. Highlighting marks the highest rate, including ties.</p>
 {detail}
-<aside><strong>{persistent:,} APIs</strong> received no credit under any of the eight conditions.
-The agent writes its own checks here. The independent tasks below use fixed answers.</aside>
-<p class="fine">Hints appeared in {delivered:,} of {repairs:,} repair requests in the four hint conditions.
-The program must reach an exception that carries the hint. A compiler error can prevent that.</p>
-<details><summary>tslearn · Why can a validated hint still change the result?</summary>
-<p>Training series had 40 observations and queries had 32. The automatic correction appended eight zeros.
-All four checks passed on both versions. A separate distance check confirmed the computation on the padded data.
-Extending each series with its last observed value instead changed the closest neighbor for three of four queries.
-Both choices satisfy the shape requirement. Only the task can establish whether zeros are appropriate.</p></details>
+<aside><strong>{outcomes[no_credit]:,} APIs</strong> received no credit in any condition.
+Of these, {outcomes[failed_24]:,} failed all 24 attempts. The rest had at least one withheld or incomplete result.</aside>
+<p>Combined gained 278 APIs and lost 262 compared with Original. The difference of 0.59 percentage points has a
+95% paired bootstrap interval from −1.03 to +2.29. The evidence is compatible with a small decline or gain.</p>
+<details><summary>How often did an embedded hint reach the agent?</summary>
+<p>Execution returned the full guidance in {outcomes[delivered]:,} of {outcomes[hint_repairs]:,} repair requests
+across {outcomes[distinct_trials]} trials. The next program passed {outcomes[next_pass]} times. Six of those APIs also
+passed by repair 2 without hints. A compiler error can prevent the library from reaching the relevant exception.</p>
+<p>In an RDPro example the hint described a nine-element vector. As the program changed, the required length grew
+from 49 to 225 and then to 961. The fixed example no longer described the current inputs.</p></details>
+<details><summary>How much did the model read and write?</summary>{usage}
+<p>Across four conditions per document, generated documentation used 40.6% fewer input tokens and 8.2% more output tokens.
+The corrected histories retain 43,494 requests including reused programs counted once.
+The runs incurred 43,597 recorded requests, including 103 superseded repairs. Development and other studies are separate.</p></details>
 </section>
-<section id="scala"><h2><span>03</span>RDPro in Scala · Which tile contains this pixel?</h2>
-<p>Imagine a photo stored in smaller rectangles called tiles. The task gives the agent a pixel position
-and asks for the tile number and the first and last storage slots for that tile.</p>
-<div class="example"><div class="tiles" aria-hidden="true"><span>Tile 0</span><span>Tile 1</span>
-<span>Tile 2</span><span class="chosen">Tile 3</span></div>
-<p><strong>Example</strong> · Suppose <code>getTileIDAtPixel</code> returns tile 3.
-If each tile gets eight slots, the first three tiles occupy slots 0 through 23.
-Tile 3 uses slots <strong>24 through 31</strong>. This illustration uses sample numbers.</p></div>
-<aside><strong>Recorded task result</strong> · With the original documentation, the program passed immediately.
-With the generated README, all three attempts failed. With the revised README, a fresh program passed immediately.</aside>
-<p>AIDEAL used separate development failures to revise the README. In a replication with 10 direct API tasks
-and 10 guided puzzles, the independent checker accepted <strong>{scala[0]} of 20</strong> with the original documentation,
-<strong>{scala[1]} of 20</strong> with the generated README and <strong>{scala[2]} of 20</strong> with the revision.</p>
-<p class="fine">Each version started with a fresh program. A single trial per version cannot establish which edit caused the difference.</p></section>
-<section id="pilot"><h2><span>04</span>Do aliases help the agent find an API?</h2>
-<p>An alias gives a library operation an alternative name. This pilot uses 31 puzzles with applicable aliases. Discovery prompts leave the choice of API open.
-Guided prompts suggest APIs. The checker verifies expected outputs and evidence of library use.</p>
+<section id="revision"><h2><span>03</span>Did revising examples help?</h2>
+<p>In Study 2, separate development trials identified examples to revise. AIDEAL froze the revised README after
+85 edits passed development checks. The agent then wrote <strong>two fresh programs per API</strong>, one with
+each document, with no repairs. Both programs supplied their own checks.</p>
+{revision}
+<p class="fine">Generated is D1. Revised is D2. Gains count passes only with D2. Losses count passes only with D1.
+Net is gains minus losses. Each row compares the same APIs.</p>
+<aside>On edited entries, 50 gains and seven losses added 43 passes.
+Unchanged entries lost four on balance. Across the full set, the gain was 39 passes, or 1.44 percentage points.</aside>
+<details><summary>See the initial attempts by library</summary>{libraries}
+<p>Only 85 of 2,711 entries changed. These examples were selected after development failures.
+Thumbnailator had no accepted edits. Its comparison measures repeatability alone.</p></details>
+<p class="fine">None of the 78 tasks with independent checks retrieved an edited entry. They cannot establish whether the edits helped on fixed tasks.</p>
+</section>
+<section id="pilot"><h2><span>04</span>Can aliases help the agent find an API?</h2>
+<p>These separate tasks use fixed inputs and independent checks. In the 31-puzzle pilot, discovery prompts leave the choice
+of API open. Guided prompts suggest APIs. Aliases offer another name for a library operation.</p>
 {discovery}
 <p class="fine">Results include both repairs. Gains count puzzles solved only with aliases. Losses count puzzles solved
-only without them. These 31 puzzles cover 12 distinct alias targets, so several puzzles exercise the same operation.</p>
+only without them. The puzzles cover 12 distinct alias targets.</p>
+<details id="scala"><summary>RDPro Scala · A fixed task with three README versions</summary>
+<p>A photo is stored in tiles. Given a pixel position, identify its tile and the first and last storage slots for that tile.</p>
+<div class="example"><div class="tiles" aria-hidden="true"><span>Tile 0</span><span>Tile 1</span>
+<span>Tile 2</span><span class="chosen">Tile 3</span></div>
+<p>Suppose <code>getTileIDAtPixel</code> returns tile 3. With eight slots per tile, tile 3 uses
+slots <strong>24 through 31</strong>. These numbers illustrate the task.</p></div>
+<p>With Original, the program passed immediately. With generated documentation, all three attempts failed.
+With the revision, a fresh program passed immediately.</p>
+<p>This earlier replication includes 10 direct API tasks and 10 guided puzzles. The checker accepted
+<strong>{scala[0]} of 20</strong> with Original, <strong>{scala[1]} of 20</strong> with generated documentation
+and <strong>{scala[2]} of 20</strong> with a revision. It used different trials and repair limits from Study 2.</p></details>
+</section>
+<section id="audit"><h2><span>05</span>What changed after the audit?</h2>
+<p>Study 1 totals span 21,688 API and condition trials. Each Study 2 column spans 2,711 fresh initial attempts.
+All three rows keep the same denominators.</p>
+{audit}
+<p><strong>Worker corrected.</strong> In Study 1, 85 MDAnalysis trials needed missing dependencies.
+Rerunning the affected programs and continuing repairs when feedback changed yielded 25 gains and 20 losses.
+In Study 2, replaying 17 API pairs added two passes for each document.</p>
+<p><strong>Screened.</strong> Review withheld 78 disputed Study 1 passes and nine per document in Study 2.
+These programs had insufficient or inconclusive evidence of success. No hypothetical repairs receive credit.
+The review did not certify every accepted program.</p>
 </section>
 </main>
-<footer><strong>About this release</strong> · The dashboard uses a fixed public snapshot. It makes no model calls.
+<footer><strong>About this release</strong> · This fixed snapshot makes no model calls.
 One trial per condition cannot establish how much outcomes would vary across repeated runs.</footer>
 </body></html>
 """

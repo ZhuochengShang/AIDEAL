@@ -1,4 +1,5 @@
 """Offline checks for the public view. No local research workspace required."""
+import csv
 import shutil
 import subprocess
 import sys
@@ -6,7 +7,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from scripts.public_dashboard import read_native, render
+from scripts.public_dashboard import AUDIT, read_native, render
 
 
 EVIDENCE = Path(__file__).resolve().parents[1] / "evidence"
@@ -14,7 +15,7 @@ NATIVE = "native-2026-12-22"
 
 
 def copy_tables(dest):
-    for release in (NATIVE, "discovery-31", "rdpro-scala"):
+    for release in (NATIVE, AUDIT, "discovery-31", "rdpro-scala"):
         (dest / release).mkdir()
         for source in (EVIDENCE / release).glob("*.csv"):
             shutil.copyfile(source, dest / release / source.name)
@@ -41,20 +42,21 @@ class PublicDashboardTest(unittest.TestCase):
 
     def test_three_rounds_and_separate_corrected_pilot(self):
         html = render(EVIDENCE)
-        for label in ("1,122 / 2,711", "1,138 / 2,711", "1,522 / 2,711", "1,521 / 2,711",
-                      "48 of 48 configurations scored", "1,437 APIs pass with both documents",
-                      "738 APIs", "+14 / −0", "+2 / −5"):
+        for label in ("1,120 / 2,711", "1,135 / 2,711", "1,511 / 2,711", "1,516 / 2,711",
+                      "48 library and condition combinations", "1,432 APIs pass with both documents",
+                      "754 APIs", "+14 / −0", "+2 / −5"):
             self.assertIn(label, html)
-        self.assertEqual(html.count("1,705 / 2,711"), 2)
+        self.assertIn("1,695 / 2,711", html)
+        self.assertIn("1,694 / 2,711", html)
         self.assertIn("getTileIDAtPixel", html)
         self.assertIn("Thumbnailator", html)
         self.assertNotIn("RDPro Java", html)
         self.assertNotIn("GeoKeyEntry", html)
         self.assertEqual(html, (EVIDENCE.parent / "docs/public-dashboard.html").read_text(encoding="utf-8"))
-        self.assertEqual(html.count("<table>"), 12)
-        self.assertIn("22 of 10,902 repair requests", html)
+        self.assertEqual(html.count("<table>"), 16)
+        self.assertIn("23 of 10,901 repair requests", html)
         self.assertEqual(html.count("8 of 8 scored"), 6)
-        self.assertIn('<strong class="best">63.5%</strong>', html)
+        self.assertIn('<strong class="best">63.1%</strong>', html)
         for private in ("<script", " src=", "https://", "/Users/", "/home/", "file://"):
             self.assertNotIn(private, html)
 
@@ -75,7 +77,8 @@ class PublicDashboardTest(unittest.TestCase):
             self.assertEqual(read_native(EVIDENCE / NATIVE).first["RDPro Scala", "RAH"], (13, 18, 9))
 
     def test_incomplete_aggregate_or_puzzle_rejected(self):
-        for name in ("rdpro-scala/tasks.csv", f"{NATIVE}/six-trials.csv", f"{NATIVE}/six-conditions.csv",
+        for name in (f"{AUDIT}/conditions.csv", f"{AUDIT}/revision.csv", f"{AUDIT}/requests.csv",
+                     f"{AUDIT}/outcomes.csv", "rdpro-scala/tasks.csv", f"{NATIVE}/six-trials.csv", f"{NATIVE}/six-conditions.csv",
                      "discovery-31/outcomes.csv", "discovery-31/summary.csv"):
             with self.subTest(file=name), TemporaryDirectory() as tmp:
                 base = Path(tmp)
@@ -88,4 +91,41 @@ class PublicDashboardTest(unittest.TestCase):
                 del lines[index]
                 path.write_text("".join(lines))
                 with self.assertRaises((KeyError, ValueError)):
+                    render(base)
+
+    def test_distinct_study_views_and_revision_cohorts(self):
+        html = render(EVIDENCE)
+        for label, trials, d1, d2 in (
+            ("As recorded", "13,608", "1,124", "1,163"),
+            ("Worker corrected", "13,613", "1,126", "1,165"),
+            ("Screened", "13,535", "1,117", "1,156"),
+        ):
+            self.assertIn(f'{label}</th><td>{trials}</td><td>{d1}</td><td>{d2}</td>', html)
+        self.assertIn("Edited</th><td>85</td><td>10</td><td>53</td><td>50 / 7</td><td>+43", html)
+        self.assertIn("Unchanged</th><td>2,626</td><td>1,107</td><td>1,103</td><td>1 / 5</td><td>-4", html)
+        self.assertIn("568 APIs", html)
+        self.assertIn("43,494 requests", html)
+        self.assertIn("29,168,603", html)
+
+    def test_invalid_review_or_untrusted_text_never_renders(self):
+        for name, field, value in (
+            ("conditions", "held", "999"),
+            ("revision", "D1", "3333"),
+            ("requests", "calls", "0"),
+            ("outcomes", "delivered", "10000"),
+            ("conditions", "library", "<script>unsafe</script>"),
+            ("requests", "input", "<b>999</b>"),
+        ):
+            with self.subTest(name=name, field=field), TemporaryDirectory() as tmp:
+                base = Path(tmp)
+                copy_tables(base)
+                path = base / AUDIT / f"{name}.csv"
+                with path.open(newline="") as f:
+                    rows = list(csv.DictReader(f))
+                rows[-1][field] = value
+                with path.open("w", newline="") as f:
+                    writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+                    writer.writeheader()
+                    writer.writerows(rows)
+                with self.assertRaises(ValueError):
                     render(base)
