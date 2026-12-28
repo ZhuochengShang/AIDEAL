@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from scripts.public_dashboard import AUDIT, read_native, render
+from scripts.public_dashboard import AUDIT, REVIEW, read_native, render
 
 
 EVIDENCE = Path(__file__).resolve().parents[1] / "evidence"
@@ -15,6 +15,7 @@ NATIVE = "native-2026-12-22"
 
 
 def copy_tables(dest):
+    shutil.copytree(EVIDENCE / REVIEW, dest / REVIEW)
     for release in (NATIVE, AUDIT, "discovery-31", "rdpro-scala"):
         (dest / release).mkdir()
         for source in (EVIDENCE / release).glob("*.csv"):
@@ -42,12 +43,12 @@ class PublicDashboardTest(unittest.TestCase):
 
     def test_three_rounds_and_separate_corrected_pilot(self):
         html = render(EVIDENCE)
-        for label in ("1,120 / 2,711", "1,135 / 2,711", "1,511 / 2,711", "1,516 / 2,711",
-                      "48 library and condition combinations", "1,432 APIs pass with both documents",
-                      "754 APIs", "+14 / −0", "+2 / −5"):
+        for label in ("1,113 / 2,711", "1,131 / 2,711", "1,503 / 2,711", "1,512 / 2,711",
+                      "48 library and condition combinations", "1,426 APIs pass with both documents",
+                      "763 APIs", "+14 / −0", "+2 / −5"):
             self.assertIn(label, html)
-        self.assertIn("1,695 / 2,711", html)
-        self.assertIn("1,694 / 2,711", html)
+        self.assertIn("1,685 / 2,711", html)
+        self.assertIn("1,689 / 2,711", html)
         self.assertIn("getTileIDAtPixel", html)
         self.assertIn("Thumbnailator", html)
         self.assertNotIn("RDPro Java", html)
@@ -56,7 +57,7 @@ class PublicDashboardTest(unittest.TestCase):
         self.assertEqual(html.count("<table>"), 16)
         self.assertIn("23 of 10,901 repair requests", html)
         self.assertEqual(html.count("8 of 8 scored"), 6)
-        self.assertIn('<strong class="best">63.1%</strong>', html)
+        self.assertIn('<strong class="best">62.9%</strong>', html)
         for private in ("<script", " src=", "https://", "/Users/", "/home/", "file://"):
             self.assertNotIn(private, html)
 
@@ -77,7 +78,7 @@ class PublicDashboardTest(unittest.TestCase):
             self.assertEqual(read_native(EVIDENCE / NATIVE).first["RDPro Scala", "RAH"], (13, 18, 9))
 
     def test_incomplete_aggregate_or_puzzle_rejected(self):
-        for name in (f"{AUDIT}/conditions.csv", f"{AUDIT}/revision.csv", f"{AUDIT}/requests.csv",
+        for name in (f"{REVIEW}/paired-apis.csv", f"{AUDIT}/conditions.csv", f"{AUDIT}/revision.csv", f"{AUDIT}/requests.csv",
                      f"{AUDIT}/outcomes.csv", "rdpro-scala/tasks.csv", f"{NATIVE}/six-trials.csv", f"{NATIVE}/six-conditions.csv",
                      "discovery-31/outcomes.csv", "discovery-31/summary.csv"):
             with self.subTest(file=name), TemporaryDirectory() as tmp:
@@ -98,12 +99,13 @@ class PublicDashboardTest(unittest.TestCase):
         for label, trials, d1, d2 in (
             ("As recorded", "13,608", "1,124", "1,163"),
             ("Worker corrected", "13,613", "1,126", "1,165"),
-            ("Screened", "13,535", "1,117", "1,156"),
+            ("First screen", "13,535", "1,117", "1,156"),
+            ("Final screen", "13,474", "1,117", "1,156"),
         ):
             self.assertIn(f'{label}</th><td>{trials}</td><td>{d1}</td><td>{d2}</td>', html)
         self.assertIn("Edited</th><td>85</td><td>10</td><td>53</td><td>50 / 7</td><td>+43", html)
         self.assertIn("Unchanged</th><td>2,626</td><td>1,107</td><td>1,103</td><td>1 / 5</td><td>-4", html)
-        self.assertIn("568 APIs", html)
+        self.assertIn("577 APIs", html)
         self.assertIn("43,494 requests", html)
         self.assertIn("29,168,603", html)
 

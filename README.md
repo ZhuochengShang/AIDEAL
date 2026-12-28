@@ -2,7 +2,7 @@
 
 [Setup, debugging and hashed folders](docs/START_TO_FINISH.md) · [Full experiment diagram](docs/experiment-workflow.svg)
 
-**[Results dashboard](https://zhuochengshang.github.io/AIDEAL/)** · [Audited results](evidence/audit-2026-12-27/) · [Experiment guide](EXPERIMENT_GUIDE.md) · [Code walkthrough](docs/CODE_REVIEW.md)
+**[Results dashboard](https://zhuochengshang.github.io/AIDEAL/)** · [Paired results](evidence/review-2026-12-27/) · [Experiment guide](EXPERIMENT_GUIDE.md) · [Code walkthrough](docs/CODE_REVIEW.md)
 
 AIDEAL tests how well a coding agent can use a software library. It records the generated program, the diagnostic and each repair. Developers can compare the original library with generated documentation, executable aliases and guidance embedded in exception messages.
 
@@ -35,31 +35,38 @@ Open `.local/demo/analysis/index.html`. For a 9 by 5 image, the first program tr
 
 ## Results across six libraries
 
-Open the **[dashboard](https://zhuochengshang.github.io/AIDEAL/)** or rebuild the [27 December snapshot](#rebuild-the-dashboard-for-this-checkout) below. Both studies used Gemini 3.1 Flash-Lite. The agent wrote each program and its own checks. **Native acceptance** means the program met the evaluator's requirements. A weak check can still pass.
+Start with the **[results dashboard](docs/public-dashboard.html)** or [recalculate the paired comparisons](evidence/review-2026-12-27/). The four studies answer different questions. Each compares programs under matched conditions within its own workload. They do not form a single accuracy score.
 
-### Study 1 · What helped after up to two repairs?
+| Study | What changes? | What counts as a pass? |
+|---|---|---|
+| 1. API use | Eight combinations of documentation, aliases and hints on 2,711 named APIs | A program passes its own checks by the second repair and retains credit after review |
+| 2. README revision | Separate development failures lead to 85 edits. Both documents get fresh trials on all 2,711 APIs | The first program passes its own checks and retains credit after review |
+| 3. Fixed tasks | Original or generated documentation for 38 tasks | The evaluator checks the output against a fixed answer by the second repair |
+| 4. API discovery | Aliases and API recommendations vary on 31 selected puzzles | The evaluator checks the output by the second repair |
 
-We tested 2,711 APIs under [eight conditions](evidence/audit-2026-12-27/conditions.csv). Each API had one trial per condition. The table shows screened passes. Each row compares the same APIs across documents and interfaces.
+### Study 1 · What helped an agent use a named API?
 
-| Interface | APIs | Original | Generated README | Generated + aliases + hints |
+Here are three of the [eight conditions](evidence/review-2026-12-27/corrected-conditions.csv). Bold marks the largest count among these three. Combined adds aliases and embedded hints to the generated README.
+
+| Interface | APIs | Original | Generated | Combined |
 |---|---:|---:|---:|---:|
 | RDPro · Scala | 261 | **49** | 38 | 40 |
 | SedonaDB · SQL | 217 | 159 | 177 | **181** |
-| MDAnalysis · Python | 1,482 | 887 | 889 | **902** |
-| tslearn · Python | 352 | **291** | 288 | 281 |
+| MDAnalysis · Python | 1,482 | 878 | 884 | **895** |
+| tslearn · Python | 352 | **290** | 288 | 281 |
 | mir_eval · Python | 178 | 157 | 156 | **159** |
 | Thumbnailator · Java | 221 | **152** | 146 | 148 |
-| **All six** | **2,711** | 1,695 | 1,694 | **1,711** |
+| **All six** | **2,711** | 1,685 | 1,689 | **1,704** |
 
-Bold marks the highest count among the three conditions shown.
+With Original, 1,113 programs passed immediately. Two repairs added 390 and 182 passes. Generated gained 263 passes and lost 259 relative to Original. The four-pass net change hides 522 changes in outcome. The 95% paired interval for the difference spans −1.40 to +1.77 percentage points. Only 23 of 10,901 repair requests in hint conditions received a hint.
 
-- **Program repair.** With Original, 1,120 programs passed immediately. The first repair added 391 passes and the second added 184. These gains reflect both feedback and extra attempts.
-- **Library changes.** Combining all three resources gained 278 passes and lost 262 compared with Original. The net gain was 0.59 percentage points. The 95% paired bootstrap interval ranged from −1.03 to +2.29 points.
-- **Hint exposure.** Only [23 of 10,901 repair requests](evidence/audit-2026-12-27/outcomes.csv) in the hint conditions received guidance. Compilation errors can prevent programs from reaching an annotated exception.
+### Study 2 · What changed after revising examples?
 
-### Study 2 · Did revising the README help on the first attempt?
+Using Gemini 3.1 Flash-Lite, the fresh first attempts passed on 1,117 APIs with Generated and 1,156 with Revised. The 85 edited entries gained 50 and lost seven. The 2,626 unchanged entries gained one and lost five. [Check the pairs](evidence/review-2026-12-27/Study2/). Both documents solved the same 66 of 78 additional fixed tasks. None retrieved an edit, so this bank cannot test whether the edits transfer.
 
-Separate development tests produced 85 validated edits. We then [tested all 2,711 APIs](evidence/audit-2026-12-27/revision.csv) with fresh programs and no repairs. The generated README passed 1,117 trials (41.2%) and the revision passed 1,156 (42.6%). On entries that changed, passes rose from 10 to 53. The other 2,626 entries lost four passes on balance despite identical documentation.
+### Studies 3 and 4 · What happens when the evaluator specifies the answer?
+
+Both documents solved 27 of [38 fixed tasks](evidence/fixed-38/). In a separate pilot on the [20 RDPro tasks](evidence/rdpro-scala/) in that set, an earlier three-entry revision solved 13, compared with nine for each baseline. Only one additional pass directly targeted an edit. On [31 discovery puzzles](evidence/discovery-31/), adding aliases increased passes from 6 to 20 when the agent had to find the operation. With recommendations, passes fell from 25 to 22.
 
 ### How the audit changed the figures
 
@@ -67,15 +74,10 @@ Separate development tests produced 85 validated edits. We then [tested all 2,71
 |---|---:|---:|---:|
 | As recorded | 13,608 | 1,124 | 1,163 |
 | Worker corrected | 13,613 | 1,126 | 1,165 |
-| Screened | **13,535** | **1,117** | **1,156** |
+| First screen | 13,535 | 1,117 | 1,156 |
+| Final screen | **13,474** | **1,117** | **1,156** |
 
-Correcting missing dependencies changed 85 Study 1 histories and affected 17 Study 2 pairs. The screened view additionally withholds disputed passes while keeping all denominators fixed. [Read the audit and request accounting](evidence/audit-2026-12-27/).
-
-### Tasks with independent checks
-
-Independent tasks supply fixed inputs and expected answers. None of the 78 fixed tasks in the expanded Study 2 retrieved an edited entry, so they cannot establish whether the edits improved task correctness.
-
-Two earlier experiments used different protocols. On [31 discovery puzzles](evidence/discovery-31/), aliases increased passes from 6 to 20 when the agent had to find the operation. When prompts named operations, passes fell from 25 to 22. On [20 RDPro Scala tasks](evidence/rdpro-scala/), the agent solved 9 with Original, 9 with generated documentation and 13 with a revision. Only one additional pass directly targeted a revised entry.
+The [first audit](evidence/audit-2026-12-27/) corrected missing dependencies and withheld questionable passes. The [second review](evidence/review-2026-12-27/) withheld 61 additional Study 1 passes. Sixteen had conflicting decisions on identical programs. The remaining 45 lacked supporting evidence. The original records remain available. The separate [path comparison](evidence/review-2026-12-27/path-display.csv) does not enter these counts.
 
 ## Rebuild the dashboard for this checkout
 

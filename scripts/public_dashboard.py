@@ -6,6 +6,8 @@ The default output is public-dashboard.html to protect private dashboards.
 Only the fixed field names and validated counts below reach the HTML.
 """
 import argparse
+import csv
+import hashlib
 from pathlib import Path
 
 if __package__:
@@ -15,7 +17,8 @@ else:
 
 MODES = ('discovery', 'guided')
 AUDIT = 'audit-2026-12-27'
-VIEWS = {'Recorded': 'As recorded', 'Replayed': 'Worker corrected', 'Screened': 'Screened'}
+REVIEW = 'review-2026-12-27'
+VIEWS = {'Recorded': 'As recorded', 'Replayed': 'Worker corrected', 'Screened': 'First screen'}
 SIZES = {**BANKS, TOTAL: sum(BANKS.values())}
 
 
@@ -203,14 +206,46 @@ def verify_snapshot(data, revision, calls):
         check(sum(r[k] for r in calls.values()) == expected, 'Retained request totals changed')
 
 
-def audit_table(data, revision):
+def final_screen(folder, prior, revision, outcomes):
+    """Rebuild the last screen from paired API records without editing prior results."""
+    file = folder / 'paired-apis.csv'
+    expected = dict(line.split()[::-1] for line in (folder / 'SHA256SUMS').read_text().splitlines())
+    check(hashlib.sha256(file.read_bytes()).hexdigest() == expected[file.name], 'Paired records changed')
+    with file.open(newline='', encoding='utf-8') as stream:
+        rows = list(csv.DictReader(stream))
+    check(len(rows) == SIZES[TOTAL], 'Incomplete API pairs')
+    passed = {}
+    for bank, n in SIZES.items():
+        subset = [r for r in rows if bank == TOTAL or r['library'] == bank]
+        check(len(subset) == n, 'Wrong number of eligible APIs')
+        for c in LABEL:
+            values = [r[c] for r in subset]
+            counts = tuple(values.count(k) for k in ('R0', 'R1', 'R2'))
+            check(sum(counts) + values.count('-') == n, 'Unknown round')
+            earlier = prior['Screened', bank, c]
+            check(sum(counts) + sum(bool(r['withheld_' + c]) for r in subset) == earlier['accepted'],
+                  'Second review does not reconcile with first screen')
+            passed[bank, c] = counts
+        for doc, field in [('generated', 'D1'), ('revised', 'D2')]:
+            check(sum(int(r['S2_' + doc]) for r in subset) == revision['Screened', bank, 'All'][field],
+                  'Study 2 totals do not reconcile')
+    # Withholding a pass never creates another attempt. The count of complete
+    # 24-failure histories stays fixed even if another API now has no credit.
+    outcomes['no_credit'] = sum(all(r[c] == '-' for c in LABEL) for r in rows)
+    check(sum(sum(passed[TOTAL, c]) for c in LABEL) == 13474 and outcomes['no_credit'] == 577,
+          'Final screen differs from the release')
+    return passed, rows
+
+
+def audit_table(data, revision, final):
     """Compare scoring choices without pooling the two experiments."""
     rows = []
     for v, label in VIEWS.items():
         trials = sum(data[v, TOTAL, c]['accepted'] for c in LABEL)
         docs = revision[v, TOTAL, 'All']
         rows.append([label, f'{trials:,}', f"{docs['D1']:,}", f"{docs['D2']:,}"])
-    return table('Counts under three scoring choices',
+    rows.append(['Final screen', f'{final:,}', *rows[-1][2:]])
+    return table('Counts under four scoring choices',
                  ['View', 'Study 1 · All trials', 'Study 2 · Generated', 'Study 2 · Revised'], rows)
 
 
@@ -233,16 +268,16 @@ def render(evidence):
     revision = read_revision(evidence / AUDIT)
     calls, outcomes = read_usage(evidence / AUDIT)
     verify_snapshot(data, revision, calls)
-    passed = {(b, c): tuple(data['Screened', b, c][k] for k in ('initial', 'new_R1', 'new_R2'))
-              for b in SIZES for c in LABEL}
+    passed, rows = final_screen(evidence / REVIEW, data, revision, outcomes)
     pairs = []
     for b, n in SIZES.items():
-        r = data['Screened', b, 'R']
-        both = r['accepted'] - r['gains']
-        neither = n - r['accepted'] - r['losses']
-        pairs.append([b, both, r['losses'], r['gains'], neither])
+        both = sum(r['O'] != '-' and r['R'] != '-' for r in rows if b == TOTAL or r['library'] == b)
+        lost = sum(passed[b, 'O']) - both
+        gained = sum(passed[b, 'R']) - both
+        pairs.append([b, both, lost, gained, n - both - lost - gained])
+    trial_passes = sum(sum(passed[TOTAL, c]) for c in LABEL)
     paired = table('Same API after two repairs', ['Library', 'Both', 'Original only', 'Generated only', 'Neither'], pairs)
-    usage = table('Requests retained in Study 1', ['Resources', 'Calls', 'Input tokens', 'Output tokens'],
+    usage = table('Retained program generations in Study 1', ['Resources', 'Calls', 'Input tokens', 'Output tokens'],
                   [[name, *(f"{calls[c,][k]:,}" for k in ('calls', 'input', 'output'))] for c, name in LABEL.items()])
     pilot = read_pilot(evidence/'discovery-31')
     scala = read_replication(evidence/'rdpro-scala'/'tasks.csv')
@@ -255,7 +290,7 @@ def render(evidence):
     rounds = ''.join(f'<div class="r{i}">{comparison(SIZES, passed, i)}</div>' for i in range(3))
     detail = ''.join(condition_detail(b, SIZES, passed) for b in (TOTAL, *BANKS))
     return PAGE.format(scala=scala, style=STYLE, rounds=rounds, detail=detail, usage=usage,
-                       audit=audit_table(data, revision), revision=revision_table(revision),
+                       audit=audit_table(data, revision, trial_passes), revision=revision_table(revision),
                        libraries=revision_table(revision, by_bank=True), outcomes=outcomes,
                        paired=paired, discovery=discovery, count=SIZES[TOTAL], pair=pairs[-1],
                        reviewed=len(BANKS)*len(LABEL))
@@ -377,7 +412,7 @@ PAGE = """<!doctype html>
 <main>
 <section id="docs"><h2><span>01</span>Which documentation helps?</h2>
 <p>In Study 1, the agent writes a program and its own checks for each named API. It can repair a failure twice.
-The charts show <strong>screened native acceptance</strong>. A weak check can still pass.
+The charts show <strong>passes after the final screening</strong>. A weak check can still pass.
 <a href="#audit">Compare scoring choices</a>.</p>
 <fieldset><legend>Compare cumulative acceptance by round</legend>
 <input id="r0" type="radio" name="round"><label for="r0">Initial attempt</label>
@@ -389,8 +424,8 @@ Bars span 0–100%. RDPro uses Scala. SedonaDB uses SQL over a Rust engine.</p>
 <aside><strong>By repair 2</strong> · {pair[1]:,} APIs pass with both documents. Another {pair[2]:,} pass only with
 Original and {pair[3]:,} only with the generated README. Neither version passes on {pair[4]:,} APIs.</aside>
 <details id="pairs"><summary>Which libraries account for the difference?</summary>{paired}
-<p>The generated README started 15 passes ahead. Original recovered 575 failures in two repairs and Generated recovered 559.
-Original had more initial failures to repair. Among the 1,257 APIs where both initially failed, Original recovered 382 and Generated 378.</p>
+<p>The generated README started 18 passes ahead. Original recovered 572 failures in two repairs and Generated recovered 558.
+Original had more initial failures to repair. Among the 1,257 APIs where both failed and entered repair, Original recovered 379 and Generated 377.</p>
 <p>For example, a generated imputer example in tslearn showed an unsupported argument.
 The agent removed it and later restored it. The Original program passed a check for missing values
 without verifying the exact replacement. This case shows why passing a self-written check can be misleading.</p></details>
@@ -402,8 +437,8 @@ Combined includes the generated README, aliases and hints. The remaining conditi
 {detail}
 <aside><strong>{outcomes[no_credit]:,} APIs</strong> received no credit in any condition.
 Of these, {outcomes[failed_24]:,} failed all 24 attempts. The rest had at least one withheld or incomplete result.</aside>
-<p>Combined gained 278 APIs and lost 262 compared with Original. The difference of 0.59 percentage points has a
-95% paired bootstrap interval from −1.03 to +2.29. The evidence is compatible with a small decline or gain.</p>
+<p>Combined gained 280 APIs and lost 261 compared with Original. The difference of 0.70 percentage points has a
+95% paired bootstrap interval from −0.92 to +2.36. The evidence is compatible with a small decline or gain.</p>
 <details><summary>How often did an embedded hint reach the agent?</summary>
 <p>Execution returned the full guidance in {outcomes[delivered]:,} of {outcomes[hint_repairs]:,} repair requests
 across {outcomes[distinct_trials]} trials. The next program passed {outcomes[next_pass]} times. Six of those APIs also
@@ -413,7 +448,7 @@ from 49 to 225 and then to 961. The fixed example no longer described the curren
 <details><summary>How much did the model read and write?</summary>{usage}
 <p>Across four conditions per document, generated documentation used 40.6% fewer input tokens and 8.2% more output tokens.
 The corrected histories retain 43,494 requests including reused programs counted once.
-The runs incurred 43,597 recorded requests, including 103 superseded repairs. Development and other studies are separate.</p></details>
+The records include 43,597 program generations counting 103 superseded repairs. Replaying a program does not incur a new generation. Development and other studies are separate.</p></details>
 </section>
 <section id="revision"><h2><span>03</span>Did revising examples help?</h2>
 <p>In Study 2, separate development trials identified examples to revise. AIDEAL froze the revised README after
@@ -427,10 +462,10 @@ Unchanged entries lost four on balance. Across the full set, the gain was 39 pas
 <details><summary>See the initial attempts by library</summary>{libraries}
 <p>Only 85 of 2,711 entries changed. These examples were selected after development failures.
 Thumbnailator had no accepted edits. Its comparison measures repeatability alone.</p></details>
-<p class="fine">None of the 78 tasks with independent checks retrieved an edited entry. They cannot establish whether the edits helped on fixed tasks.</p>
+<p class="fine">Both documents solved the same 66 of 78 tasks with independent checks. None retrieved an edited entry. They cannot establish whether the edits helped on fixed tasks.</p>
 </section>
 <section id="pilot"><h2><span>04</span>Can aliases help the agent find an API?</h2>
-<p>These separate tasks use fixed inputs and independent checks. In the 31-puzzle pilot, discovery prompts leave the choice
+<p>Study 3 uses 38 fixed tasks. Original and Generated each solved 27 by the second repair. Study 4 separately tests 31 puzzles. Discovery prompts leave the choice
 of API open. Guided prompts suggest APIs. Aliases offer another name for a library operation.</p>
 {discovery}
 <p class="fine">Results include both repairs. Gains count puzzles solved only with aliases. Losses count puzzles solved
@@ -449,14 +484,16 @@ and <strong>{scala[2]} of 20</strong> with a revision. It used different trials 
 </section>
 <section id="audit"><h2><span>05</span>What changed after the audit?</h2>
 <p>Study 1 totals span 21,688 API and condition trials. Each Study 2 column spans 2,711 fresh initial attempts.
-All three rows keep the same denominators.</p>
+All four rows keep the same denominators.</p>
 {audit}
 <p><strong>Worker corrected.</strong> In Study 1, 85 MDAnalysis trials needed missing dependencies.
 Rerunning the affected programs and continuing repairs when feedback changed yielded 25 gains and 20 losses.
 In Study 2, replaying 17 API pairs added two passes for each document.</p>
-<p><strong>Screened.</strong> Review withheld 78 disputed Study 1 passes and nine per document in Study 2.
+<p><strong>First screen.</strong> Review withheld 78 disputed Study 1 passes and nine per document in Study 2.
 These programs had insufficient or inconclusive evidence of success. No hypothetical repairs receive credit.
 The review did not certify every accepted program.</p>
+<p><strong>Final screen.</strong> Study 1 lost another 61 passes. Sixteen involved contradictory decisions
+on identical programs and 45 lacked sufficient evidence. Study 2 totals stayed fixed.</p>
 </section>
 </main>
 <footer><strong>About this release</strong> · This fixed snapshot makes no model calls.
