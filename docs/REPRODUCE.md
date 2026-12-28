@@ -6,6 +6,8 @@ Start at the root of a Git checkout with Python 3.10 or later on macOS or Linux.
 |---|---|---|
 | Inspect the public results | Open `docs/public-dashboard.html` locally | Browser |
 | Recompute the paired results | Step 1 | Public evidence in this checkout |
+| Trace the API study controller | [Recorded protocol and offline trace](../studies/matched_repairs/) | Python and PyYAML |
+| Recount deliberate failures and Scala diagnostics | [Diagnostic audit](../evidence/protocol-audit/) | Public evidence in this checkout |
 | Watch a program fail, repair and resume | Steps 2 and 3 | Python and PyYAML |
 | Run your own library study | Steps 4 and 5 | Trusted configuration, build, checker and model adapter |
 

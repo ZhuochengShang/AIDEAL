@@ -1,0 +1,15 @@
+--- a/matched_alias_repairs_v3.py
++++ b/matched_alias_repairs_v3.py
+@@ -2 +2 @@
+-"""Canonical v3 alias-bearing microbenchmark R0/R1/R2.
++"""Fresh matched microbenchmark R0/R1/R2 using the pinned native executor.
+@@ -21,6 +21,3 @@
+-CONDITIONS = {
+-    'aliases': ('original', True, False),
+-    'readme_alias': ('aideal', True, False),
+-    'alias_error_hints': ('original', True, True),
+-    'combined': ('aideal', True, True),
+-}
++CONDITIONS = {'original': ('original', False, False),
++    'generated_readme': ('aideal', False, False), 'aliases': ('original', True, False),
++    'error_hints': ('original', False, True), 'combined': ('aideal', True, True)}

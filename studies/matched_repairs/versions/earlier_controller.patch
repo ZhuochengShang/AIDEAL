@@ -1,0 +1,24 @@
+--- a/matched_alias_repairs_v3.py
++++ b/matched_repairs.py
+@@ -2 +2 @@
+-"""Canonical v3 alias-bearing microbenchmark R0/R1/R2.
++"""Fresh matched microbenchmark R0/R1/R2 using the pinned native executor.
+@@ -21,9 +21,3 @@
+-CONDITIONS = {
+-    'aliases': ('original', True, False),
+-    'readme_alias': ('aideal', True, False),
+-    'alias_error_hints': ('original', True, True),
+-    'combined': ('aideal', True, True),
+-}
+-PREDECESSOR_POLICY_VERSIONS = {
+-    'matched-native-repair-1', 'matched-native-repair-2',
+-}
++CONDITIONS = {'original': ('original', False, False),
++    'generated_readme': ('aideal', False, False), 'aliases': ('original', True, False),
++    'error_hints': ('original', False, True), 'combined': ('aideal', True, True)}
+@@ -159 +153 @@
+-                or old_launch.get('policy', {}).get('version') not in PREDECESSOR_POLICY_VERSIONS):
++                or old_launch.get('policy', {}).get('version') != 'matched-native-repair-1'):
+@@ -208 +202 @@
+-    """Reference an immutable earlier round only when delivered context matches."""
++    """Reference an immutable v1 round only when the delivered context matches."""

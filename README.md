@@ -6,6 +6,8 @@
 
 AIDEAL tests how well a coding agent can use a software library. It records the generated program, the diagnostic and each repair. Developers can compare the original library with generated documentation, executable aliases and guidance embedded in exception messages.
 
+[Measured API repairs](studies/matched_repairs/) · [Diagnostic audit](evidence/protocol-audit/)
+
 [Workflow diagram](docs/workflow.svg) · [Function calls](docs/calls.svg) · [Interactive tutorial](docs/tutorial.html) · [Command line](docs/COMMANDS.md)
 
 Open `docs/tutorial.html` in a browser from a local checkout. Choose a numbered box to trace the program, its prompts and its results. In **8 · CLI**, choose a step or search for a command by name or flag. The [command guide](docs/COMMANDS.md) also works directly on GitHub.

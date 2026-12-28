@@ -1,0 +1,366 @@
+#!/usr/bin/env python3
+"""Canonical v3 Thumbnailator error-hint run with reviewed receiver routes.
+
+This module preserves the canonical matched-native-repair-3 feedback and
+diagnostic policy. It adds only the V4 receiver-route contract used for the six
+public ``ThumbnailMaker`` methods whose defining owner is abstract.
+
+The sibling canonical runner remains the source of shared behavior. Both files,
+the repair-context module, selected-manifest review, and receiver-route manifest
+are hash-bound in ``LAUNCH.json``.
+"""
+from __future__ import annotations
+
+import argparse
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
+from copy import deepcopy
+import importlib.util
+import json
+from pathlib import Path
+
+from repair_context import POLICY, bind, digest, feedback, terminal, verify
+
+
+BASE_RUNNER = Path(__file__).with_name("matched_rh_repairs_v3.py")
+_base_spec = importlib.util.spec_from_file_location(
+    "matched_native_repair_3_base", BASE_RUNNER
+)
+base = importlib.util.module_from_spec(_base_spec)
+_base_spec.loader.exec_module(base)
+
+# Error Hints only uses original documentation and a verified native-hint
+# runtime, with no installed alias interface.
+CONDITIONS = {"error_hints": ("original", False, True)}
+base.CONDITIONS = CONDITIONS
+
+
+def validate_spec(spec):
+    """Apply canonical checks, then require the exact V4 route contract."""
+    doc_source = base.validate_spec(spec)
+    ids = spec["api_ids"]
+    changed = spec.get("changed_api_ids")
+    if (
+        not isinstance(changed, list)
+        or len(changed) != 6
+        or len(set(changed)) != len(changed)
+        or not set(changed) <= set(ids)
+    ):
+        raise ValueError("Receiver-route treatment requires six unique changed API IDs")
+    if not isinstance(spec.get("receiver_routes"), dict):
+        raise ValueError("Receiver-route treatment requires a bound route manifest")
+    review = spec.get("frozen_inputs", {}).get("callability_review", {})
+    if not isinstance(review.get("selected_manifest"), dict):
+        raise ValueError("Receiver-route treatment requires the V4 selected manifest")
+    if not isinstance(review.get("receiver_route_compile"), dict):
+        raise ValueError("Receiver-route treatment requires the V4 compile receipt")
+    return doc_source
+
+
+def prepare(spec_path, engine):
+    """Freeze canonical inputs plus V4 route and callability evidence."""
+    spec = base.read(spec_path)
+    validate_spec(spec)
+    review = spec["frozen_inputs"]["callability_review"]
+    bindings = [
+        bind(spec_path), spec["engine_helper"], spec["prepared_config"],
+        spec["runtime"]["receipt"], *spec["runtime"]["files"],
+        spec["receiver_routes"], *review.values(), bind(Path(__file__)),
+        bind(BASE_RUNNER), bind(Path(__file__).with_name("repair_context.py")),
+    ]
+    bindings += [
+        spec[key] for key in ("generated_readme", "alias_interfaces") if spec.get(key)
+    ]
+    for item in bindings:
+        verify(item)
+
+    aliases = (base.read(spec["alias_interfaces"]["path"])
+               if spec.get("alias_interfaces") else {})
+    if not set(aliases) <= set(spec["api_ids"]):
+        raise ValueError("Alias interface contains targets outside this bank")
+    if any(not isinstance(value, str) or len(value) > POLICY["alias_chars"]
+           for value in aliases.values()):
+        raise ValueError("Alias descriptions must be reviewed strings within the common ceiling")
+
+    route_manifest = base.read(spec["receiver_routes"]["path"])
+    routes = route_manifest.get("consumer_receiver_routes")
+    changed = set(spec["changed_api_ids"])
+    if not isinstance(routes, dict) or set(routes) != changed:
+        raise ValueError("Receiver-route manifest must cover exactly the six changed targets")
+    compile_receipt = review["receiver_route_compile"]
+    for api, route in routes.items():
+        if (
+            not isinstance(route, dict)
+            or route.get("compile_verified") is not True
+            or route.get("compile_receipt_sha256") != compile_receipt["sha256"]
+            or not route.get("receiver_type")
+            or not route.get("invocation")
+        ):
+            raise ValueError("Invalid compiled receiver route: " + api)
+
+    cfg = base.configured(spec, engine)
+    native_inputs = base.identity(cfg, spec)
+    predecessor = None
+    if spec.get("predecessor_output"):
+        old_root = Path(spec["predecessor_output"]).resolve(strict=True)
+        old_launch_path = old_root / "LAUNCH.json"
+        old_launch = base.read(old_launch_path)
+        if (
+            old_launch.get("condition") != spec["condition"]
+            or old_launch.get("api_ids") != spec["api_ids"]
+            or base.task_identity(old_launch.get("native_inputs", {}))
+            != base.task_identity(native_inputs)
+            or old_launch.get("policy", {}).get("version")
+            not in base.PREDECESSOR_POLICY_VERSIONS
+        ):
+            raise ValueError(
+                "Predecessor differs in condition, bank, native inputs, or policy"
+            )
+        predecessor = {
+            "root": str(old_root), "launch": bind(old_launch_path),
+            "policy_version": old_launch["policy"]["version"],
+            "task_identity_sha256": digest(
+                json.dumps(base.task_identity(native_inputs), sort_keys=True).encode()
+            ),
+        }
+        bindings.append(predecessor["launch"])
+
+    receipt = {
+        "schema": 1, "condition": spec["condition"], "api_ids": spec["api_ids"],
+        "bindings": bindings, "policy": POLICY, "mode": spec.get("mode", "live"),
+        "native_inputs": native_inputs, "predecessor": predecessor,
+        "runtime": spec["runtime"], "predecessor_reuse": predecessor is not None,
+        "initial_round_policy": (
+            "reuse exact task-, hash-, context-, and outcome-compatible "
+            "predecessor evidence; otherwise generate fresh"
+        ),
+        "fresh_initial_generation": predecessor is None,
+        "score_scope": "native execution and configured self-check; no held-out oracle",
+        "round_mapping": "Each native round=0 is one outer logical round in ROUND.json",
+        "changed_api_ids": spec["changed_api_ids"],
+        "receiver_routes": spec["receiver_routes"],
+        "reuse_scope": {
+            "compatible_api_chains": len(spec["api_ids"]) - len(changed),
+            "fresh_api_chains": len(changed),
+        },
+    }
+    base.frozen_json(engine, Path(spec["output"]) / "LAUNCH.json", receipt)
+    return spec, cfg, receipt, aliases, routes
+
+
+@contextmanager
+def receiver_route_context(api, routes):
+    """Expose a reviewed concrete invocation only for its six V4 targets."""
+    if api not in routes:
+        yield
+        return
+
+    import aideal.doc_check_execution as execution
+    from aideal.experiment_identity import digest_native
+
+    original_targets = execution._canonical_prompt_targets
+    original_receiver = execution._receiver_hint
+    original_context = execution._requested_target_context
+    route = deepcopy(routes[api])
+
+    def routed_targets(cfg):
+        targets = original_targets(cfg)
+        if not isinstance(targets, dict) or api not in targets:
+            raise ValueError("Receiver route has no matching frozen target: " + api)
+        targets = deepcopy(targets)
+        target = deepcopy(targets[api])
+        target["consumer_receiver_route"] = route
+        target.pop("target_fingerprint", None)
+        target["target_fingerprint"] = digest_native(target)
+        targets[api] = target
+        return targets
+
+    def routed_receiver(name, owner_map):
+        return route["receiver_type"] if name == api else original_receiver(name, owner_map)
+
+    def routed_context(execution_context, target):
+        text = original_context(execution_context, target)
+        if (
+            isinstance(target, dict)
+            and target.get("consumer_receiver_route") == route
+            and route["invocation"] not in text
+        ):
+            text += (
+                "\nVerified concrete receiver route: " + route["invocation"]
+                + ". The operation remains defined by " + target["owner"]
+                + " but is callable through receiver type " + route["receiver_type"] + "."
+            )
+        return text
+
+    execution._canonical_prompt_targets = routed_targets
+    execution._receiver_hint = routed_receiver
+    execution._requested_target_context = routed_context
+    try:
+        yield
+    finally:
+        execution._canonical_prompt_targets = original_targets
+        execution._receiver_hint = original_receiver
+        execution._requested_target_context = original_context
+
+
+def _import_predecessor_round(api, number, context, predecessor, root, engine,
+                              changed_api_ids):
+    """Never reuse a round for a target whose delivered route changed."""
+    if api in changed_api_ids:
+        return None
+    return base._import_predecessor_round(api, number, context, predecessor, root, engine)
+
+
+def run_chain(api, output, engine, execute, make_feedback, predecessor=None,
+              changed_api_ids=frozenset(), receiver_route=None):
+    """Run canonical v3 rounds while recording any delivered receiver route."""
+    previous, rows = None, []
+    for number in range(POLICY["max_repairs"] + 1):
+        root = output / f"round_{number:02d}"
+        context, selection = (make_feedback(previous, api, number)
+                              if previous else ("", {}))
+        round_receipt = {
+            "api": api, "logical_round": number, "native_round": 0,
+            "context": context, "context_receipt": selection,
+        }
+        if receiver_route:
+            round_receipt["consumer_receiver_route"] = receiver_route
+        base.frozen_json(engine, root / "ROUND.json", round_receipt)
+        complete = root / "STABLE.json"
+        if complete.exists():
+            saved = base.read(complete)
+            for item in saved["bindings"]:
+                verify(item)
+            result = base.read(root / "result.json")
+            if saved["outcome"] != terminal(result["metrics"][api]):
+                raise ValueError("Stable outcome disagrees with its result")
+        else:
+            result = _import_predecessor_round(
+                api, number, context, predecessor, root, engine, changed_api_ids
+            )
+            if result is None:
+                result = execute(api, number, root, context)
+                engine.atomic_json(root / "result.json", result)
+        if set(result.get("metrics", {})) != {api}:
+            raise ValueError("Native execution returned no exact target metric")
+        row = result["metrics"][api]
+        outcome = terminal(row)
+        if outcome != "provider_pending" and not complete.exists():
+            evidence = [bind(root / "result.json"), bind(root / "ROUND.json")]
+            for path in row.get("attempt_evidence", []):
+                evidence.extend(bind(item) for item in sorted(Path(path).iterdir())
+                                if item.is_file())
+            base.frozen_json(engine, complete, {"outcome": outcome, "bindings": evidence})
+        rows.append({"logical_round": number, "outcome": outcome,
+                     "result": str(root / "result.json"), "metrics": row})
+        if outcome != "fail":
+            break
+        previous = result
+    return rows
+
+
+def run(spec, cfg, receipt, aliases, routes, engine):
+    """Execute the frozen 221-target H condition under canonical v3 repair."""
+    from aideal.doc_check_inputs import _strip_fences
+
+    root, rows = Path(spec["output"]), {}
+    predecessor = (Path(receipt["predecessor"]["root"])
+                   if receipt.get("predecessor") else None)
+
+    def execute(api, number, destination, context):
+        base.verify_inputs(cfg, spec, receipt)
+        current = deepcopy(cfg)
+        current.error_log = destination / "error_log.jsonl"
+        current.raw["files"]["error_log"] = str(current.error_log)
+        ex = current.comprehension["execute"]
+        ex.update(
+            work_dir=str(destination / "execution"),
+            output_dir=str(destination / "output"),
+            study_repair_protocol={
+                "policy": POLICY, "logical_round": number,
+                "context_sha256": digest(context.encode()),
+                "launch_sha256": bind(root / "LAUNCH.json")["sha256"],
+            },
+        )
+        current.raw["comprehension"] = current.comprehension
+        base.frozen_json(engine, destination / "api_manifest.json", [api])
+        print(f'{spec["condition"]} | {api} | R{number} | {destination}', flush=True)
+        with base.prompt_context(context, aliases.get(api, "")), receiver_route_context(api, routes):
+            with (destination / "console.log").open("a") as log, \
+                    redirect_stdout(log), redirect_stderr(log):
+                result = engine.comprehension_check(
+                    current, doc_source=CONDITIONS[spec["condition"]][0], api=api,
+                    execute=True, show_code=True, class_context=False, max_fix_rounds=0,
+                    resume=True, doc_scope="relevant", sample=None,
+                    manifest=str(destination / "api_manifest.json"),
+                )
+        base.verify_inputs(cfg, spec, receipt)
+        return result
+
+    strip = lambda text: _strip_fences(
+        text, strip_imports=bool(
+            cfg.comprehension["execute"].get("strip_snippet_imports", False)
+        )
+    )
+    base.verify_inputs(cfg, spec, receipt)
+    changed = frozenset(spec["changed_api_ids"])
+    for api in spec["api_ids"]:
+        directory = root / "apis" / digest(api.encode())[:20]
+        rows[api] = run_chain(
+            api, directory, engine, execute,
+            lambda prior, name, number: feedback(prior, name, number, strip),
+            predecessor, changed, routes.get(api),
+        )
+        summary = {
+            "condition": spec["condition"], "mode": spec.get("mode", "live"),
+            "selected": len(spec["api_ids"]), "rows": rows,
+            "cumulative_passes": {
+                f"R{number}": sum(
+                    any(row["outcome"] == "pass" and row["logical_round"] <= number
+                        for row in chain) for chain in rows.values()
+                ) for number in range(3)
+            },
+            "complete": len(rows) == len(spec["api_ids"]) and all(
+                chain[-1]["outcome"] != "provider_pending" for chain in rows.values()
+            ),
+            "terminal_counts": {
+                status: sum(chain[-1]["outcome"] == status for chain in rows.values())
+                for status in ("pass", "fail", "infra", "provider_pending",
+                               "generation_invalid")
+            },
+            "imported_rounds": sum(
+                base.read(path).get("imported") is True
+                for path in root.glob("apis/*/round_*/STABLE.json")
+            ),
+            "score_scope": receipt["score_scope"],
+            "launch": bind(root / "LAUNCH.json"),
+        }
+        engine.atomic_json(root / "result.json", summary)
+        if rows[api][-1]["outcome"] == "provider_pending":
+            return 2
+    base.verify_inputs(cfg, spec, receipt)
+    engine.atomic_json(root / "completion.json", summary)
+    return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--spec", type=Path, required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--prepare", action="store_true")
+    mode.add_argument("--run", action="store_true")
+    args = parser.parse_args()
+    spec = base.read(args.spec)
+    engine = base.load_engine(spec)
+    with engine.ownership(Path(spec["output"])):
+        spec, cfg, receipt, aliases, routes = prepare(args.spec, engine)
+        if args.prepare:
+            print(json.dumps({"status": "prepared", "condition": spec["condition"],
+                              "api_ids": spec["api_ids"]}))
+            return 0
+        if spec.get("mode", "live") != "live":
+            raise ValueError("Offline mock specs require the dedicated mock driver")
+        return run(spec, cfg, receipt, aliases, routes, engine)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

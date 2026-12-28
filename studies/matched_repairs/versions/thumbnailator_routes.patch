@@ -1,0 +1,152 @@
+--- a/matched_alias_repairs_v3.py
++++ b/matched_repairs_receiver_routes.py
+@@ -2 +2 @@
+-"""Canonical v3 alias-bearing microbenchmark R0/R1/R2.
++"""Matched Thumbnailator repair with six reviewed concrete receiver routes.
+@@ -8,0 +9 @@
++Only the six route-corrected targets bypass predecessor reuse.
+@@ -21,9 +22,3 @@
+-CONDITIONS = {
+-    'aliases': ('original', True, False),
+-    'readme_alias': ('aideal', True, False),
+-    'alias_error_hints': ('original', True, True),
+-    'combined': ('aideal', True, True),
+-}
+-PREDECESSOR_POLICY_VERSIONS = {
+-    'matched-native-repair-1', 'matched-native-repair-2',
+-}
++CONDITIONS = {'original': ('original', False, False),
++    'generated_readme': ('aideal', False, False), 'aliases': ('original', True, False),
++    'error_hints': ('original', False, True), 'combined': ('aideal', True, True)}
+@@ -80,0 +76,6 @@
++    changed = spec.get('changed_api_ids')
++    if (not isinstance(changed, list) or len(changed) != 6
++            or len(set(changed)) != len(changed) or not set(changed) <= set(ids)):
++        raise ValueError('Receiver-route continuation requires six unique changed API IDs')
++    if not isinstance(spec.get('receiver_routes'), dict):
++        raise ValueError('Receiver-route continuation requires a bound route manifest')
+@@ -139 +140,2 @@
+-                spec['runtime']['receipt'], *spec['runtime']['files']]
++                spec['runtime']['receipt'], *spec['runtime']['files'],
++                spec['receiver_routes']]
+@@ -140,0 +143 @@
++    bindings += list(spec.get('frozen_inputs', {}).get('callability_review', {}).values())
+@@ -148,0 +152,11 @@
++    route_manifest = read(spec['receiver_routes']['path'])
++    routes = route_manifest.get('consumer_receiver_routes')
++    if (not isinstance(routes, dict) or set(routes) != set(spec['changed_api_ids'])):
++        raise ValueError('Receiver-route manifest must cover exactly the six changed targets')
++    compile_receipt = spec['frozen_inputs']['callability_review']['receiver_route_compile']
++    for api, route in routes.items():
++        if (not isinstance(route, dict)
++                or route.get('compile_verified') is not True
++                or route.get('compile_receipt_sha256') != compile_receipt['sha256']
++                or not route.get('receiver_type') or not route.get('invocation')):
++            raise ValueError('Invalid compiled receiver route: ' + api)
+@@ -159 +173 @@
+-                or old_launch.get('policy', {}).get('version') not in PREDECESSOR_POLICY_VERSIONS):
++                or old_launch.get('policy', {}).get('version') != POLICY['version']):
+@@ -175 +189,5 @@
+-        'round_mapping': 'Each native round=0 is one outer logical round in ROUND.json'}
++        'round_mapping': 'Each native round=0 is one outer logical round in ROUND.json',
++        'changed_api_ids': spec['changed_api_ids'],
++        'receiver_routes': spec['receiver_routes'],
++        'reuse_scope': {'compatible_api_chains': len(spec['api_ids']) - len(spec['changed_api_ids']),
++                        'fresh_api_chains': len(spec['changed_api_ids'])}}
+@@ -177 +195 @@
+-    return spec, cfg, receipt, aliases
++    return spec, cfg, receipt, aliases, routes
+@@ -207,3 +225,59 @@
+-def _import_predecessor_round(api, number, context, predecessor, root, engine):
+-    """Reference an immutable earlier round only when delivered context matches."""
+-    if predecessor is None:
++@contextmanager
++def receiver_route_context(api, routes):
++    """Overlay a compiled route only for its changed task.
++
++    Leaving this context as a no-op for the other 215 targets is the task-level
++    compatibility boundary: their requested declaration, receiver hint and
++    rendered prompt remain byte-identical to the completed predecessor.
++    """
++    if api not in routes:
++        yield
++        return
++    import aideal.doc_check_execution as execution
++    from aideal.experiment_identity import digest_native
++    original_targets = execution._canonical_prompt_targets
++    original_receiver = execution._receiver_hint
++    original_context = execution._requested_target_context
++    route = deepcopy(routes[api])
++
++    def routed_targets(cfg):
++        targets = original_targets(cfg)
++        if not isinstance(targets, dict) or api not in targets:
++            raise ValueError('Receiver route has no matching frozen target: ' + api)
++        targets = deepcopy(targets)
++        target = deepcopy(targets[api])
++        target['consumer_receiver_route'] = route
++        target.pop('target_fingerprint', None)
++        target['target_fingerprint'] = digest_native(target)
++        targets[api] = target
++        return targets
++
++    def routed_receiver(name, owner_map):
++        return route['receiver_type'] if name == api else original_receiver(name, owner_map)
++
++    def routed_context(execution_context, target):
++        text = original_context(execution_context, target)
++        if (isinstance(target, dict)
++                and target.get('consumer_receiver_route') == route
++                and route['invocation'] not in text):
++            text += (
++                '\nVerified concrete receiver route: ' + route['invocation']
++                + '. The operation remains defined by ' + target['owner']
++                + ' but is callable through receiver type ' + route['receiver_type'] + '.')
++        return text
++
++    execution._canonical_prompt_targets = routed_targets
++    execution._receiver_hint = routed_receiver
++    execution._requested_target_context = routed_context
++    try:
++        yield
++    finally:
++        execution._canonical_prompt_targets = original_targets
++        execution._receiver_hint = original_receiver
++        execution._requested_target_context = original_context
++
++
++def _import_predecessor_round(api, number, context, predecessor, root, engine,
++                              changed_api_ids):
++    """Reference an immutable v2 round only when the delivered context matches."""
++    if predecessor is None or api in changed_api_ids:
+@@ -244 +318,2 @@
+-def run_chain(api, output, engine, execute, make_feedback, predecessor=None):
++def run_chain(api, output, engine, execute, make_feedback, predecessor=None,
++              changed_api_ids=frozenset(), receiver_route=None):
+@@ -250,2 +325,5 @@
+-        frozen_json(engine, root / 'ROUND.json', {'api': api, 'logical_round': number,
+-            'native_round': 0, 'context': context, 'context_receipt': selection})
++        round_receipt = {'api': api, 'logical_round': number,
++            'native_round': 0, 'context': context, 'context_receipt': selection}
++        if receiver_route:
++            round_receipt['consumer_receiver_route'] = receiver_route
++        frozen_json(engine, root / 'ROUND.json', round_receipt)
+@@ -262 +340 @@
+-                api, number, context, predecessor, root, engine)
++                api, number, context, predecessor, root, engine, changed_api_ids)
+@@ -283 +361 @@
+-def run(spec, cfg, receipt, aliases, engine):
++def run(spec, cfg, receipt, aliases, routes, engine):
+@@ -302 +380 @@
+-        with prompt_context(context, aliases.get(api, '')):
++        with prompt_context(context, aliases.get(api, '')), receiver_route_context(api, routes):
+@@ -315 +393,2 @@
+-            lambda prior, name, n: feedback(prior, name, n, strip), predecessor)
++            lambda prior, name, n: feedback(prior, name, n, strip), predecessor,
++            frozenset(spec['changed_api_ids']), routes.get(api))
+@@ -346 +425 @@
+-        spec, cfg, receipt, aliases = prepare(args.spec, engine)
++        spec, cfg, receipt, aliases, routes = prepare(args.spec, engine)
+@@ -352 +431 @@
+-        return run(spec, cfg, receipt, aliases, engine)
++        return run(spec, cfg, receipt, aliases, routes, engine)

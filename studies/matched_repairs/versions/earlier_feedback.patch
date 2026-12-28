@@ -1,0 +1,173 @@
+--- a/repair_context.py
++++ b/repair_context.py
+@@ -9 +9 @@
+-    'version': 'matched-native-repair-3', 'max_repairs': 2,
++    'version': 'matched-native-repair-2', 'max_repairs': 2,
+@@ -13 +12,0 @@
+-    'repair_output_allowance': 'unchanged configured model cap',
+@@ -51,2 +49,0 @@
+-_MANDATORY_EVIDENCE_RESERVE = 1600
+-_ANGLE_ITEM = re.compile(r'<[^<>\n]{1,1200}>')
+@@ -57,129 +53,0 @@
+-
+-
+-def _collapse_repeated_angle_items(text):
+-    """Replace a long repeated object list with representative boundary items.
+-
+-    Some libraries include every offending object in one exception message. The
+-    first items explain the violated requirement; thousands of further object
+-    representations add size, not a new repair signal. This rule is textual and
+-    library independent. It preserves three leading and two trailing items and
+-    records the exact omitted sequence by hash.
+-    """
+-    matches = list(_ANGLE_ITEM.finditer(text))
+-    if len(matches) < 8:
+-        return text, 0
+-    first, last = matches[:3], matches[-2:]
+-    middle_start, middle_end = first[-1].end(), last[0].start()
+-    omitted_text = text[middle_start:middle_end]
+-    marker = (f' ... [{len(matches) - 5} repeated items omitted; '
+-              f'sha256={digest(omitted_text.encode())}] ... ')
+-    compact = text[:middle_start] + marker + text[middle_end:]
+-    return compact, len(matches) - 5
+-
+-
+-def _bounded_excerpt(text, allowance, *, hint=False):
+-    """Return deterministic failure evidence and a complete selection receipt."""
+-    source_hash = digest(text.encode())
+-    if len(text) <= allowance:
+-        return text, {'mode': 'exact', 'source_sha256': source_hash,
+-                      'source_chars': len(text), 'sent_chars': len(text),
+-                      'omitted_chars': 0, 'collapsed_items': 0}
+-
+-    candidate, collapsed = _collapse_repeated_angle_items(text)
+-    if hint:
+-        # A huge exception can precede a short source-embedded hint on the same
+-        # line. Move the hint marker and corrective action to the front before
+-        # applying the final character ceiling.
+-        marker = re.search(r'\[AIDEAL fix:[^\]\n]+\]', candidate)
+-        if marker and marker.start() > 200:
+-            prefix = candidate[:160].rstrip()
+-            omitted_prefix = candidate[160:marker.start()]
+-            candidate = (prefix + f' ... [{len(omitted_prefix)} pre-hint chars omitted; '
+-                         f'sha256={digest(omitted_prefix.encode())}] ... '
+-                         + candidate[marker.start():])
+-    if len(candidate) <= allowance:
+-        return candidate, {'mode': 'repeated_item_distillation',
+-                           'source_sha256': source_hash,
+-                           'source_chars': len(text), 'sent_chars': len(candidate),
+-                           'omitted_chars': len(text) - len(candidate),
+-                           'collapsed_items': collapsed}
+-
+-    if allowance <= 0:
+-        excerpt = ''
+-    else:
+-        omitted = max(0, len(candidate) - allowance)
+-        marker = (f'\n...[{omitted} characters omitted; '
+-                  f'sha256={digest(candidate.encode())}]...\n')
+-        if len(marker) >= allowance:
+-            excerpt = marker[:allowance]
+-        else:
+-            available = allowance - len(marker)
+-            # The beginning contains the exception class and requirement. The
+-            # tail often contains a native hint appended to the exception.
+-            head = (available * 3) // 4
+-            tail = available - head
+-            excerpt = candidate[:head] + marker + (candidate[-tail:] if tail else '')
+-    return excerpt, {'mode': 'bounded_head_tail_excerpt',
+-                     'source_sha256': source_hash,
+-                     'source_chars': len(text), 'sent_chars': len(excerpt),
+-                     'omitted_chars': len(text) - len(excerpt),
+-                     'collapsed_items': collapsed}
+-
+-
+-def _compact_mandatory(error, hint_records, limit):
+-    """Fit classified error and embedded guidance without aborting a study.
+-
+-    The common 8k input ceiling remains fixed. Embedded guidance is budgeted
+-    before the classified error because it contains the source-authored repair
+-    action. Every omission is explicit and hash bound in the returned receipt.
+-    """
+-    reserve = min(_MANDATORY_EVIDENCE_RESERVE, max(0, limit // 5))
+-    budget = max(0, limit - reserve)
+-    separator = '\n\n'
+-    parts, hint_receipts, omitted_hints = [], [], []
+-
+-    unique_hints = []
+-    seen = set()
+-    for label, value in hint_records:
+-        if value and value not in seen:
+-            seen.add(value)
+-            unique_hints.append((label, value))
+-
+-    error_header = '[classified error]\n' if error else ''
+-    minimum_error = min(len(error), max(384, budget // 3)) if error else 0
+-    hint_budget = max(0, budget - minimum_error - len(error_header))
+-    for index, (label, value) in enumerate(unique_hints):
+-        remaining_hints = len(unique_hints) - index
+-        header = f'[{label}]\n'
+-        separators = len(separator) if parts else 0
+-        available = hint_budget - sum(len(part) for part in parts) - separators
+-        allowance = max(0, available // remaining_hints - len(header))
+-        if allowance < 96:
+-            omitted_hints.append({'label': label, 'source_sha256': digest(value.encode()),
+-                                  'source_chars': len(value),
+-                                  'reason': 'insufficient_shared_diagnostic_budget'})
+-            continue
+-        excerpt, receipt = _bounded_excerpt(value, allowance, hint=True)
+-        part = header + excerpt
+-        if parts:
+-            part = separator + part
+-        parts.append(part)
+-        hint_receipts.append({'label': label, **receipt})
+-
+-    used = sum(len(part) for part in parts)
+-    if error:
+-        prefix = separator if parts else ''
+-        allowance = max(0, budget - used - len(prefix) - len(error_header))
+-        excerpt, error_receipt = _bounded_excerpt(error, allowance)
+-        parts.append(prefix + error_header + excerpt)
+-    else:
+-        error_receipt = {'mode': 'empty', 'source_sha256': digest(b''),
+-                         'source_chars': 0, 'sent_chars': 0,
+-                         'omitted_chars': 0, 'collapsed_items': 0}
+-    return ''.join(parts), {
+-        'classified_error': error_receipt,
+-        'embedded_hints': hint_receipts,
+-        'embedded_hints_omitted': omitted_hints,
+-        'mandatory_budget_chars': budget,
+-        'causal_evidence_reserved_chars': reserve,
+-    }
+@@ -275,3 +143,3 @@
+-    The classified error and source-embedded AIDEAL hints have first priority.
+-    Version-2 bytes remain unchanged whenever that mandatory set fits. Only a
+-    formerly unconstructable oversized set is deterministically compacted.
++    The classified error and every source-embedded AIDEAL hint are mandatory.
++    Bounded causal blocks and stream tails are added only while they fit. If the
++    mandatory material itself exceeds the budget, selection fails closed.
+@@ -296 +163,0 @@
+-    mandatory = None
+@@ -298,3 +165 @@
+-        hint_records = [(label, value) for label, value in required
+-                        if label != 'classified error']
+-        result, mandatory = _compact_mandatory(error, hint_records, limit)
++        raise ValueError('Exact error and embedded guidance exceed diagnostic budget')
+@@ -345 +210 @@
+-    receipt = {
++    return result, {
+@@ -350,4 +214,0 @@
+-        'classified_error_mode': ('exact' if not error or error in result else
+-                                  mandatory['classified_error']['mode']),
+-        'classified_error_sha256': digest(error.encode()),
+-        'classified_error_source_chars': len(error),
+@@ -360,3 +221,2 @@
+-        'selection': ('exact or hash-bound distilled classified error and embedded hints; '
+-                      'bounded causal compiler/runtime blocks; then stderr/stdout tails'),
+-        'repair_output_allowance': POLICY['repair_output_allowance'],
++        'selection': ('exact classified error and all embedded hints; bounded causal '
++                      'compiler/runtime blocks; then stderr/stdout tails'),
+@@ -364,4 +223,0 @@
+-    if mandatory is not None:
+-        receipt['mandatory_compaction'] = mandatory
+-    receipt['delivered_sha256'] = digest(result.encode())
+-    return result, receipt

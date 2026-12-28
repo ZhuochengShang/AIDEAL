@@ -1,0 +1,226 @@
+#!/usr/bin/env python3
+"""Fail-closed SedonaDB wrapper for the reviewed matched repair controller.
+
+The reviewed controller remains responsible for prompt generation, native
+execution, evidence, resume, and scoring.  This wrapper adds the protocol-2
+admission checks and replaces one obsolete R0-only sentence in the in-memory
+execution hints.  It never edits the frozen prepared configuration.
+"""
+from __future__ import annotations
+
+import argparse
+from copy import deepcopy
+import importlib.util
+import json
+from pathlib import Path
+import re
+import sys
+
+
+PROTOCOL = "matched-native-repair-2"
+INTERPRETER = "<REDACTED_INTERPRETER_PATH>"
+OLD_R0_SENTENCE = "No repairs are permitted in this R0 run."
+NEW_REPAIR_SENTENCE = (
+    "R0 receives no previous failure feedback. R1 and R2 receive only the "
+    "immediately preceding program and ordinary public execution feedback "
+    "through the matched repair controller."
+)
+POLICY_V2 = {
+    "version": PROTOCOL,
+    "max_repairs": 2,
+    "diagnostic_chars": 8000,
+    "program_chars": 60000,
+    "alias_chars": 4000,
+    "history": "previous round of this API only",
+    "hints": "ordinary emitted exception diagnostics only",
+    "memory": False,
+    "generic_fix_guide": False,
+    "sql_target_receipt": "attempt-local and immutable",
+    "runtime_preflight_required": True,
+}
+
+
+def read(path: str | Path):
+    return json.loads(Path(path).read_text())
+
+
+def sha256(path: str | Path) -> str:
+    import hashlib
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def verify_binding(record: dict) -> None:
+    path = Path(record["path"]).resolve(strict=True)
+    if sha256(path) != record["sha256"]:
+        raise ValueError("Bound input changed: " + str(path))
+
+
+def load_reviewed_controller(binding: dict):
+    verify_binding(binding)
+    path = Path(binding["path"])
+    sys.path.insert(0, str(path.parent))
+    module_spec = importlib.util.spec_from_file_location("reviewed_matched_repairs_v1", path)
+    module = importlib.util.module_from_spec(module_spec)
+    module_spec.loader.exec_module(module)
+    return module
+
+
+def validate_preflight(record: dict, kind: str) -> None:
+    verify_binding(record)
+    value = read(record["path"])
+    if value.get("passed") is not True:
+        raise ValueError(f"{kind} preflight did not pass")
+    if value.get("provider_calls") != 0 or value.get("experiment_launched") is not False:
+        raise ValueError(f"{kind} preflight is not a no-provider control")
+    if kind == "runtime":
+        controls = {row.get("control"): row for row in value.get("controls", [])}
+        required = {"pass", "invalid_receipt", "wrong_target", "unmaterialized",
+                    "wrong_witness", "mutate_receipt"}
+        if not required <= controls.keys() or not all(controls[name].get("passed_control") for name in required):
+            raise ValueError("Runtime preflight lacks a passed SQL decision-gate control")
+        if value.get("round_receipts_identical") is not True:
+            raise ValueError("Runtime preflight did not preserve R0/R1/R2 target receipts")
+    elif kind == "matched_chain":
+        if value.get("outcomes") != ["fail", "fail", "pass"]:
+            raise ValueError("Matched-chain preflight did not exercise R0/R1/R2")
+        rounds = value.get("rounds", [])
+        if ([row.get("logical_round") for row in rounds] != [0, 1, 2]
+                or not all(row.get("stable_present") and row.get("result_present")
+                           and row.get("requested_target_matches_parent") for row in rounds)):
+            raise ValueError("Matched-chain round evidence is incomplete")
+    elif kind == "static_contract":
+        if not all(row.get("passed") for row in value.get("checks", {}).values()):
+            raise ValueError("Static evaluator/outer-controller contract failed")
+    else:
+        raise ValueError("Unknown preflight kind: " + kind)
+
+
+def validate_spec_v2(spec: dict) -> None:
+    if spec.get("schema") != 1 or spec.get("protocol") != PROTOCOL:
+        raise ValueError("Expected matched-native-repair-2 schema-1 spec")
+    if spec.get("library") != "sedonadb" or spec.get("condition") not in ("original", "generated_readme"):
+        raise ValueError("Only SedonaDB Original and Generated D1 are admitted")
+    if spec.get("trials") != 1 or spec.get("mode") != "live":
+        raise ValueError("Require one live trial; prepare remains no-provider")
+    ids = spec.get("api_ids", [])
+    if len(ids) != 217 or len(ids) != len(set(ids)) or any(
+            not re.fullmatch(r"sql:[A-Za-z_][A-Za-z_0-9]*", name) for name in ids):
+        raise ValueError("Require exactly 217 unique registered SQL target IDs")
+    manifest = spec.get("api_manifest")
+    verify_binding(manifest)
+    if read(manifest["path"]) != ids:
+        raise ValueError("Spec target order differs from the frozen 217-target manifest")
+
+    if spec.get("interpreter_path") != INTERPRETER:
+        raise ValueError("Use the literal reviewed SedonaDB venv interpreter path")
+    command = spec.get("runtime", {}).get("command", "")
+    if f'"{INTERPRETER}"' not in command or "{test_file}" not in command:
+        raise ValueError("Runtime command does not preserve the literal venv and test-file placeholder")
+    if "/anaconda3/" in command or "/bin/python3" in command:
+        raise ValueError("Base interpreter is not a measured SedonaDB runtime")
+
+    model = spec.get("model_contract", {})
+    if model != {"provider": "google", "model": "gemini-3.1-flash-lite",
+                 "max_output_tokens": 8192,
+                 "roles": ["audience", "fixer"]}:
+        raise ValueError("Unexpected audience/fixer model contract")
+
+    preflights = spec.get("preflight_bindings", {})
+    if set(preflights) != {"static_contract", "runtime", "matched_chain"}:
+        raise ValueError("All three preflight bindings are required")
+    for kind, record in preflights.items():
+        validate_preflight(record, kind)
+
+    for record in spec.get("document_bindings", []):
+        verify_binding(record)
+    if not spec.get("document_bindings"):
+        raise ValueError("Frozen documentation bindings are required")
+    generated = spec.get("generated_readme")
+    if spec["condition"] == "generated_readme":
+        if not generated:
+            raise ValueError("Generated D1 condition requires its exact README")
+        verify_binding(generated)
+    elif generated is not None:
+        raise ValueError("Original condition must not bind a generated README treatment")
+
+    for record in spec.get("reference_bindings", []):
+        verify_binding(record)
+    if len(spec.get("reference_bindings", [])) < 2:
+        raise ValueError("Corrected R0 reference evidence and model/config evidence are required")
+
+    output = Path(spec["output"])
+    expected_root = Path(spec["namespace_root"])
+    if output.parent != expected_root or output.name not in ("original", "generated_d1"):
+        raise ValueError("Output must be one named arm directly below the fresh namespace")
+    if spec["condition"] == "generated_readme" and output.name != "generated_d1":
+        raise ValueError("Generated condition/output label mismatch")
+    if spec["condition"] == "original" and output.name != "original":
+        raise ValueError("Original condition/output label mismatch")
+
+
+def rewrite_exec_hints(cfg):
+    """Remove only the obsolete R0-only sentence from the in-memory config."""
+    changed = deepcopy(cfg.raw)
+    hints = cfg.comprehension["execute"].get("exec_hints", "")
+    if hints.count(OLD_R0_SENTENCE) != 1:
+        raise ValueError("Expected exactly one frozen R0-only repair prohibition")
+    revised = hints.replace(OLD_R0_SENTENCE, NEW_REPAIR_SENTENCE)
+    cfg.comprehension["execute"]["exec_hints"] = revised
+    cfg.raw["comprehension"] = cfg.comprehension
+    changed["comprehension"]["execute"]["exec_hints"] = revised
+    if cfg.raw != changed:
+        raise ValueError("Protocol-2 changed more than the reviewed execution hint sentence")
+    return cfg
+
+
+def install_v2(protocol):
+    """Install process-local policy/config hooks; frozen files remain unchanged."""
+    import repair_context
+    protocol.POLICY = deepcopy(POLICY_V2)
+    repair_context.POLICY = deepcopy(POLICY_V2)
+    original_configured = protocol.configured
+
+    def configured(spec, engine):
+        cfg = original_configured(spec, engine)
+        expected = spec["model_contract"]
+        for role in expected["roles"]:
+            selected = cfg.model_for_role(role)
+            if (selected.provider, selected.model, selected.max_output_tokens) != (
+                    expected["provider"], expected["model"], expected["max_output_tokens"]):
+                raise ValueError("Frozen model differs for role " + role)
+        manifest = spec["original_document_manifest"]
+        files = cfg.raw.get("files", {})
+        if (files.get("original_doc_manifest") != manifest["path"]
+                or files.get("original_doc_manifest_sha256") != manifest["sha256"]):
+            raise ValueError("Prepared config does not bind the frozen original document manifest")
+        return rewrite_exec_hints(cfg)
+
+    protocol.configured = configured
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--spec", type=Path, required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--prepare", action="store_true")
+    mode.add_argument("--run", action="store_true")
+    args = parser.parse_args()
+    spec = read(args.spec)
+    validate_spec_v2(spec)
+    protocol = load_reviewed_controller(spec["reviewed_controller"])
+    install_v2(protocol)
+    engine = protocol.load_engine(spec)
+    with engine.ownership(Path(spec["output"])):
+        spec, cfg, receipt, aliases = protocol.prepare(args.spec, engine)
+        if receipt.get("policy", {}).get("version") != PROTOCOL:
+            raise ValueError("Prepared launch did not bind protocol-2 policy")
+        if args.prepare:
+            print(json.dumps({"status": "prepared", "protocol": PROTOCOL,
+                              "condition": spec["condition"], "api_count": len(spec["api_ids"]),
+                              "output": spec["output"], "provider_calls": 0}, sort_keys=True))
+            return 0
+        return protocol.run(spec, cfg, receipt, aliases, engine)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
