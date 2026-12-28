@@ -462,6 +462,7 @@ Unchanged entries lost four on balance. Across the full set, the gain was 39 pas
 <details><summary>See the initial attempts by library</summary>{libraries}
 <p>Only 85 of 2,711 entries changed. These examples were selected after development failures.
 Thumbnailator had no accepted edits. Its comparison measures repeatability alone.</p></details>
+<p><strong>On 62 new tasks targeting edits, passes rose from 26 to 44.</strong> Each first program had to call the named API and return the required result on three inputs. Twenty tasks gained a pass and two lost one. These tasks cover selected edits. On five other tasks, checking the training input removed the apparent benefit of revision for Flash-Lite. <a href="../evidence/transfer-2026-12-27/README.md">Review the separate checks</a>.</p>
 <p class="fine">Both documents solved the same 66 of 78 tasks with independent checks. None retrieved an edited entry. They cannot establish whether the edits helped on fixed tasks.</p>
 </section>
 <section id="pilot"><h2><span>04</span>Can aliases help the agent find an API?</h2>

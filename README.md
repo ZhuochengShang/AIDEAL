@@ -64,6 +64,8 @@ With Original, 1,113 programs passed immediately. Two repairs added 390 and 182 
 
 Using Gemini 3.1 Flash-Lite, the fresh first attempts passed on 1,117 APIs with Generated and 1,156 with Revised. The 85 edited entries gained 50 and lost seven. The 2,626 unchanged entries gained one and lost five. [Check the pairs](evidence/review-2026-12-27/Study2/). Both documents solved the same 66 of 78 additional fixed tasks. None retrieved an edit, so this bank cannot test whether the edits transfer.
 
+On [62 new tasks targeting edited APIs](evidence/transfer-2026-12-27/), **26 passed with Generated and 44 with Revised**. The agent had one attempt per document. Twenty tasks gained a pass and two lost one. Five other tasks tested repeated generations with two models and three documents. Checking the requested training data removed the apparent three-pass revision gain for Flash-Lite in that small comparison.
+
 ### Studies 3 and 4 · What happens when the evaluator specifies the answer?
 
 Both documents solved 27 of [38 fixed tasks](evidence/fixed-38/). In a separate pilot on the [20 RDPro tasks](evidence/rdpro-scala/) in that set, an earlier three-entry revision solved 13, compared with nine for each baseline. Only one additional pass directly targeted an edit. On [31 discovery puzzles](evidence/discovery-31/), adding aliases increased passes from 6 to 20 when the agent had to find the operation. With recommendations, passes fell from 25 to 22.
