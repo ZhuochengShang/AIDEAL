@@ -26,6 +26,14 @@ class ReadinessTests(unittest.TestCase):
         self.folder = self.root / self.bank
         self.folder.mkdir()
 
+    def test_unbound_formats_block_before_a_control_or_model_can_run(self):
+        self.assertEqual(len(controls.MISSING_FORMATS), 6)
+        for api in controls.MISSING_FORMATS:
+            with self.subTest(api=api), patch.object(controls, "native_attempt") as run:
+                with self.assertRaisesRegex(RuntimeError, "Missing worker input format"):
+                    controls.run_controls("mdanalysis", None, [api])
+                run.assert_not_called()
+
     def test_archive_dependencies_are_checked_before_any_execution(self):
         owner = "python:tslearn.datasets.ucr_uea.UCR_UEA_datasets."
         controls.require_offline_support("tslearn", [owner + "list_cached_datasets"])
@@ -114,7 +122,8 @@ class ReadinessTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "assertion"):
                     controls.require_result(self.bank, self.target, "wrong", result)
 
-    def test_block_unexpected_results_and_changed_control_logs(self):
+    @patch.object(controls, "worker_digest", return_value="initial")
+    def test_block_unexpected_results_and_changed_control_logs(self, snapshot):
         ids = [self.target]
 
         def execute(env, bank, target, dest, invoke):
@@ -133,6 +142,10 @@ class ReadinessTests(unittest.TestCase):
             row = controls.run_controls(self.bank, None, ids)
         controls.save(self.folder / "controls.json", row)
         controls.validate_controls(self.bank, ids)
+        snapshot.return_value = "changed"
+        with self.assertRaisesRegex(RuntimeError, "packages or binaries"):
+            controls.validate_controls(self.bank, ids)
+        snapshot.return_value = "initial"
         controls.save(self.folder / "controls.json", dict(row, control_source="stale"))
         with self.assertRaisesRegex(RuntimeError, "stale"):
             controls.validate_controls(self.bank, ids)
@@ -157,10 +170,11 @@ class ReadinessTests(unittest.TestCase):
         manifest = sites[2] / "aideal_readonly_layers.pth"
         manifest.write_text(f"{sites[1]}\n{sites[0]}\n")
         with patch.object(isolated, "directory", side_effect=dirs.__getitem__):
-            def run(command):
-                return isolated._python_mounts("mdanalysis", command, [], lambda path: None)
+            def run(command, bank="mdanalysis"):
+                return isolated._python_mounts(bank, command, [], lambda path: None)
             base = str(dirs["python_venv"] / "bin/python")
-            self.assertEqual(run(base), str(dirs["mdanalysis_extra"] / "bin/python"))
+            for bank in ("mdanalysis", "tslearn", "mir_eval"):
+                self.assertEqual(run(base, bank), str(dirs["mdanalysis_extra"] / "bin/python"))
             with self.assertRaisesRegex(RuntimeError, "interpreter"):
                 run("python")
             manifest.write_text(f"{sites[0]}\n{sites[1]}\n")

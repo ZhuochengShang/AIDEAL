@@ -131,7 +131,7 @@ Line numbers refer to this release. Search by function name if you are reading a
 |---|---|---|
 | 1. Prepare | [reproduce_demo.py, line 90](../scripts/reproduce_demo.py#L90) · `prepare` | Public prompts, test inputs, answer files, reference solutions and documents |
 | 2. Validate | [evaluation_setup.py, line 370](../workflow/evaluation_setup.py#L370) · `freeze_evaluation` | Known good, wrong-output and missing-API controls for both tasks |
-| 3. Schedule | [evaluation_runner.py, line 19](../workflow/evaluation_runner.py#L19) · `run_study` | Verify saved rows. Run the [reference preflight](../workflow/evaluation_runner.py#L85) for the pending tasks before generating any program. |
+| 3. Schedule | [evaluation_runner.py, line 19](../workflow/evaluation_runner.py#L19) · `run_study` | Verify saved rows. Run the [worker checks](../workflow/evaluation_runner.py#L85) for the pending tasks before generating any program. |
 | 4. Start a trial | [evaluation_runner.py, line 108](../workflow/evaluation_runner.py#L108) · `run_unit` | `arm` selects the condition, `case` holds the task, `config` holds frozen settings and `row` accumulates one result. The provider helper calls the same settings `cfg`. |
 | 5. Construct the prompt | [evaluation_readme.py, line 25](../workflow/evaluation_readme.py#L25) · `audience_prompt` | Selected README excerpt, public task and feedback from this trial only |
 | 6. Get the program | [evaluation_program_generation.py, line 54](../workflow/evaluation_program_generation.py#L54) · `_request_solution` | Reuse a matching response or invoke the provider. The offline adapter is [scripted](../scripts/reproduce_demo.py#L27). |
@@ -149,7 +149,7 @@ The general [study launcher](../scripts/run_study.py#L58) selects a documentatio
 ├── inputs/                    task bank, documents, study configuration and controls
 ├── freeze/                    input identities and checker validation
 ├── results/
-│   ├── preflight/             private reference requests and results for this launch
+│   ├── preflight/             private control requests and results for this launch
 │   ├── Original README/synthetic_grid--synthetic_01/
 │   │   ├── round_00/          initial program
 │   │   │   ├── provider_001/  request.json, process.json and captured output
@@ -163,7 +163,7 @@ The general [study launcher](../scripts/run_study.py#L58) selects a documentatio
 └── analysis/index.html        created by scripts/analyze_results.py
 ```
 
-**Before model calls.** At freeze time, the checker must accept each reference and reject the negative controls. At launch or resume, `_preflight` runs the references for the selected pending trials against the current environment. Identical checker commands and requests share a check within that launch. A failed reference stops the launch before any model request. A completed run needs no new probes.
+**Before model calls.** At freeze time, the checker must accept each reference and reject the negative controls. At launch or resume, `_preflight` reruns the reference and all declared negative controls for pending cases. It also repeats the wrapper checks for alias studies. A check can be shared within this launch only when the role, command and request match. A changed environment or unexpected verdict stops the launch before any model request. A completed run needs no new probes.
 
 In the synthetic demo, compare `results/preflight/Original README/synthetic_grid/attempt_001/request.json` with `round_00/provider_001/request.json` in the trial folder. The former contains reference code and a private answer path. The latter contains the audience prompt. Keep real task banks, preflight records and raw attempts private.
 

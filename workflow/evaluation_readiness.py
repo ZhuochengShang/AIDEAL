@@ -12,7 +12,8 @@ from .execution import checker_environment
 # Run in the selected interpreter. The controller's imports prove nothing
 # about a checker or provider installed in another virtual environment.
 _PROBE = """
-import importlib, json, sys
+import hashlib, importlib, json, sys
+from pathlib import Path
 modules = {}
 for name in json.loads(sys.argv[1]):
     module = importlib.import_module(name)
@@ -23,7 +24,33 @@ if 'google.genai' in modules:
     HttpOptions(retry_options=HttpRetryOptions(attempts=1))
 if 'openai' in modules:
     from openai import OpenAI
-print(json.dumps(dict(prefix=sys.prefix, python=sys.version, imports=modules)))
+# Only return a digest of the environment. Local paths, wheel URLs or the
+# complete inventory of unrelated packages do not belong in shared reports.
+# Read the active import paths in order, including any overlay installations.
+inventory = hashlib.sha256()
+for root in dict.fromkeys(sys.path):
+    directory = Path(root)
+    if not directory.is_dir():
+        continue
+    for info in sorted(directory.glob("*.dist-info")):
+        inventory.update(info.name.encode() + bytes(1))
+        for name in ("METADATA", "RECORD"):
+            path = info / name
+            if path.is_file():
+                inventory.update(hashlib.sha256(path.read_bytes()).digest())
+# A package may have been edited in place without updating its version or
+# installation record. Include the actual code loaded by the declared imports.
+loaded = hashlib.sha256()
+if modules:
+    for name, module in sorted(sys.modules.copy().items()):
+        origin = getattr(module, "__file__", None)
+        if origin and Path(origin).is_file():
+            loaded.update(name.encode() + bytes(1))
+            with open(origin, "rb") as src:
+                for block in iter(lambda: src.read(1024 * 1024), b""):
+                    loaded.update(block)
+print(json.dumps(dict(prefix=sys.prefix, python=sys.version, imports=modules,
+                      inventory_sha256=inventory.hexdigest(), loaded_sha256=loaded.hexdigest())))
 """
 
 
@@ -111,7 +138,10 @@ def runtime_snapshot(study, *, launching=False):
         checker = next(iter(cfg['conditions'].values()))['adapter']
     else:
         checker = cfg['adapter']
-    return {'model': _runtime(cfg['model'], 'model', launching),
+    settings = ('KERAS_BACKEND', 'JAVA_HOME', 'JAVA_TOOL_OPTIONS', 'JDK_JAVA_OPTIONS',
+                'CLASSPATH', 'PYTHONPATH', 'PYTHONHOME', 'PYTHONNOUSERSITE', 'LD_LIBRARY_PATH')
+    return {'worker_settings_sha256': digest({k: os.environ.get(k) for k in settings}),
+            'model': _runtime(cfg['model'], 'model', launching),
             'checker': _runtime(checker, 'checker', launching),
             'shared_settings_sha256': digest([study['system_prompt'], cfg['common'], cfg['model'],
                                               study['bank'], study['controller_sha256']])}

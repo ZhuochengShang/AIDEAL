@@ -63,7 +63,7 @@ Follow [sections 3–10 of the command guide](COMMANDS.md#3-inspect-an-api-and-i
 | Prepare the worker | Actual paths, fixture files, writable output, pinned interpreter, toolchain and packages | Load the fixture, run the real API, verify a known value and deliberately trigger a failed check. Repeat for every relevant build. |
 | Prepare treatments | Original references, source-grounded README entries, development cases | Validate aliases and exception messages. Preserve failed proposals. Freeze the selected versions and the independent bank. |
 | Freeze | One trusted YAML, one model, shared settings and checks | Read the runtime snapshot and reference results. Reject differences outside the intended treatments. |
-| Execute | Frozen study plus an empty results directory | Verify every pending reference before a provider request. Review the first unit and then resume. |
+| Execute | Frozen study plus an empty results directory | Verify the reference and negative controls for pending cases before a provider request. Review the first unit and then resume. |
 | Evaluate revisions | Development histories, proposed edits and three executable examples per accepted edit in the six-library study | Freeze D2, then start fresh D1 and D2 programs. Keep entries without edits as repeatability checks. |
 | Analyze | First success, verified failures, unresolved attempts, usage and trial IDs | Pair the same targets. Separate self-checks from fixed tasks and development from evaluation. |
 
@@ -76,6 +76,8 @@ required_tools: [java, javac]
 
 Only declare actual dependencies. Use an explicit Python launcher for import checks. Install the optional provider dependencies in that interpreter. The built-in Gemini route checks the SDK locally and requires a key at launch. The guard does not contact the provider, test billing or install missing packages. For a shell, container or remote checker, make the trusted reference run inside its actual runtime. An import in the parent process cannot verify a package inside a container.
 
+The shared runner compares the model and checker environments to the study freeze on every launch with pending work. Python receipts include installation records, code loaded by declared imports, and a digest of relevant runtime settings. Keep different language environments separate and match them across conditions within each library. If a package changes, restore the original worker or freeze a new study in a fresh directory. Earlier releases must use their own frozen runner. Changes to a package file that the probe never imports can escape these checks. Keep the actual controls and immutable dependency files with the study.
+
 For Java and Scala, compile and run a fixture using the study classpath and selected JDK. Enable Java assertions. Reject a negative control that fails during compilation instead of reaching its intended check. For Python, test optional backends on the specific targets that require them. For SQL, verify function availability and materialize the answer. An agent-generated syntax error after successful controls remains a program failure. A missing required file in a trusted control blocks the run.
 
 ## 4. Review just the path that matters
@@ -84,7 +86,7 @@ For Java and Scala, compile and run a fixture using the study classpath and sele
 |---|---|---|
 | One command | [run](../scripts/run_study.py#L58) | Configuration or resume folder → verified study and report |
 | Two supported freezes | [README](../workflow/evaluation_setup.py#L370) or [conditions](../workflow/evaluation_freeze.py#L393) | Bank, controls and settings → frozen.json |
-| Runtime | [runtime_snapshot](../workflow/evaluation_readiness.py#L100) and [preflight](../workflow/evaluation_runner.py#L85) | Declared runtime and pending cases → receipt and successful references, or stop |
+| Runtime | [runtime_snapshot](../workflow/evaluation_readiness.py#L127) and [preflight](../workflow/evaluation_runner.py#L85) | Declared runtime and pending cases → receipt and checked control verdicts, or stop |
 | Shared context | [study_documentation](../workflow/evaluation_readme.py#L73) and [audience_prompt](../workflow/evaluation_readme.py#L25) | Public task, documents and preceding failure → audience text |
 | Trial | [run_unit](../workflow/evaluation_runner.py#L108) | Condition, case, trial, settings → one row over R0–R2 |
 | Request | [_request_solution](../workflow/evaluation_program_generation.py#L54) | Exact request → existing response or one adapter process per provider attempt |

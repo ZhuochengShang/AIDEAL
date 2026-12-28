@@ -53,14 +53,77 @@ class SharedEvaluationTests(unittest.TestCase):
                         run(study, output, condition=arm)
                 self.assertEqual(1, len(list(output.glob('*/*/result.json'))))
                 attempts = list((output / 'preflight').rglob('process.json'))
-                self.assertEqual(2, len(attempts))
+                controls_per_case = 2 if mode == 'readme' else 3
+                self.assertEqual(controls_per_case + 1, len(attempts))
                 self.assertIn('adapter_error', [load(p)['status'] for p in attempts])
                 marker.unlink()
                 run(study, output, condition=arm)
                 done = list((output / 'preflight').rglob('process.json'))
-                self.assertEqual(3, len(done))
+                self.assertEqual(2 * controls_per_case + 1, len(done))
                 run(study, output, condition=arm)
                 self.assertEqual(done, list((output / 'preflight').rglob('process.json')))
+
+    def test_live_checker_accepting_wrong_output_blocks_both_routes(self):
+        for mode in ('readme', 'condition'):
+            with self.subTest(mode=mode), redirect_stdout(io.StringIO()):
+                fixture, module, run, arm = self.fixture(mode)
+                marker = fixture.root / 'skip-oracle'
+                # Simulate lost assertion checking without changing the frozen
+                # script or affecting any reference programs.
+                check = "r['code']==expected" if mode == 'readme' else "r['code']==oracle['answer']"
+                script = fixture.adapter.read_text()
+                fixture.adapter.write_text(script.replace(check, f'({check} or Path({str(marker)!r}).exists())'))
+                study = fixture.freeze()
+                output = fixture.root / 'run'
+                run(study, output, condition=arm, max_units=1)
+                marker.touch()
+                with patch.object(module, '_request_solution') as provider:
+                    with self.assertRaisesRegex(ValueError, 'Wrong output preflight failed'):
+                        run(study, output, condition=arm)
+                    provider.assert_not_called()
+                self.assertEqual(1, len(list(output.glob('*/*/result.json'))))
+
+    def test_condition_preflight_checks_backend_and_missing_target(self):
+        fixture, module, run, arm = self.fixture('condition')
+        marker = fixture.root / 'backend'
+        script = fixture.adapter.read_text().replace('print(json.dumps(', f"""
+if 'preflight' in Path.cwd().parts and r['code'] == 'no_target':
+    if Path({str(marker)!r}).exists():
+        receipt = 'unexpected-worker'
+    else:
+        r['code'] = 'correct'
+print(json.dumps(""")
+        fixture.adapter.write_text(script)
+        study = fixture.freeze()
+        output = fixture.root / 'run'
+        for mismatch in (False, True):
+            if mismatch:
+                marker.touch()
+            with self.subTest(backend_mismatch=mismatch), patch.object(module, '_request_solution') as provider:
+                with self.assertRaisesRegex(ValueError, 'No target call preflight failed'):
+                    run(study, output, condition=arm, max_units=1)
+                provider.assert_not_called()
+
+    def test_alias_controls_are_repeated_on_a_new_launch(self):
+        import test_eight_condition_evaluation as eight
+        fixture = eight.EightConditionTests(methodName='runTest')
+        fixture.setUp()
+        self.addCleanup(fixture.doCleanups)
+        # If alias tracing stops working, canonical programs can still pass.
+        marker = fixture.root / 'disable-tracing'
+        script = fixture.adapter.read_text()
+        fixture.adapter.write_text(script.replace("'aliases_reached': aliases,",
+            f"'aliases_reached': [] if pathlib.Path({str(marker)!r}).exists() else aliases,"))
+        study = fixture.freeze()
+        output = fixture.root / 'run'
+        eight.run_conditions(study, output, condition='alias_only', max_units=1)
+        marker.touch()
+        with patch.object(condition_evaluation, '_request_solution') as provider:
+            with self.assertRaisesRegex(ValueError, 'Alias preflight failed'):
+                eight.run_conditions(study, output, condition='alias_only', max_units=1)
+            provider.assert_not_called()
+        records = sorted((output / 'preflight' / 'aliases').glob('launch_*/validation.json'))
+        self.assertEqual([True, False], [load(p)['validated'] for p in records])
 
     def test_readme_freeze_cannot_drop_or_relabel_control_evidence(self):
         from workflow.ablation import digest

@@ -45,6 +45,33 @@ class ReadinessTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'missing_package_for_aideal'):
             runtime_snapshot(self.study)
 
+    def test_edited_import_and_wheel_records_change_worker_identity(self):
+        module = self.root / 'sample_dep.py'
+        module.write_text('__version__ = "1"\nvalue = 1')
+        info = self.root / "sample_dep-1.dist-info"
+        info.mkdir()
+        record = info / 'RECORD'
+        record.write_text("first")
+        self.command["required_imports"] = ["sample_dep"]
+        with patch.dict(os.environ, {'PYTHONPATH': str(self.root)}):
+            old = runtime_snapshot(self.study)['checker']['interpreter']
+            module.write_text('__version__ = "1"\nvalue = 2')
+            updated = runtime_snapshot(self.study)['checker']['interpreter']
+            self.assertEqual(old['imports'], updated['imports'])
+            self.assertNotEqual(old['loaded_sha256'], updated['loaded_sha256'])
+            record.write_text("second")
+            replaced = runtime_snapshot(self.study)['checker']['interpreter']
+            self.assertNotEqual(updated['inventory_sha256'], replaced['inventory_sha256'])
+
+    def test_changed_backend_detected_without_recording_settings_or_secrets(self):
+        with patch.dict(os.environ, {'KERAS_BACKEND': 'torch', 'GEMINI_API_KEY': 'private-123'}):
+            old = runtime_snapshot(self.study)
+            os.environ['GEMINI_API_KEY'] = 'private-456'
+            self.assertEqual(old, runtime_snapshot(self.study))
+            self.assertNotIn('private-123', str(old))
+            os.environ['KERAS_BACKEND'] = 'tensorflow'
+            self.assertNotEqual(old, runtime_snapshot(self.study))
+
     def test_sdk_probe_never_calls_provider(self):
         home = self.root / 'empty'
         venv.EnvBuilder(with_pip=False).create(home)

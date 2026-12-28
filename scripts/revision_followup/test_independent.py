@@ -79,15 +79,22 @@ class IndependentTests(unittest.TestCase):
             patch.object(run, "execute", return_value=receipts(self.lib, self.case, matched=False)),
             patch.object(meter, "ask") as ask,
         ):
-            with self.assertRaisesRegex(RuntimeError, "Reference failed"):
+            with self.assertRaisesRegex(RuntimeError, "Failed control"):
                 run.live_references(pending, cases)
             ask.assert_not_called()
-        with patch.object(run, "execute", return_value=receipts(self.lib, self.case)) as check:
+        correct = receipts(self.lib, self.case)
+        _, wrong, bypass = run.probes(self.lib, self.case)
+        with patch.object(run, "execute", side_effect=[correct, receipts(self.lib, wrong[1])]):
+            with self.assertRaisesRegex(RuntimeError, "wrong_output"):
+                run.live_references(pending, cases)
+        answers = [correct, receipts(self.lib, wrong[1], matched=False),
+                   receipts(self.lib, bypass[1], target=False)]
+        with patch.object(run, "execute", side_effect=answers) as check:
             run.live_references(pending, cases)
             for stage in run.STAGES:
                 meter.save(self.root / self.lib / "independent" / self.item["task"] / stage / "result.json", {})
             run.live_references(pending, cases)
-            self.assertEqual(check.call_count, 1)
+            self.assertEqual(check.call_count, 3)
 
     def test_target_required_on_every_fixture(self):
         rows = receipts(self.lib, self.case)

@@ -14,7 +14,7 @@ import re
 import shlex
 from pathlib import Path
 
-from runtime_layout import directory
+from runtime_layout import SCIENTIFIC_LAYERS, directory
 
 HERE = Path(__file__).resolve().parent
 SOURCES = {
@@ -59,21 +59,18 @@ def inputs(bank, ex):
 
 def _python_mounts(bank, command, args, mount):
     """Use only the reviewed Python paths. Never fall back to a login environment."""
-    base = directory("python_venv")
-    layers = [base]
-    if bank == "mdanalysis":
-        # The upstream command clears PYTHONPATH. Mount both read-only package
-        # layers and use the interpreter that activates them, in that order.
-        layers += [directory("mdanalysis_venv"), directory("mdanalysis_extra")]
-        sites = [d / "lib/python3.12/site-packages" for d in layers]
-        for i, name in enumerate(("aideal_readonly_base.pth", "aideal_readonly_layers.pth"), 1):
-            path = sites[i] / name
-            if path.is_symlink() or path.read_text().splitlines() != list(map(str, sites[:i][::-1])):
-                raise RuntimeError("Unverified Python layer order in " + name)
-        old = str(base / "bin/python")
-        if command.count(old) != 1 or old not in shlex.split(command):
-            raise RuntimeError("Unexpected MDAnalysis worker interpreter")
-        command = command.replace(old, str(layers[-1] / "bin/python"), 1)
+    if bank not in {"mir_eval", "tslearn", "mdanalysis"}:
+        raise ValueError("Unexpected Python worker")
+    layers = [directory(name) for name in SCIENTIFIC_LAYERS]
+    sites = [d / "lib/python3.12/site-packages" for d in layers]
+    for i, name in enumerate(("aideal_readonly_base.pth", "aideal_readonly_layers.pth"), 1):
+        path = sites[i] / name
+        if path.is_symlink() or path.read_text().splitlines() != list(map(str, sites[:i][::-1])):
+            raise RuntimeError("Unverified Python layer order in " + name)
+    old = str(layers[0] / "bin/python")
+    if command.count(old) != 1 or old not in shlex.split(command):
+        raise RuntimeError("Unexpected scientific worker interpreter")
+    command = command.replace(old, str(layers[-1] / "bin/python"), 1)
     for venv in layers:
         mount(venv / "pyvenv.cfg")
         mount(venv / "lib/python3.12/site-packages")

@@ -96,3 +96,9 @@ A new MDAnalysis freeze exercises the selected BaseX3DNA profile methods on two 
 | MDAnalysis legacy analysis | The worker holds trajectory extraction and the legacy pickle reader. It still exercises the selected profile methods on two frames. |
 
 A hold stops preparation and identifies the affected operations. It never rewrites a manifest, removes a trial or assigns a score. To admit those operations, bind their tools and fixtures, demonstrate the expected output and a failing check in a new worker version, and freeze the revised scope before generating programs. Record which setup produced each result.
+
+## Compare environments before a new run
+
+Keep the dated study and its original runtime records together. The current controls use the same ordered scientific Python layers for MDAnalysis, mir_eval and tslearn. SQL uses the SedonaDB environment. The two JVM workers use JDK 17 with their respective library artifacts. A change to Python wheel records, path ordering, Java binaries or the library classpath invalidates the recorded worker check. Each independent task must still pass the reference and reject wrong outputs and missing API calls on the current worker.
+
+The archived five-file MDAnalysis fixture set lacks EDR, TPR and Amber topology files. Six affected targets remain blocked with that set. Separate checks with upstream examples cannot retroactively supply them to an earlier model request. Existing X3DNA and external archive checks also apply. A new scope requires a new input manifest and reviewed controls for the same inputs across all conditions. The archived controller pins its old inventory and will reject a smaller list. Never edit the historical inventory or mix saved attempts across releases.

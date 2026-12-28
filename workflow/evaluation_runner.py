@@ -9,7 +9,7 @@ import random
 
 from .ablation import bind, digest, load
 from .evaluation_readiness import runtime_snapshot
-from .evaluation_setup import assert_review_released
+from .evaluation_setup import assert_review_released, control_passes, controls
 from .execution import invoke, next_directory, ownership
 from .evaluation_program_generation import (STOPPED_STATUSES, mark_generation, selected_response,
                                             verify_generation, verify_checkpoint_extension)
@@ -83,26 +83,26 @@ def run_study(study, output, open_policy, condition=None, max_units=None, retry_
 
 
 def _preflight(policy, pending, output):
-    """Run the selected references before any provider work, including on resume."""
-    # Frozen files prove what worked earlier. A dependency or compiler can
-    # disappear later. Share only identical reference checks within this launch.
-    if pending and runtime_snapshot(policy.frozen, launching=True) != policy.frozen.get('readiness'):
+    """Verify both acceptance and rejection before spending model tokens.
+
+    A passing reference alone cannot detect a checker that accepts every
+    answer. Rerun the selected controls on resume but leave completed studies
+    untouched. All control requests and outputs stay outside audience trials.
+    """
+    if not pending:
+        return
+    frozen = policy.frozen
+    if runtime_snapshot(frozen, launching=True) != frozen.get('readiness'):
         raise ValueError('Runtime changed since freeze. Revalidate in a new study directory.')
-    checked = set()
-    for arm, case, _ in pending:
-        command = policy.checker_command(arm)
-        request = policy.checker_request(arm, case, Path(case['reference']).read_text())
-        identity = digest([command, request])
-        if identity in checked:
-            continue
-        root = output / 'preflight' / arm / case['id']
-        folder = next_directory(root, 'attempt_')
-        result = invoke(command, request, folder,
-                        policy.frozen['config']['common']['execution_timeout_s'], checker=True)
-        if policy.outcome(result, arm) is not True:
-            raise ValueError(f"Reference preflight failed for {arm} / {case['id']}. "
-                             f"No model calls made. Check {folder}")
-        checked.add(identity)
+
+    root = output / 'preflight'
+    _check_pending_controls(policy, pending, root)
+    if frozen['validation'].get('alias_validation') is not None:
+        # Use a new directory so the wrapper comparison cannot reuse old checks.
+        from .evaluation_freeze import validate_alias_controls
+        folder = next_directory(root / 'aliases', 'launch_')
+        if not validate_alias_controls(frozen, folder)['validated']:
+            raise ValueError(f"Alias preflight failed. No model calls made. Check {folder}")
 
 
 def run_unit(policy, arm, case, trial, directory, context=None, retry_provider=False):
@@ -296,3 +296,27 @@ def replay(policy, row, directory, evidence, allow_partial=False):
     if not allow_partial and expected['status'] == 'fail' and len(evidence) != budget:
         raise ValueError('Saved failure has not exhausted the common repair budget')
     return expected
+
+
+def _check_pending_controls(policy, pending, output):
+    """Share only identical checker requests for the same control role within this launch."""
+    timeout = policy.frozen['config']['common']['execution_timeout_s']
+    checked = set()
+    for arm, case, _ in pending:
+        command = policy.checker_command(arm)
+        for index, (role, path) in enumerate(controls(case)):
+            request = policy.checker_request(arm, case, Path(path).read_text())
+            identity = digest([command, role, request])
+            if identity in checked:
+                continue
+            root = output / arm / case['id']
+            if index:
+                root = root / f'negative_{index}'
+            folder = next_directory(root, 'attempt_')
+            result = invoke(command, request, folder, timeout, checker=True)
+            # The backend must match even for a deliberately rejected program.
+            if policy.outcome(result, arm) is None or not control_passes(role, result):
+                label = role.replace('_', ' ').capitalize()
+                raise ValueError(f"{label} preflight failed for {arm} / {case['id']}. "
+                                 f"No model calls made. Check {folder}")
+            checked.add(identity)

@@ -23,10 +23,10 @@ if __package__:
     from scripts import replay_discovery_jvm as wrappers
 
     from . import meter
-    from .runtime_layout import directory
+    from .runtime_layout import SCIENTIFIC_LAYERS, directory, worker_digest
 else:
     import meter
-    from runtime_layout import directory
+    from runtime_layout import SCIENTIFIC_LAYERS, directory, worker_digest
 
     if __name__ == "__main__" and not Path(__file__).with_name("replay_discovery_jvm.py").is_file():
         import sys
@@ -72,7 +72,7 @@ def verify_runtime(banks):
     """The source release and both optional runtimes must match the original controls."""
     require(HAS_WORKERS, "Independent execution requires the private discovery release")
     from studies.discovery import jvm_trial
-    from studies.discovery.isolation import SQL_SITES
+    from studies.discovery.isolation import ENVS, SQL_SITES
     from studies.discovery.pilot_checks import BASE_WHEEL, tree_digest
 
     source = Path(jvm_trial.__file__).resolve().parents[2]
@@ -95,7 +95,20 @@ def verify_runtime(banks):
         and sha(Path(wrappers.__file__)) == WRAPPER,
         "Unrecognized execution code",
     )
+    # The independent checker has its own pinned commands. Cross-check
+    # their package roots as well as the library versions used for D1/D2.
+    if {"mdanalysis", "mir_eval", "tslearn"} & set(banks):
+        names = ("2026-11-17-latest-stable", "2026-11-18-native-correctness-overlay",
+                 "2026-11-18-native-correctness-overlay-v2")
+        require(all(directory(k) == ENVS / n for k, n in zip(SCIENTIFIC_LAYERS, names)),
+                "Scientific package layers differ from the independent checker")
+    if "sedonadb" in banks:
+        require(directory("sql_venv") == ENVS / "2026-11-16-sedonadb", "SQL runtime changed")
+    for bank in banks:
+        saved = meter.read(meter.local(bank + "/controls.json"))
+        require(saved.get("runtime") == worker_digest(bank), "Native worker changed: " + bank)
     if {"rdpro_scala", "thumbnailator"} & set(banks):
+        require(directory("jdk17") == ENVS.parent / "runtimes/jdk17", "JDK differs from task checker")
         os.environ.setdefault("AIDEAL_JVM_RUNTIME", str(directory("jvm_kit")))
         require(jvm_trial._runtime()[1] == KIT, "Wrong compiled library kit")
     if "sedonadb" in banks:
@@ -203,6 +216,19 @@ def probes(lib, case):
     yield "no_target", replace(value), code
 
 
+def check_control(lib, task, kind, probe, checks):
+    """A negative must run and fail for the intended reason, including on resume."""
+    n = len(probe["fixtures"])
+    verdict = score(lib, probe, checks)
+    require(
+        len(checks) == n and n > 0
+        and verdict["passed"] == (kind == "reference")
+        and verdict["target_in_checks"] == (0 if kind == "no_target" else n)
+        and all(r["ran"] and r["matched"] == (kind != "wrong_output") for r in checks),
+        "Failed control " + task + " " + kind,
+    )
+
+
 def controls(item, case, run):
     """Resume per probe. Regrade even saved receipts before a release."""
     bank, task = item["bank"], item["task"]
@@ -217,16 +243,7 @@ def controls(item, case, run):
             meter.save(path, dict(key=key, checks=checks))
         record = meter.read(path)
         require(record["key"] == key, "Changed control inputs")
-        verdict = score(lib, probe, record["checks"])
-        n = len(probe["fixtures"])
-        require(
-            verdict["passed"] == (kind == "reference")
-            and verdict["target_in_checks"] == (0 if kind == "no_target" else n)
-            and all(
-                r["ran"] and r["matched"] == (kind != "wrong_output") for r in record["checks"]
-            ),
-            "Failed control " + task + " " + kind,
-        )
+        check_control(lib, task, kind, probe, record["checks"])
         paths.append(name)
     return paths
 
@@ -241,9 +258,10 @@ def live_references(selected, cases):
         lib = "rdpro" if bank == "rdpro_scala" else bank
         case = cases[task]
         folder = root / "readiness" / str(time.time_ns())
-        checks = execute(lib, case, case["reference"], folder)
-        meter.save(folder / "receipt.json", {"checks": checks})
-        require(score(lib, case, checks)["passed"], "Reference failed before launch: " + task)
+        for kind, probe, code in probes(lib, case):
+            checks = execute(lib, probe, code, folder / kind)
+            meter.save(folder / kind / "receipt.json", {"checks": checks})
+            check_control(lib, task, kind, probe, checks)
 
 
 def entries(path):

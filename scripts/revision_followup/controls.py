@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 
 from meter import digest, read
+from runtime_layout import worker_digest
 from native import ROOT, native_attempt, require, save, setup
 
 PROBES = {
@@ -119,6 +120,21 @@ if _failed:
 """
 
 
+# The archived worker mounts only PSF, DCD, PDB, GRO and XTC. A file in
+# the upstream tests is not a declared input. A wider study must first
+# validate and freeze the extra formats, then update this worker contract.
+MISSING_FORMATS = {
+    "python:MDAnalysis." + suffix: kind
+    for kind, suffixes in (
+        ("EDR", ("auxiliary.EDR.EDRReader", "auxiliary.EDR.EDRReader.get_data",
+                 "auxiliary.EDR.EDRReader.read_all_times")),
+        ("TPR", ("topology.TPRParser.TPRParser", "topology.TPRParser.TPRParser.parse")),
+        ("Amber topology", ("topology.TOPParser.TOPParser.parse",)),
+    )
+    for suffix in suffixes
+}
+
+
 def require_offline_support(bank, ids):
     """Hold work that this worker cannot exercise with its frozen fixtures."""
     # Do not contact the remote archive or probe a live analysis service.
@@ -131,6 +147,9 @@ def require_offline_support(bank, ids):
         )}
         reason = "No validated offline UCR/UEA archive in this worker"
     elif bank == "mdanalysis":
+        missing = sorted(set(ids) & MISSING_FORMATS.keys())
+        require(not missing, "Missing worker input format: " + ", ".join(
+            f"{api} ({MISSING_FORMATS[api]})" for api in missing))
         owner = "python:MDAnalysis.analysis.legacy.x3dna."
         unsupported = {owner + "X3DNAtraj", owner + "mean_std_from_x3dnaPickle"}
         reason = "No verified X3DNA tool and trajectory or compatible legacy profile reader"
@@ -224,6 +243,7 @@ def run_controls(bank, env, ids):
     require_offline_support(bank, ids)
     api, _, answer = PROBES[bank]
     require(api in ids, "Probe outside eligible set")
+    runtime = worker_digest(bank)
     dest = ROOT / bank / "controls" / str(time.time_ns())
     results, files = {}, {}
     for role, wanted in (("correct", answer), ("wrong", answer + 10)):
@@ -238,7 +258,8 @@ def run_controls(bank, env, ids):
                 f"Blocked {bank} at {role} control. Inspect {result['path']}")
         files.update(require_result(bank, api, role, result))
         results[role] = result
-    return dict(target=api, results=results, passed=True, files=files,
+    require(runtime == worker_digest(bank), "Worker changed during control execution")
+    return dict(target=api, results=results, passed=True, files=files, runtime=runtime,
                 control_source=digest(Path(__file__).read_bytes()),
                 selected=digest(json.dumps(ids).encode()), imports=list(IMPORTS.get(bank, ())))
 
@@ -251,6 +272,7 @@ def validate_controls(bank, ids):
             and row.get("control_source") == digest(Path(__file__).read_bytes())
             and row.get("selected") == digest(json.dumps(ids).encode())
             and row.get("imports") == list(IMPORTS.get(bank, ())), "Missing or stale controls")
+    require(row.get("runtime") == worker_digest(bank), "Worker packages or binaries changed")
     files = {}
     for role in ("correct", "wrong"):
         files.update(require_result(bank, row["target"], role, row["results"][role]))

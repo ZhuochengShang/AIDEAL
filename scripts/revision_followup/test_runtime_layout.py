@@ -37,3 +37,24 @@ class RuntimeLayoutTests(unittest.TestCase):
                 paths.directory("baseline")
         self.file.write_text(json.dumps({"baseline": str(self.base)}))
         self.assertEqual(paths.directory("baseline"), self.base)
+
+    def test_worker_fingerprint_includes_overlay_order_and_package_records(self):
+        layout = {}
+        for layer in ("launcher", *paths.SCIENTIFIC_LAYERS):
+            root = self.base / layer
+            layout[layer] = str(root)
+            (root / "bin").mkdir(parents=True)
+            (root / "bin/python").write_bytes(b"program")
+            (root / "pyvenv.cfg").write_text("test")
+            version = "3.10" if layer == "launcher" else "3.12"
+            site = root / f"lib/python{version}/site-packages"
+            (site / "tool.dist-info").mkdir(parents=True)
+        self.file.write_text(json.dumps(layout))
+        baseline = paths.worker_digest("tslearn")
+        self.assertEqual(baseline, paths.worker_digest("mdanalysis"))
+        self.assertEqual(baseline, paths.worker_digest("mir_eval"))
+        (site / "tool.dist-info/RECORD").write_text("new wheel")
+        changed = paths.worker_digest("tslearn")
+        self.assertNotEqual(baseline, changed)
+        (site / "extra.pth").write_text("new path")
+        self.assertNotEqual(changed, paths.worker_digest("tslearn"))
